@@ -7,8 +7,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_env: str = "dev"
-    database_url: str = "postgresql+asyncpg://baibek:baibek@localhost:5433/baibek"
-    test_database_url: str = "postgresql+asyncpg://baibek:baibek@localhost:5433/baibek_test"
+    database_url: str = "postgresql+asyncpg://baibek:baibek@127.0.0.1:5433/baibek"
+    test_database_url: str = "postgresql+asyncpg://baibek:baibek@127.0.0.1:5433/baibek_test"
 
     jwt_secret: str = "change-me-jwt"
     qr_secret: str = "change-me-qr"
