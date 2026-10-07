@@ -9,7 +9,7 @@
 * пропуски оцениваем только по прошедшим дням (сегодняшний день ещё не закончился);
 * недельный стрик — подряд идущие недели с нормой тренировок (настраивается).
 """
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import date, timedelta
 
 from sqlalchemy import select
@@ -28,8 +28,14 @@ async def recalculate(session: AsyncSession, profile_id: int, today: date | None
     freezes_per_month = int(cfg["streak_freezes_per_month"])
     week_norm = int(cfg["weekly_streak_norm"])
 
-    atts = (await session.execute(select(Attendance.date).where(Attendance.profile_id == profile_id))).scalars().all()
-    att_by_day = Counter(atts)
+    att_rows = (await session.execute(select(Attendance.date, Attendance.membership_id, Attendance.section_id).where(
+        Attendance.profile_id == profile_id))).all()
+    att_by_day = Counter(d for d, _, _ in att_rows)
+    att_sections = [(d, sid) for d, _, sid in att_rows]
+    used_by_membership: dict[int, list[date]] = defaultdict(list)
+    for d, mid, _ in att_rows:
+        if mid is not None:
+            used_by_membership[mid].append(d)
     memberships = (await session.execute(
         membership_query().where(Membership.profile_id == profile_id))).scalars().all()
     memberships = [m for m in memberships if m.starts_on is not None]
@@ -51,10 +57,14 @@ async def recalculate(session: AsyncSession, profile_id: int, today: date | None
     def frozen_on(m, d: date) -> bool:
         return any(f.status in ("approved", "ended") and f.start_date <= d <= f.end_date for f in m.freezes)
 
+    def exhausted_on(m, d: date) -> bool:
+        """Все посещения тарифа уже потрачены к этому дню — пропуски занятий не наказываем."""
+        return m.visits_total is not None and sum(1 for x in used_by_membership[m.id] if x < d) >= m.visits_total
+
     def covered_sections(d: date) -> set[int]:
         res: set[int] = set()
         for m in memberships:
-            if m.starts_on <= d and (m.ends_on is None or d <= m.ends_on) and not frozen_on(m, d):
+            if m.starts_on <= d and (m.ends_on is None or d <= m.ends_on) and not frozen_on(m, d)                     and not exhausted_on(m, d):
                 res.update(m.section_ids)
         return res
 
@@ -64,7 +74,13 @@ async def recalculate(session: AsyncSession, profile_id: int, today: date | None
     if all_sections and start < today:
         for slot, d, cancelled in await slots_for_range(session, start, today - timedelta(days=1),
                                                          section_ids=list(all_sections)):
-            if not cancelled and slot.section_id in covered_sections(d):
+            if cancelled:
+                continue
+            covered = covered_sections(d)
+            # «секции клиента» = те, куда он реально ходил за последние 30 дней (безлимит на все
+            # секции не должен требовать ходить на все); без истории — любая секция абонемента
+            recent = {sid for ad, sid in att_sections if d - timedelta(days=30) <= ad < d} & covered
+            if slot.section_id in (recent or covered):
                 required_days.add(d)
 
     current = best = 0

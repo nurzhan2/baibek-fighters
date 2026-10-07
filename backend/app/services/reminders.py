@@ -27,12 +27,17 @@ async def run_reminders(session: AsyncSession, now: datetime | None = None) -> d
         .where(Membership.status == "active", Profile.deleted_at.is_(None)))).scalars().all()
     profiles = {p.id: p for p in (await session.execute(select(Profile).where(
         Profile.id.in_({m.profile_id for m in rows} or {0})))).scalars()}
+    live = [m for m in rows if effective_status(m, today) in ("active", "frozen")]
     for m in rows:
         p = profiles[m.profile_id]
         st = effective_status(m, today)
         base = {"membership_id": m.id}
         if st == "expired" or st == "exhausted":
-            if await notify(session, p.user_id, "expired", "Абонемент закончился",
+            # не пугаем тех, кто уже продлился на ту же секцию, и не поднимаем «древние» абонементы
+            renewed = any(o.profile_id == m.profile_id and o.id != m.id and set(o.section_ids) & set(m.section_ids)
+                          for o in live)
+            fresh = m.ends_on is None or (today - m.ends_on).days <= 7
+            if not renewed and fresh and await notify(session, p.user_id, "expired", "Абонемент закончился",
                             f"«{m.name}» закончился. Продлите, чтобы продолжить тренировки",
                             profile_id=p.id, data={**base, "action": "renew"}, dedupe=f"expired:{m.id}"):
                 counts["expired"] += 1

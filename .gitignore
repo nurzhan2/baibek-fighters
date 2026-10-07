@@ -13,3 +13,8 @@ mobile/android/app/google-services.json
 mobile/ios/Runner/GoogleService-Info.plist
 docs/SECRETS.local.md
 node_modules/
+
+backend/uploads/
+backend/test_uploads/
+backend/.env
+*.err

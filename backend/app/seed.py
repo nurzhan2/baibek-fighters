@@ -131,7 +131,7 @@ async def seed(force: bool = False) -> None:
             s.add(p)
             await s.flush()
             secs = random.sample(sec_list, 2 if i % 7 == 0 else 1)
-            propensity = random.choice([0.9, 0.8, 0.7, 0.6, 0.5, 0.4])
+            propensity = 1.0 if i == 0 else random.choice([0.9, 0.8, 0.7, 0.6, 0.5, 0.4])  # i=0 — «витринный» клиент для демо
             lost_after = 16 if i in (3, 11, 19) else None  # «пропали больше двух недель»
             clients.append((p, secs, propensity, lost_after))
         for i, name in enumerate(KIDS):  # дети: по два на родителя-демо
@@ -154,6 +154,8 @@ async def seed(force: bool = False) -> None:
             start = first
             while start <= today:
                 plan = plans[secs[0].name] if len(secs) == 1 else combo if {x.name for x in secs} == {"Бокс", "ММА"} else plans[secs[0].name]
+                if idx == 0:
+                    plan = unlim  # витринному клиенту — безлимит, чтобы стрик и недели были «живые»
                 m = await create_membership(s, p, plan, today=start)
                 mems.append(m)
                 s.add(Payment(user_id=p.user_id, profile_id=p.id, plan_id=plan.id, membership_id=m.id,
@@ -161,7 +163,7 @@ async def seed(force: bool = False) -> None:
                               status="paid", section_ids=list(plan.section_ids), staff_id=None,
                               paid_at=datetime.combine(start, time(12, 0), tzinfo=TZ),
                               created_at=datetime.combine(start, time(12, 0), tzinfo=TZ)))
-                start = m.ends_on + timedelta(days=random.choice([0, 0, 1, 3]))  # иногда пауза между продлениями
+                start = m.ends_on + timedelta(days=0 if idx == 0 else random.choice([0, 0, 1, 3]))  # иногда пауза между продлениями
                 if idx % 9 == 5 and len(mems) == 1:
                     break  # часть клиентов не продлилась — абонемент истёк
             await s.flush()
@@ -187,7 +189,7 @@ async def seed(force: bool = False) -> None:
                     method="qr" if random.random() < 0.85 else "manual"))
             await s.flush()
             # финальный штрих: пара клиентов на грани окончания — для напоминаний и списков обзвона
-            if idx == 1 and mems and mems[-1].visits_left:
+            if idx == 1 and mems and mems[-1].visits_left:  # второй клиент — на грани окончания посещений
                 mems[-1].visits_left = 2
             if idx == 2:
                 mems[-1].ends_on = today + timedelta(days=2)

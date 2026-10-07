@@ -22,7 +22,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       # внутри сети compose БД доступна по имени сервиса и порту 5432
       DATABASE_URL: postgresql+asyncpg://baibek:baibek@db:5432/baibek

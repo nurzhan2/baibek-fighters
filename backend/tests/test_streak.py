@@ -126,3 +126,14 @@ async def test_best_streak_survives_reset(db):
     # длинный простой — стрик 0, рекорд остаётся
     st = await recalculate(db, p.id, today=d(60))
     assert st.current == 0 and st.best == 7
+
+
+async def test_exhausted_membership_is_not_penalised(db):
+    box, _, p, m = await _world(db)
+    m.visits_total = m.visits_left = 2
+    await db.flush()
+    for day in (d(0), d(2)):  # оба посещения потрачены
+        db.add(Attendance(profile_id=p.id, section_id=box.id, membership_id=m.id, date=day))
+    await db.flush()
+    st = await recalculate(db, p.id, today=d(20))  # дальше три недели занятий без отметок — но ходить было нечем
+    assert st.current == 2 and st.freezes_used_month == 0

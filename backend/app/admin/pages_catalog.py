@@ -25,6 +25,9 @@ def _to_time(v: str) -> time:
 
 
 def _redir(url: str) -> RedirectResponse:
+    # возвращаемся только внутрь админки (параметр back приходит из формы)
+    if not url.startswith("/admin") or url.startswith("//"):
+        url = "/admin/schedule"
     return RedirectResponse(url, status_code=303)
 
 

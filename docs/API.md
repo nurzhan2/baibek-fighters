@@ -1,0 +1,360 @@
+# Baibek Fighters — контракт API (v1)
+
+Источник истины для мобильного приложения (этап s2). Изменения контракта — только вместе с правкой этого файла.
+Интерактивная схема сервера: `GET /docs` (Swagger), но **эта страница главнее**.
+
+* Базовый URL: `http://<host>:8000/api/v1`
+* Формат: JSON, UTF-8. Деньги — **целые тенге** (`20000` = «20 000 ₸»). Даты — `YYYY-MM-DD`, моменты времени — ISO-8601 с часовым поясом.
+* Часовой пояс зала — **Asia/Almaty (UTC+5)**: «день посещения», недели (Пн–Вс) и месяцы считаются по нему. Время занятий (`start_time`) — локальное зальное.
+* Авторизация: `Authorization: Bearer <access_token>`. Без токена доступны только `/auth/*` и `/config`.
+* Профили: у каждого пользователя есть **свой профиль** (`is_child=false`) и 0..N **детских**. Почти все данные (QR, абонементы, стрик, посещения, вес…) принадлежат профилю. Эндпоинты принимают необязательный `profile_id` (query или тело); если не передан — используется свой профиль. Чужой `profile_id` → `404 profile_not_found`.
+
+## Ошибки
+
+Любая ошибка — HTTP-статус ≥ 400 и тело:
+
+```json
+{ "error": { "code": "otp_invalid", "message": "Неверный код" } }
+```
+
+Ошибки валидации (`422`) дополнительно содержат `fields`:
+
+```json
+{ "error": { "code": "validation_error", "message": "Некорректные данные запроса",
+             "fields": [{ "field": "stars", "message": "Input should be less than or equal to 5" }] } }
+```
+
+Приложение ориентируется на `code` (стабильный), `message` — человекочитаемый русский текст.
+
+| HTTP | code | Когда |
+|---|---|---|
+| 401 | `unauthorized` / `token_invalid` | нет/просрочен/отозван токен → обновить через `/auth/refresh`, иначе на экран входа |
+| 403 | `account_deleted` | вход в удалённый аккаунт |
+| 403 | `no_membership` | запись на секцию без действующего абонемента |
+| 404 | `profile_not_found`, `membership_not_found`, `plan_not_found`, `slot_not_found`, `booking_not_found`, `attendance_not_found`, `notification_not_found`, `freeze_not_found`, `section_not_found`, `not_found` | объект не найден или принадлежит другому пользователю |
+| 400 | `phone_invalid` (422), `otp_invalid`, `freeze_days_invalid`, `freeze_start_past`, `booking_not_required`, `date_out_of_range`, `class_started`, `referral_invalid`, `provider_unknown`, `cannot_delete_self` | неверные данные |
+| 409 | `freeze_limit`, `freeze_pending`, `membership_inactive`, `already_booked`, `class_cancelled`, `too_late_to_cancel`, `already_rated` | конфликт состояния |
+| 413/415 | `file_too_large`, `unsupported_media` | загрузка аватара (JPEG/PNG/WEBP/GIF до 5 МБ) |
+| 429 | `otp_too_often` | SMS чаще раза в минуту (в dev-режиме не применяется) |
+| 501 | `provider_unavailable` | выбран платёжный провайдер `kaspi`/`freedompay` (заглушки) |
+
+---
+
+## 1. Авторизация
+
+Токены: `access_token` живёт 30 минут, `refresh_token` — 60 дней. `POST /auth/logout` отзывает все токены пользователя.
+
+### `POST /auth/otp/request`
+```json
+{ "phone": "+7 700 111 22 33" }
+```
+Телефон нормализуется (`8…`, `7…`, `+7 (700) 111-22-33` → `+77001112233`), иначе `422 phone_invalid`.
+```json
+{ "ok": true, "ttl_seconds": 300 }
+```
+В dev-режиме (`APP_ENV=dev`) код всегда **0000** и пишется в лог сервера; в проде — случайный 4-значный код через SMS-провайдера (Mobizon.kz).
+
+### `POST /auth/otp/verify`
+```json
+{ "phone": "+77001112233", "code": "0000", "referral_code": "BFK7M2Q" }
+```
+`referral_code` необязателен, учитывается только при **первом** входе. 5 неверных попыток блокируют код.
+```json
+{
+  "access_token": "eyJ...", "refresh_token": "eyJ...", "token_type": "bearer", "expires_in": 1800,
+  "is_new": true,
+  "user": { "id": 1, "phone": "+77001112233", "lang": "ru", "onboarded": false, "referral_code": "BFK7M2Q" }
+}
+```
+Если `onboarded=false` — показать онбординг (его можно пропустить, см. `/me/onboarding`).
+
+### `POST /auth/refresh`
+```json
+{ "refresh_token": "eyJ..." }
+```
+→ `{ "access_token", "refresh_token", "token_type", "expires_in" }`. Ошибка `401 token_invalid` → выйти на экран входа.
+
+### `POST /auth/logout` → `{ "ok": true }`
+
+---
+
+## 2. Конфиг зала (без авторизации)
+
+### `GET /config`
+Всё «брендирование» приходит отсюда (меняется из админки), в приложении ничего не зашито.
+```json
+{
+  "gym_name": "BAIBEK FIGHTERS", "logo_url": "", "color_primary": "#E10600", "color_accent": "#F5B301",
+  "color_bg": "#0B0B0D", "contact_phone": "", "contact_address": "", "contact_instagram": "", "about_text": "",
+  "booking_cancel_hours": 2, "ai_enabled": false, "weekly_streak_norm": 2, "streak_freezes_per_month": 2,
+  "belts": [{ "code": "white", "name": "Белый", "name_kk": "Ақ", "visits": 0 },
+            { "code": "yellow", "name": "Жёлтый", "name_kk": "Сары", "visits": 10 }]
+}
+```
+`logo_url` — относительный путь вида `/uploads/branding/…` (дополняется базовым хостом) или пустая строка (тогда текстовое лого). `ai_enabled=false` → скрыть ИИ-функции.
+
+---
+
+## 3. Профиль, дети, онбординг, главная
+
+Объект **Profile**:
+```json
+{ "id": 1, "is_child": false, "name": "Ерлан Ахметов", "avatar_url": "/uploads/avatars/ab.jpg",
+  "birth_date": "1999-09-15", "gender": "m", "height_cm": 174, "weight_kg": 73.0,
+  "experience": "newbie", "goal": "learn", "section_ids": [2],
+  "target_weight_kg": null, "target_date": null, "weight_class": null }
+```
+Допустимые значения: `gender` `m|f`; `experience` `newbie|1_3|3_plus|pro`; `goal` `lose_weight|get_fit|learn|compete`.
+
+### `GET /me`
+```json
+{ "user": { "id": 1, "phone": "+77011000001", "lang": "ru", "onboarded": true, "push_enabled": true,
+            "hide_from_leaderboard": false, "referral_code": "DEMO001" },
+  "profiles": [ { "...Profile (свой)": "" }, { "...Profile (ребёнок)": "" } ],
+  "discount_percent": 0 }
+```
+`discount_percent` — скидка на первую покупку (реферальная), применяется сервером автоматически.
+
+### `PATCH /me`
+`{ "lang": "ru|kk", "push_enabled": true, "hide_from_leaderboard": false }` (любые поля) → объект `user`.
+
+### `POST /me/onboarding`
+Тело — любое подмножество полей: `name, birth_date, gender, height_cm, weight_kg, experience, goal, section_ids`. Пустое `{}` = «пропустить». Ставит `onboarded=true`.
+→ `{ "user": {…}, "profile": {…Profile…} }`
+
+### `PATCH /me/profile?profile_id=` — частичное обновление профиля (те же поля) → Profile.
+### `POST /me/avatar?profile_id=` — `multipart/form-data`, поле `file` → Profile (с новым `avatar_url`).
+
+### `GET /profiles` → массив Profile. `POST /profiles` (201) — добавить ребёнка:
+```json
+{ "name": "Алихан", "birth_date": "2016-03-01", "gender": "m", "section_ids": [6] }
+```
+`PATCH /profiles/{id}` — правка (поля как в `/me/profile`). `DELETE /profiles/{id}` — удалить детский профиль (свой удалить нельзя → `400 cannot_delete_self`).
+
+### `DELETE /me` — удаление аккаунта (App Store): персональные данные стираются, токены отзываются → `{ "ok": true }`.
+
+### `GET /me/qr?profile_id=` — динамический QR
+```json
+{ "token": "bf1.1.1791407894.jCuPyNhbDt1loZ-CiqaCfg2kmQ564mVbQ4BIcvWexjY",
+  "profile_id": 1, "expires_at": "2026-10-07T21:18:14+00:00", "ttl_seconds": 60, "refresh_in_seconds": 30 }
+```
+Токен = `bf1.<profile_id>.<exp_unix>.<HMAC-SHA256 base64url>`. Его **целиком** кодируют в QR-картинку. Живёт 60 с — приложение запрашивает новый каждые 30 с (и при каждом открытии экрана). Яркость экрана — на максимум.
+
+### `GET /home?profile_id=` — всё для главного экрана одним запросом
+```json
+{
+  "profile": { "...Profile": "" },
+  "membership": {
+    "id": 2, "profile_id": 1, "plan_id": 7, "name": "Бокс + ММА · 20 занятий", "section_ids": [2, 1],
+    "status": "active", "visits_total": 20, "visits_left": 19, "starts_on": "2026-10-01", "ends_on": "2026-10-31",
+    "duration_days": 30, "days_left": 23, "freeze_limit": 1, "freezes_used": 0, "freeze_max_days": 14,
+    "frozen_until": null, "pending_freeze": false
+  },
+  "memberships_count": 2,
+  "streak": { "current": 34, "best": 34, "week_current": 6, "week_best": 6, "freezes_left": 2,
+              "freezes_per_month": 2, "last_attendance": "2026-10-07" },
+  "week": [ { "date": "2026-10-05", "weekday": 0, "trained": true, "today": false }, "…7 элементов Пн–Вс…" ],
+  "next_class": { "...элемент расписания (см. §4)": "", "minutes_until": 615 },
+  "news": [ { "id": 1, "title": "Открытый турнир", "body": "…", "image_url": null, "link_url": null } ],
+  "unread_notifications": 1,
+  "level": { "code": "yellow", "name": "Жёлтый", "name_kk": "Сары", "visits": 29, "from_visits": 10,
+             "next": { "code": "orange", "name": "Оранжевый", "name_kk": "Қызғылт сары", "visits": 30 } },
+  "total_visits": 29
+}
+```
+`membership` — «главный» абонемент (приоритет: активный с ближайшим окончанием → замороженный → без посещений → истёкший), `null` если абонементов никогда не было. `next_class` — ближайшее неотменённое занятие секций клиента за 7 дней (`null`, если нечего показать). `visits_total/visits_left = null` → безлимит.
+
+---
+
+## 4. Секции, тренеры, расписание, тарифы
+
+### `GET /sections` → `{ "items": [ … ] }`
+```json
+{ "id": 1, "name": "ММА", "description": "…", "color": "#E10600", "icon": "sports_mma", "capacity": 15,
+  "requires_booking": true, "is_kids": false, "trainer_ids": [2] }
+```
+`icon` — имя иконки Material (`sports_mma`, `sports_kabaddi`, …); неизвестное имя → иконка по умолчанию.
+
+### `GET /trainers` / `GET /trainers/{id}`
+```json
+{ "id": 1, "name": "Бауыржан Сериков", "bio": "…", "regalia": "…", "photo_url": null, "section_ids": [2, 4] }
+```
+
+### `GET /schedule?from=2026-10-05&to=2026-10-11&section_id=&trainer_id=&profile_id=`
+По умолчанию — текущая неделя; максимум 31 день. Отменённые занятия приходят с `cancelled=true` (показывать зачёркнутыми).
+```json
+{ "from": "2026-10-08", "to": "2026-10-08", "items": [ {
+  "slot_id": 2, "date": "2026-10-08", "weekday": 3, "start_time": "19:00", "end_time": "20:30",
+  "starts_at": "2026-10-08T19:00:00+05:00", "ends_at": "2026-10-08T20:30:00+05:00",
+  "section": { "id": 1, "name": "ММА", "color": "#E10600", "requires_booking": true },
+  "trainer": { "id": 2, "name": "Данияр Оспанов", "photo_url": null },
+  "room": "Большой зал", "capacity": 15, "booked": 3, "cancelled": false,
+  "my_booking": { "id": 12, "status": "booked" }
+} ] }
+```
+`booked` — число записавшихся (без листа ожидания). `my_booking` — запись выбранного профиля (`status`: `booked|waitlist`) или `null`.
+
+### `GET /plans?section_id=` → `{ "items": [ … ] }`
+```json
+{ "id": 2, "name": "Бокс · 12 занятий", "description": "", "section_ids": [2], "price": 20000, "visits": 12,
+  "duration_days": 30, "freeze_limit": 1, "freeze_max_days": 14, "start_on_first_visit": false }
+```
+`visits=null` — безлимит; `section_ids` из нескольких секций — комбо. Цену отображать как «20 000 ₸».
+
+---
+
+## 5. Абонементы и оплата
+
+Статусы абонемента (`status`): `active` · `frozen` · `expired` (срок вышел) · `exhausted` (срок идёт, посещения закончились) · `closed` (закрыт при переносе остатка). Для UI: active/frozen/expired — основные, `exhausted` показывать как «закончились посещения» с кнопкой «Продлить».
+
+### `GET /memberships?profile_id=` → `{ "items": [ Membership ] }` (новые первыми)
+### `GET /memberships/{id}` → Membership + `"freezes": [ Freeze ]`
+
+**Freeze**: `{ "id": 5, "membership_id": 2, "reason": "Отпуск", "days": 7, "start_date": "2026-10-10", "end_date": "2026-10-16", "status": "pending" }`, где `status`: `pending|approved|rejected|ended`.
+
+### `POST /memberships/{id}/freeze-requests` (201)
+```json
+{ "days": 7, "start_date": "2026-10-10", "reason": "Отпуск" }
+```
+`start_date` необязателен (сегодня), не в прошлом; `days` от 1 до `freeze_max_days` тарифа; одновременно один запрос; лимит `freeze_limit`. Администратор подтверждает в админке → клиенту приходит уведомление `kind=freeze`; при подтверждении дата окончания сдвигается на `days`. → Freeze.
+### `DELETE /freeze-requests/{id}` — отозвать запрос в статусе `pending`.
+
+### `POST /payments` (201) — покупка / продление
+```json
+{ "plan_id": 2, "profile_id": 26, "provider": "mock" }
+```
+`profile_id` — кому покупаем (по умолчанию себе; ребёнку — id детского профиля), `provider` — `mock` (по умолчанию из настроек сервера; в демо мгновенная «оплата»), `kaspi`/`freedompay` — пока `501 provider_unavailable`.
+```json
+{ "payment": { "id": 49, "profile_id": 1, "plan_id": 2, "plan_name": "Бокс · 12 занятий", "membership_id": 51,
+               "amount": 20000, "method": "mock", "status": "paid",
+               "created_at": "2026-10-08T07:00:00+00:00", "paid_at": "2026-10-08T07:00:00+00:00" },
+  "redirect_url": null,
+  "membership": { "...Membership": "" } }
+```
+Для боевых провайдеров будущая схема такая: `status="pending"`, `membership=null`, `redirect_url` — куда отправить клиента (WebView/Kaspi), затем приложение опрашивает `GET /payments`/`GET /memberships` до появления абонемента. `amount` учитывает реферальную скидку.
+
+### `GET /payments?profile_id=` → `{ "items": [ Payment ] }` — история оплат (до 100).
+
+### `POST /payments/webhook/{provider}` — для провайдеров, не для приложения (сейчас `501`).
+
+---
+
+## 6. Посещения, стрик, ачивки, пояс, лидерборд
+
+Отметку ставит **администратор** сканером (веб-админка) — приложение клиента только показывает QR. Клиент видит результат на главной (`/home`, `/streak`) и в пуш/ленте.
+
+### `GET /attendances?profile_id=&limit=50&offset=0`
+```json
+{ "total": 21, "items": [ { "id": 21, "date": "2026-10-02", "checked_at": "2026-10-02T19:00:00+05:00",
+  "section": { "id": 2, "name": "Бокс", "color": "#F5B301" }, "method": "qr", "rating": null } ] }
+```
+`rating` — поставленная оценка 1–5 или `null` (показать форму оценки после свежей отметки).
+
+### `POST /attendances/{id}/rating` (201)
+`{ "stars": 5, "comment": "Круто" }` → `{ "ok": true }`. Повторная оценка → `409 already_rated`.
+
+### `GET /streak?profile_id=`
+```json
+{ "current": 34, "best": 34, "week_current": 6, "week_best": 6, "freezes_left": 2, "freezes_per_month": 2,
+  "last_attendance": "2026-10-07", "weekly_norm": 2 }
+```
+`current` — тренировок подряд по расписанию секций клиента; пропуск запланированной тренировки сжигает заморозку (`freezes_per_month` в месяц), если их нет — стрик обнуляется; `week_current` — недель подряд с нормой `weekly_norm`; `best`/`week_best` — рекорды.
+
+### `GET /achievements?profile_id=` → `{ "items": [ { "code": "first_visit", "title": "Первая тренировка", "title_kk": "…", "description": "…", "description_kk": "…", "icon": "flag", "earned": true, "earned_at": "…" } ] }`
+Коды: `first_visit`, `visits_10|25|50|100|250`, `streak_5|10|25|50`, `weeks_4|12|26`, `early_bird`, `brought_friend`. `earned=false` — серый бейдж, `true` — золотой.
+
+### `GET /level?profile_id=` → уровень-«пояс»
+`{ "code": "yellow", "name": "Жёлтый", "name_kk": "Сары", "visits": 29, "from_visits": 10, "next": { "code": "orange", "name": "Оранжевый", "name_kk": "Қызғылт сары", "visits": 30 } }` (`next=null` на чёрном). Пороги — в `/config.belts`.
+
+### `GET /leaderboard?section_id=&month=2026-10&profile_id=`
+```json
+{ "month": "2026-10", "section_id": null,
+  "items": [ { "rank": 1, "profile_id": 3, "name": "Нурсултан А.", "avatar_url": null, "visits": 3, "me": false } ],
+  "me": { "rank": 14, "visits": 2, "hidden": false } }
+```
+Топ-20 по числу посещений за месяц. Скрывшие себя (`PATCH /me {hide_from_leaderboard:true}`) не показываются, но видят свой `rank`.
+
+---
+
+## 7. Запись на занятия и лист ожидания
+
+Запись доступна только для секций с `requires_booking=true` и при действующем абонементе на секцию. Вместимость — `capacity` слота (или секции).
+
+### `POST /bookings` (201)
+```json
+{ "slot_id": 2, "date": "2026-10-10", "profile_id": null }
+```
+→ `{ "id": 12, "slot_id": 2, "profile_id": 1, "date": "2026-10-10", "status": "booked", "start_time": "19:00", "end_time": "20:30", "section": { "id": 1, "name": "ММА" }, "trainer": "Данияр Оспанов", "room": "Большой зал" }`.
+Если мест нет — `status: "waitlist"` и `waitlist_position`. Когда место освобождается, первому в листе приходит уведомление `kind=waitlist` и запись становится `booked`.
+Окно записи — на `booking_days_ahead` (14) дней вперёд, не на начавшееся занятие.
+
+### `GET /bookings?profile_id=` → `{ "items": [ Booking ] }` — будущие записи.
+### `DELETE /bookings/{id}` — отмена, не позднее чем за `booking_cancel_hours` часов до начала (`409 too_late_to_cancel`); из листа ожидания можно выйти в любое время.
+
+---
+
+## 8. Новости, уведомления, устройства
+
+### `GET /news` → `{ "items": [ { "id", "title", "body", "image_url", "link_url", "created_at" } ] }` (только активные в период показа).
+
+### `GET /notifications?limit=50&offset=0`
+```json
+{ "unread": 1, "items": [ { "id": 1, "kind": "low_visits", "title": "Осталось мало посещений",
+  "body": "По абонементу «Бокс · 12 занятий» осталось 2 посещ.", "data": { "membership_id": 2 },
+  "profile_id": 1, "read": false, "created_at": "2026-10-07T21:13:42+00:00" } ] }
+```
+`kind`: `low_visits`, `ending`, `expired` (в `data.action="renew"` — показать кнопку «Продлить»), `class` (за 2 ч до записанной тренировки), `inactive`, `schedule`, `cancellation`, `waitlist`, `freeze`, `achievement`, `referral`, `membership`, `broadcast`. `data` — служебные поля для перехода по тапу (`membership_id`, `slot_id`, `date`, `achievement`).
+### `POST /notifications/{id}/read` → уведомление. `POST /notifications/read-all` → `{ "ok": true }`.
+
+### `POST /devices` (201) — регистрация FCM-токена
+`{ "token": "<fcm token>", "platform": "android|ios|web" }` → `{ "ok": true }`. Вызывать после входа и при `onTokenRefresh`; повтор безопасен. `DELETE /devices/{token}` — при выходе.
+
+Push (FCM) приходит с `notification{title,body}` и `data{kind,…}` (строки). Если на сервере нет ключа Firebase, пуши не отправляются — всё равно доступна лента `/notifications`.
+
+---
+
+## 9. Рефералы, пробное занятие, прогресс
+
+### `GET /referral`
+```json
+{ "code": "DEMO001", "invited": 2, "rewarded": 1, "bonus_visits_earned": 2, "friend_discount_percent": 10,
+  "referrer_bonus_visits": 2, "applied_code": false, "pending_bonus_visits": 0 }
+```
+### `POST /referral/apply` — `{ "code": "DEMO001" }` (если не указали при входе) → `{ "ok": true, "discount_percent": 10 }`; `400 referral_invalid` — код чужой несуществующий/свой/уже применён.
+Другу — скидка `friend_discount_percent` на первую покупку; пригласившему +`referrer_bonus_visits` посещений после первой покупки друга + ачивка `brought_friend`.
+
+### `POST /trial-requests` (201) — `{ "name": "Друг", "phone": "+77010000000", "section_id": 2, "comment": "" }` → `{ "id": 1, "status": "new" }` (`phone` необязателен — берётся номер аккаунта). Лид появляется в админке.
+
+### Вес и цель
+* `GET /progress/weight?profile_id=` → `{ "items": [ { "id": 1, "date": "2026-09-03", "weight_kg": 84.0, "measurements": { "waist": 82 }, "note": "" } ], "target_weight_kg": null, "target_date": null, "weight_class": null }` (по возрастанию даты — сразу для графика).
+* `POST /progress/weight` (201) — `{ "weight_kg": 80.5, "date": "2026-10-08", "measurements": { "chest": 100, "waist": 82, "hips": 98 }, "note": "", "profile_id": null }`. `date` по умолчанию сегодня. Обновляет текущий вес профиля.
+* `DELETE /progress/weight/{id}`.
+* `PUT /progress/target` — `{ "target_weight_kg": 78, "target_date": "2027-01-10", "weight_class": "до 80 кг", "profile_id": null }` → те же поля + `"warning"`: строка, если темп снижения быстрее ~1 кг/нед (показать мягкое предупреждение «обсудите с тренером»), иначе `null`.
+
+---
+
+## 10. Для справки: сканер администратора (не мобильное API)
+
+Админ-панель (`/admin/scanner`, сессия + CSRF) вызывает `POST /admin/scanner/scan` с `{ "token": "<QR-токен>", "section_id": null }` и получает:
+
+```json
+{ "ok": true, "code": "ok", "message": "Пропущен",
+  "profile": { "id": 1, "name": "Ерлан Ахметов", "avatar_url": null, "is_child": false, "birth_date": "1999-09-15" },
+  "section": { "id": 2, "name": "Бокс", "color": "#F5B301" }, "attendance_id": 210, "method": "qr",
+  "membership": { "...Membership после списания": "" },
+  "streak": { "current": 35, "best": 35, "week_current": 6, "week_best": 6, "freezes_left": 2, "freezes_per_month": 2, "last_attendance": "2026-10-08" },
+  "level": { "...": "" }, "total_visits": 30, "new_achievements": [ { "code": "visits_25", "title": "25 тренировок" } ],
+  "checked_at": "2026-10-08T19:02:11+05:00" }
+```
+Коды `code` для красного экрана: `qr_invalid`, `qr_expired`, `not_found`, `no_membership`, `expired`, `frozen`, `no_visits`, `already_checked_in`; `choose_section` — у клиента несколько подходящих секций (в `options`), нужно выбрать.
+Приложению клиента после отметки достаточно обновить `/home` (кольцо, стрик) — по пушу `achievement`/по таймеру на экране QR.
+
+---
+
+## Приложение: правила, которые важно знать клиенту
+
+* **Кольцо абонемента**: `visits_total − visits_left` из `visits_total`; `null` → символ «∞».
+* **Срок**: `ends_on` включительно. `starts_on/ends_on = null` у тарифа «с первого посещения» до первой отметки.
+* **Одна отметка на секцию в день**; QR можно показывать повторно, повторный скан даст `already_checked_in`.
+* **Деньги**: только целые тенге, формат на клиенте — «20 000 ₸» (неразрывный пробел).
+* **Загрузки** лежат на сервере в `/uploads/...`; ссылки в ответах относительные — добавлять базовый хост.
