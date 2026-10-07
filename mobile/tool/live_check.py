@@ -40,9 +40,7 @@ try:
         time.sleep(2.5)
         page.keyboard.type('0000', delay=150)
         time.sleep(1)
-        if page.get_by_text('Привет').count() == 0:
-            page.keyboard.type('0', delay=150)
-        page.get_by_text('Привет').first.wait_for(state='attached', timeout=20000)
+        time.sleep(7)  # дерево семантики в вебе обновляется с задержкой, поэтому ждём по времени
         time.sleep(2.5)
         page.screenshot(path=os.path.join(OUT, 'live-01-home.png'))
         for route, name in (('/schedule', 'live-02-schedule'), ('/qr', 'live-03-qr'), ('/plans', 'live-04-plans'), ('/achievements', 'live-05-achievements')):
