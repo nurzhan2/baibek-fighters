@@ -1,0 +1,237 @@
+"""Профиль, онбординг, дети, QR, главный экран, удаление аккаунта."""
+from datetime import date, datetime, timedelta
+
+from fastapi import APIRouter, Depends, File, UploadFile
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import get_session
+from app.deps import api_error, current_user, own_profile
+from app.models import (Attendance, Booking, DeviceToken, News, Notification, Profile, StreakState, User)
+from app.routers.schedule import booked_counts, slot_item
+from app.security import QR_TTL_SECONDS, make_qr_token
+from app.services import achievements, app_settings
+from app.services.memberships import effective_status, membership_dict, profile_memberships
+from app.services.schedule import slot_start, slots_for_range
+from app.services.streaks import recalculate, streak_dict
+from app.services.uploads import save_image
+from app.timeutil import local_now, local_today, now_utc, week_start
+
+router = APIRouter(tags=["me"])
+
+
+def profile_dict(p: Profile) -> dict:
+    return {
+        "id": p.id, "is_child": p.is_child, "name": p.name, "avatar_url": p.avatar_url,
+        "birth_date": p.birth_date.isoformat() if p.birth_date else None, "gender": p.gender,
+        "height_cm": p.height_cm, "weight_kg": p.weight_kg, "experience": p.experience, "goal": p.goal,
+        "section_ids": list(p.section_ids or []),
+        "target_weight_kg": p.target_weight_kg,
+        "target_date": p.target_date.isoformat() if p.target_date else None,
+        "weight_class": p.weight_class,
+    }
+
+
+def user_dict(u: User) -> dict:
+    return {"id": u.id, "phone": u.phone, "lang": u.lang, "onboarded": u.onboarded,
+            "push_enabled": u.push_enabled, "hide_from_leaderboard": u.hide_from_leaderboard,
+            "referral_code": u.referral_code}
+
+
+class UserPatch(BaseModel):
+    lang: str | None = Field(None, pattern="^(ru|kk)$")
+    push_enabled: bool | None = None
+    hide_from_leaderboard: bool | None = None
+
+
+class ProfilePatch(BaseModel):
+    name: str | None = Field(None, max_length=120)
+    birth_date: date | None = None
+    gender: str | None = Field(None, pattern="^(m|f)$")
+    height_cm: int | None = Field(None, ge=50, le=250)
+    weight_kg: float | None = Field(None, ge=15, le=300)
+    experience: str | None = Field(None, pattern="^(newbie|1_3|3_plus|pro)$")
+    goal: str | None = Field(None, pattern="^(lose_weight|get_fit|learn|compete)$")
+    section_ids: list[int] | None = None
+
+
+class OnboardingBody(ProfilePatch):
+    pass
+
+
+class ChildBody(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    birth_date: date
+    gender: str | None = Field(None, pattern="^(m|f)$")
+    section_ids: list[int] = []
+
+
+def _apply(p: Profile, body: BaseModel) -> None:
+    for k, v in body.model_dump(exclude_unset=True).items():
+        setattr(p, k, v)
+
+
+@router.get("/me")
+async def get_me(user: User = Depends(current_user), session: AsyncSession = Depends(get_session)):
+    profiles = (await session.execute(select(Profile).where(
+        Profile.user_id == user.id, Profile.deleted_at.is_(None)).order_by(Profile.id))).scalars().all()
+    return {"user": user_dict(user), "profiles": [profile_dict(p) for p in profiles],
+            "discount_percent": user.discount_percent}
+
+
+@router.patch("/me")
+async def patch_me(body: UserPatch, user: User = Depends(current_user), session: AsyncSession = Depends(get_session)):
+    for k, v in body.model_dump(exclude_unset=True).items():
+        if v is not None:
+            setattr(user, k, v)
+    await session.commit()
+    return user_dict(user)
+
+
+@router.patch("/me/profile")
+async def patch_profile(body: ProfilePatch, profile_id: int | None = None, user: User = Depends(current_user),
+                        session: AsyncSession = Depends(get_session)):
+    p = await own_profile(session, user, profile_id)
+    _apply(p, body)
+    await session.commit()
+    return profile_dict(p)
+
+
+@router.post("/me/onboarding")
+async def onboarding(body: OnboardingBody, user: User = Depends(current_user),
+                     session: AsyncSession = Depends(get_session)):
+    """Все поля необязательны — онбординг можно пропустить (передать пустое тело)."""
+    p = await own_profile(session, user, None)
+    _apply(p, body)
+    user.onboarded = True
+    await session.commit()
+    return {"user": user_dict(user), "profile": profile_dict(p)}
+
+
+@router.post("/me/avatar")
+async def upload_avatar(profile_id: int | None = None, file: UploadFile = File(...),
+                        user: User = Depends(current_user), session: AsyncSession = Depends(get_session)):
+    p = await own_profile(session, user, profile_id)
+    p.avatar_url = await save_image(file, "avatars")
+    await session.commit()
+    return profile_dict(p)
+
+
+@router.get("/profiles")
+async def list_profiles(user: User = Depends(current_user), session: AsyncSession = Depends(get_session)):
+    return (await get_me(user, session))["profiles"]
+
+
+@router.post("/profiles", status_code=201)
+async def add_child(body: ChildBody, user: User = Depends(current_user),
+                    session: AsyncSession = Depends(get_session)):
+    p = Profile(user_id=user.id, is_child=True, name=body.name, birth_date=body.birth_date,
+                gender=body.gender, section_ids=body.section_ids)
+    session.add(p)
+    await session.commit()
+    return profile_dict(p)
+
+
+@router.patch("/profiles/{profile_id}")
+async def patch_child(profile_id: int, body: ProfilePatch, user: User = Depends(current_user),
+                      session: AsyncSession = Depends(get_session)):
+    p = await own_profile(session, user, profile_id)
+    _apply(p, body)
+    await session.commit()
+    return profile_dict(p)
+
+
+@router.delete("/profiles/{profile_id}")
+async def delete_child(profile_id: int, user: User = Depends(current_user),
+                       session: AsyncSession = Depends(get_session)):
+    p = await own_profile(session, user, profile_id)
+    if not p.is_child:
+        raise api_error(400, "cannot_delete_self", "Свой профиль удаляется вместе с аккаунтом")
+    p.deleted_at = now_utc()
+    p.name = "Удалён"
+    await session.commit()
+    return {"ok": True}
+
+
+@router.get("/me/qr")
+async def my_qr(profile_id: int | None = None, user: User = Depends(current_user),
+                session: AsyncSession = Depends(get_session)):
+    """Динамический QR: токен живёт 60 с, приложение обновляет его каждые 30 с."""
+    p = await own_profile(session, user, profile_id)
+    token, exp = make_qr_token(p.id)
+    return {"token": token, "profile_id": p.id, "expires_at": datetime.fromtimestamp(exp, tz=now_utc().tzinfo).isoformat(),
+            "ttl_seconds": QR_TTL_SECONDS, "refresh_in_seconds": 30}
+
+
+@router.get("/home")
+async def home(profile_id: int | None = None, user: User = Depends(current_user),
+               session: AsyncSession = Depends(get_session)):
+    """Всё для главного экрана одним запросом."""
+    p = await own_profile(session, user, profile_id)
+    today, now = local_today(), local_now()
+    cfg = await app_settings.get_all(session)
+    mems = await profile_memberships(session, p.id)
+    order = {"active": 0, "frozen": 1, "exhausted": 2, "expired": 3, "closed": 4}
+    mems.sort(key=lambda m: (order[effective_status(m, today)], m.ends_on or date.max))
+    main = mems[0] if mems else None
+
+    state = await session.get(StreakState, p.id)
+    if state is None or state.calculated_on != today:
+        state = await recalculate(session, p.id, today)
+        await session.commit()
+
+    wk = week_start(today)
+    days = {d for (d,) in (await session.execute(select(Attendance.date).where(
+        Attendance.profile_id == p.id, Attendance.date >= wk, Attendance.date < wk + timedelta(days=7)))).all()}
+    week = [{"date": (wk + timedelta(days=i)).isoformat(), "weekday": i,
+             "trained": (wk + timedelta(days=i)) in days, "today": (wk + timedelta(days=i)) == today}
+            for i in range(7)]
+
+    sec_ids = sorted({s for m in mems if effective_status(m, today) in ("active", "frozen") for s in m.section_ids}
+                     or set(p.section_ids or []))
+    next_class = None
+    if sec_ids:
+        for slot, d, cancelled in await slots_for_range(session, today, today + timedelta(days=7), section_ids=sec_ids):
+            if not cancelled and slot_start(slot, d) > now:
+                counts = await booked_counts(session, [(slot.id, d)])
+                next_class = slot_item(slot, d, False, counts.get((slot.id, d), 0))
+                next_class["minutes_until"] = int((slot_start(slot, d) - now).total_seconds() // 60)
+                break
+
+    news = (await session.execute(select(News).where(
+        News.active.is_(True), (News.starts_at.is_(None)) | (News.starts_at <= now_utc()),
+        (News.ends_at.is_(None)) | (News.ends_at >= now_utc())).order_by(News.id.desc()).limit(10))).scalars().all()
+    unread = (await session.execute(select(func.count()).select_from(Notification).where(
+        Notification.user_id == user.id, Notification.read_at.is_(None)))).scalar_one()
+    total = await achievements.total_visits(session, p.id)
+    return {
+        "profile": profile_dict(p),
+        "membership": membership_dict(main, today) if main else None,
+        "memberships_count": len(mems),
+        "streak": streak_dict(state, int(cfg["streak_freezes_per_month"])),
+        "week": week, "next_class": next_class,
+        "news": [{"id": n.id, "title": n.title, "body": n.body, "image_url": n.image_url,
+                  "link_url": n.link_url} for n in news],
+        "unread_notifications": unread, "level": await achievements.belt_for(session, total),
+        "total_visits": total,
+    }
+
+
+@router.delete("/me")
+async def delete_account(user: User = Depends(current_user), session: AsyncSession = Depends(get_session)):
+    """Удаление аккаунта (требование App Store): персональные данные стираются,
+    платежи и посещения остаются обезличенными для отчётности зала."""
+    profiles = (await session.execute(select(Profile).where(Profile.user_id == user.id))).scalars().all()
+    for p in profiles:
+        p.name, p.avatar_url, p.birth_date = "Удалён", None, None
+        p.height_cm = p.weight_kg = p.target_weight_kg = None
+        p.deleted_at = now_utc()
+    for t in (await session.execute(select(DeviceToken).where(DeviceToken.user_id == user.id))).scalars():
+        await session.delete(t)
+    user.phone = f"deleted-{user.id}"
+    user.referral_code = f"DEL{user.id}"
+    user.deleted_at = now_utc()
+    user.token_version += 1
+    await session.commit()
+    return {"ok": True}

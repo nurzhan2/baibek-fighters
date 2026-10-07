@@ -1,0 +1,41 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    app_env: str = "dev"
+    database_url: str = "postgresql+asyncpg://baibek:baibek@localhost:5433/baibek"
+    test_database_url: str = "postgresql+asyncpg://baibek:baibek@localhost:5433/baibek_test"
+
+    jwt_secret: str = "change-me-jwt"
+    qr_secret: str = "change-me-qr"
+    admin_session_secret: str = "change-me-session"
+    access_ttl_min: int = 30
+    refresh_ttl_days: int = 60
+
+    sms_provider: str = "console"
+    otp_dev_code: str = "0000"
+    mobizon_api_key: str = ""
+    mobizon_sender: str = ""
+
+    payment_provider: str = "mock"
+    fcm_service_account_file: str = ""
+
+    upload_dir: str = "uploads"
+    public_base_url: str = "http://localhost:8000"
+    scheduler_enabled: bool = True
+
+    @property
+    def is_dev(self) -> bool:
+        return self.app_env == "dev"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

@@ -1,0 +1,401 @@
+"""Все таблицы проекта. Деньги — целые тенге, даты посещений — локальные (Asia/Almaty),
+моменты времени — timestamptz (UTC)."""
+from datetime import date, datetime, time
+from typing import Any, Optional
+
+from sqlalchemy import (
+    ARRAY, JSON, BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text,
+    Time, UniqueConstraint, func, Index,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+def _now():
+    return func.now()
+
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    phone: Mapped[str] = mapped_column(String(32), unique=True)
+    lang: Mapped[str] = mapped_column(String(4), default="ru")
+    referral_code: Mapped[str] = mapped_column(String(16), unique=True)
+    hide_from_leaderboard: Mapped[bool] = mapped_column(Boolean, default=False)
+    push_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    onboarded: Mapped[bool] = mapped_column(Boolean, default=False)
+    bonus_visits: Mapped[int] = mapped_column(Integer, default=0)  # реферальные посещения «в запасе»
+    discount_percent: Mapped[int] = mapped_column(Integer, default=0)  # скидка на первую покупку
+    token_version: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    profiles: Mapped[list["Profile"]] = relationship(back_populates="user", order_by="Profile.id", lazy="selectin")
+
+
+class Profile(Base):
+    """Профиль-«человек»: у каждого пользователя есть свой (is_child=False) и детские.
+    QR, абонементы, стрик и посещения привязаны к профилю."""
+    __tablename__ = "profiles"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    is_child: Mapped[bool] = mapped_column(Boolean, default=False)
+    name: Mapped[str] = mapped_column(String(120), default="")
+    avatar_url: Mapped[Optional[str]] = mapped_column(String(300))
+    birth_date: Mapped[Optional[date]] = mapped_column(Date)
+    gender: Mapped[Optional[str]] = mapped_column(String(8))  # m / f
+    height_cm: Mapped[Optional[int]] = mapped_column(Integer)
+    weight_kg: Mapped[Optional[float]] = mapped_column(Float)
+    experience: Mapped[Optional[str]] = mapped_column(String(16))  # newbie / 1_3 / 3_plus / pro
+    goal: Mapped[Optional[str]] = mapped_column(String(24))  # lose_weight / get_fit / learn / compete
+    section_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)  # интересы из онбординга
+    target_weight_kg: Mapped[Optional[float]] = mapped_column(Float)
+    target_date: Mapped[Optional[date]] = mapped_column(Date)
+    weight_class: Mapped[Optional[str]] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped[User] = relationship(back_populates="profiles", lazy="joined")
+
+
+class Trainer(Base):
+    __tablename__ = "trainers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    bio: Mapped[str] = mapped_column(Text, default="")
+    regalia: Mapped[str] = mapped_column(Text, default="")
+    photo_url: Mapped[Optional[str]] = mapped_column(String(300))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Staff(Base):
+    __tablename__ = "staff"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    login: Mapped[str] = mapped_column(String(64), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(200))
+    name: Mapped[str] = mapped_column(String(120))
+    role: Mapped[str] = mapped_column(String(16))  # owner / admin / trainer
+    trainer_id: Mapped[Optional[int]] = mapped_column(ForeignKey("trainers.id", ondelete="SET NULL"))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+    trainer: Mapped[Optional[Trainer]] = relationship(lazy="joined")
+
+
+class Section(Base):
+    __tablename__ = "sections"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str] = mapped_column(Text, default="")
+    color: Mapped[str] = mapped_column(String(9), default="#E10600")
+    icon: Mapped[str] = mapped_column(String(32), default="sports_mma")
+    capacity: Mapped[int] = mapped_column(Integer, default=20)
+    requires_booking: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_kids: Mapped[bool] = mapped_column(Boolean, default=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+
+    trainers: Mapped[list[Trainer]] = relationship(secondary="section_trainers", order_by="Trainer.id", lazy="selectin")
+
+
+class SectionTrainer(Base):
+    __tablename__ = "section_trainers"
+    section_id: Mapped[int] = mapped_column(ForeignKey("sections.id", ondelete="CASCADE"), primary_key=True)
+    trainer_id: Mapped[int] = mapped_column(ForeignKey("trainers.id", ondelete="CASCADE"), primary_key=True)
+
+
+class ScheduleSlot(Base):
+    __tablename__ = "schedule_slots"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    section_id: Mapped[int] = mapped_column(ForeignKey("sections.id", ondelete="CASCADE"), index=True)
+    trainer_id: Mapped[Optional[int]] = mapped_column(ForeignKey("trainers.id", ondelete="SET NULL"))
+    weekday: Mapped[int] = mapped_column(Integer)  # 0=Пн … 6=Вс
+    start_time: Mapped[time] = mapped_column(Time)
+    end_time: Mapped[time] = mapped_column(Time)
+    room: Mapped[str] = mapped_column(String(60), default="")
+    capacity: Mapped[Optional[int]] = mapped_column(Integer)  # None = вместимость секции
+    # Период действия нужен стрику: прошлое считается по тому расписанию, что действовало тогда.
+    valid_from: Mapped[date] = mapped_column(Date, server_default=func.current_date())
+    valid_to: Mapped[Optional[date]] = mapped_column(Date)
+
+    section: Mapped[Section] = relationship(lazy="joined")
+    trainer: Mapped[Optional[Trainer]] = relationship(lazy="joined")
+
+
+class SlotCancellation(Base):
+    __tablename__ = "slot_cancellations"
+    __table_args__ = (UniqueConstraint("slot_id", "date"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slot_id: Mapped[int] = mapped_column(ForeignKey("schedule_slots.id", ondelete="CASCADE"))
+    date: Mapped[date] = mapped_column(Date)
+    reason: Mapped[str] = mapped_column(String(200), default="")
+    created_by: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+class Plan(Base):
+    __tablename__ = "plans"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text, default="")
+    section_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer))  # несколько = комбо
+    price: Mapped[int] = mapped_column(Integer)  # тенге
+    visits: Mapped[Optional[int]] = mapped_column(Integer)  # None = безлимит
+    duration_days: Mapped[int] = mapped_column(Integer, default=30)
+    freeze_limit: Mapped[int] = mapped_column(Integer, default=1)
+    freeze_max_days: Mapped[int] = mapped_column(Integer, default=14)
+    start_on_first_visit: Mapped[bool] = mapped_column(Boolean, default=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Membership(Base):
+    __tablename__ = "memberships"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    plan_id: Mapped[Optional[int]] = mapped_column(ForeignKey("plans.id", ondelete="SET NULL"))
+    name: Mapped[str] = mapped_column(String(120))  # снимок названия тарифа
+    section_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer))
+    visits_total: Mapped[Optional[int]] = mapped_column(Integer)  # None = безлимит
+    visits_left: Mapped[Optional[int]] = mapped_column(Integer)
+    duration_days: Mapped[int] = mapped_column(Integer, default=30)
+    starts_on: Mapped[Optional[date]] = mapped_column(Date)  # None пока не было первого посещения
+    ends_on: Mapped[Optional[date]] = mapped_column(Date)
+    freeze_limit: Mapped[int] = mapped_column(Integer, default=1)
+    freeze_max_days: Mapped[int] = mapped_column(Integer, default=14)
+    status: Mapped[str] = mapped_column(String(12), default="active")  # active / expired / closed
+    expiry_notified: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+    profile: Mapped[Profile] = relationship(lazy="joined")
+    freezes: Mapped[list["MembershipFreeze"]] = relationship(
+        back_populates="membership", order_by="MembershipFreeze.id", cascade="all, delete-orphan", lazy="selectin")
+
+
+class MembershipFreeze(Base):
+    __tablename__ = "membership_freezes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    membership_id: Mapped[int] = mapped_column(ForeignKey("memberships.id", ondelete="CASCADE"), index=True)
+    reason: Mapped[str] = mapped_column(String(300), default="")
+    start_date: Mapped[date] = mapped_column(Date)
+    days: Mapped[int] = mapped_column(Integer)
+    end_date: Mapped[date] = mapped_column(Date)  # включительно
+    status: Mapped[str] = mapped_column(String(12), default="pending")  # pending / approved / rejected / ended
+    decided_by: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+    membership: Mapped[Membership] = relationship(back_populates="freezes", lazy="noload")
+
+
+class Payment(Base):
+    __tablename__ = "payments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    profile_id: Mapped[Optional[int]] = mapped_column(ForeignKey("profiles.id", ondelete="SET NULL"), index=True)
+    plan_id: Mapped[Optional[int]] = mapped_column(ForeignKey("plans.id", ondelete="SET NULL"))
+    membership_id: Mapped[Optional[int]] = mapped_column(ForeignKey("memberships.id", ondelete="SET NULL"))
+    amount: Mapped[int] = mapped_column(Integer)
+    method: Mapped[str] = mapped_column(String(16))  # mock / kaspi / freedompay / cash / transfer / kaspi_manual
+    status: Mapped[str] = mapped_column(String(10), default="pending")  # pending / paid / failed / refunded
+    external_id: Mapped[Optional[str]] = mapped_column(String(100))
+    staff_id: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    section_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)  # для выручки по секциям
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    plan: Mapped[Optional[Plan]] = relationship(lazy="joined")
+
+
+class Attendance(Base):
+    __tablename__ = "attendances"
+    # одна отметка на секцию в день — защита от двойного прохода
+    __table_args__ = (UniqueConstraint("profile_id", "section_id", "date"), Index("ix_att_date", "date"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    membership_id: Mapped[Optional[int]] = mapped_column(ForeignKey("memberships.id", ondelete="SET NULL"))
+    section_id: Mapped[int] = mapped_column(ForeignKey("sections.id", ondelete="CASCADE"), index=True)
+    slot_id: Mapped[Optional[int]] = mapped_column(ForeignKey("schedule_slots.id", ondelete="SET NULL"))
+    date: Mapped[date] = mapped_column(Date)
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    method: Mapped[str] = mapped_column(String(8), default="qr")  # qr / manual
+    staff_id: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+
+    profile: Mapped[Profile] = relationship(lazy="joined")
+    section: Mapped[Section] = relationship(lazy="joined")
+
+
+class Booking(Base):
+    __tablename__ = "bookings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slot_id: Mapped[int] = mapped_column(ForeignKey("schedule_slots.id", ondelete="CASCADE"), index=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    date: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(10), default="booked")  # booked / waitlist / cancelled
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+    slot: Mapped[ScheduleSlot] = relationship(lazy="joined")
+    profile: Mapped[Profile] = relationship(lazy="joined")
+
+
+class StreakState(Base):
+    __tablename__ = "streak_state"
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True)
+    current: Mapped[int] = mapped_column(Integer, default=0)
+    best: Mapped[int] = mapped_column(Integer, default=0)
+    week_current: Mapped[int] = mapped_column(Integer, default=0)
+    week_best: Mapped[int] = mapped_column(Integer, default=0)
+    freezes_used_month: Mapped[int] = mapped_column(Integer, default=0)
+    freeze_month: Mapped[Optional[str]] = mapped_column(String(7))
+    last_attendance: Mapped[Optional[date]] = mapped_column(Date)
+    calculated_on: Mapped[Optional[date]] = mapped_column(Date)
+
+
+class Achievement(Base):
+    __tablename__ = "achievements"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True)
+    title: Mapped[str] = mapped_column(String(80))
+    title_kk: Mapped[str] = mapped_column(String(80), default="")
+    description: Mapped[str] = mapped_column(String(200), default="")
+    description_kk: Mapped[str] = mapped_column(String(200), default="")
+    icon: Mapped[str] = mapped_column(String(32), default="emoji_events")
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class UserAchievement(Base):
+    __tablename__ = "user_achievements"
+    __table_args__ = (UniqueConstraint("profile_id", "achievement_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    achievement_id: Mapped[int] = mapped_column(ForeignKey("achievements.id", ondelete="CASCADE"))
+    earned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+    achievement: Mapped[Achievement] = relationship(lazy="joined")
+
+
+class WeightLog(Base):
+    __tablename__ = "weight_logs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    date: Mapped[date] = mapped_column(Date)
+    weight_kg: Mapped[float] = mapped_column(Float)
+    measurements: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON)  # грудь/талия/бёдра/…
+    note: Mapped[str] = mapped_column(String(200), default="")
+
+
+class News(Base):
+    __tablename__ = "news"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(160))
+    body: Mapped[str] = mapped_column(Text, default="")
+    image_url: Mapped[Optional[str]] = mapped_column(String(300))
+    link_url: Mapped[Optional[str]] = mapped_column(String(300))
+    starts_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    # dedupe_key защищает от повторных напоминаний при перезапуске задач
+    __table_args__ = (UniqueConstraint("user_id", "dedupe_key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    profile_id: Mapped[Optional[int]] = mapped_column(ForeignKey("profiles.id", ondelete="SET NULL"))
+    kind: Mapped[str] = mapped_column(String(24))
+    title: Mapped[str] = mapped_column(String(160))
+    body: Mapped[str] = mapped_column(Text, default="")
+    data: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON)
+    dedupe_key: Mapped[Optional[str]] = mapped_column(String(120))
+    read_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    push_sent: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+class DeviceToken(Base):
+    __tablename__ = "device_tokens"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token: Mapped[str] = mapped_column(String(400), unique=True)
+    platform: Mapped[str] = mapped_column(String(10), default="android")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+class Referral(Base):
+    __tablename__ = "referrals"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    referrer_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    referred_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    status: Mapped[str] = mapped_column(String(10), default="pending")  # pending / rewarded
+    bonus_visits: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    rewarded_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+
+class TrialRequest(Base):
+    __tablename__ = "trial_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    name: Mapped[str] = mapped_column(String(120))
+    phone: Mapped[str] = mapped_column(String(32))
+    section_id: Mapped[Optional[int]] = mapped_column(ForeignKey("sections.id", ondelete="SET NULL"))
+    comment: Mapped[str] = mapped_column(String(300), default="")
+    status: Mapped[str] = mapped_column(String(12), default="new")  # new / contacted / done / rejected
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+    section: Mapped[Optional[Section]] = relationship(lazy="joined")
+
+
+class ClassRating(Base):
+    __tablename__ = "class_ratings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    attendance_id: Mapped[int] = mapped_column(ForeignKey("attendances.id", ondelete="CASCADE"), unique=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"))
+    section_id: Mapped[int] = mapped_column(ForeignKey("sections.id", ondelete="CASCADE"))
+    trainer_id: Mapped[Optional[int]] = mapped_column(ForeignKey("trainers.id", ondelete="SET NULL"))
+    stars: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+class TrainerNote(Base):
+    __tablename__ = "trainer_notes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    staff_id: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+    staff: Mapped[Optional[Staff]] = relationship(lazy="joined")
+
+
+class AppSetting(Base):
+    __tablename__ = "settings"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[Any] = mapped_column(JSON)
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    staff_id: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    action: Mapped[str] = mapped_column(String(40))
+    target: Mapped[str] = mapped_column(String(60), default="")
+    details: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+    staff: Mapped[Optional[Staff]] = relationship(lazy="joined")
+
+
+class OtpCode(Base):
+    """Одноразовые SMS-коды (хранится только хеш)."""
+    __tablename__ = "otp_codes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    phone: Mapped[str] = mapped_column(String(32), index=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
