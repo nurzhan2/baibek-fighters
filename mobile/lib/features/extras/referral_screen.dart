@@ -97,13 +97,15 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 ]),
               ),
               const SizedBox(height: 16),
-              Row(children: [
-                Expanded(child: _stat(s.invitedN, '${r.invited}', Icons.person_add_alt_1_rounded)),
-                const SizedBox(width: 10),
-                Expanded(child: _stat(s.rewardedN, '${r.rewarded}', Icons.verified_rounded)),
-                const SizedBox(width: 10),
-                Expanded(child: _stat(s.bonusEarned, '+${r.bonusVisitsEarned}', Icons.add_circle_rounded)),
-              ]),
+              IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(child: _stat(s.invitedN, '${r.invited}', Icons.person_add_alt_1_rounded)),
+                  const SizedBox(width: 10),
+                  Expanded(child: _stat(s.rewardedN, '${r.rewarded}', Icons.verified_rounded)),
+                  const SizedBox(width: 10),
+                  Expanded(child: _stat(s.bonusEarned, '+${r.bonusVisitsEarned}', Icons.add_circle_rounded)),
+                ]),
+              ),
               const SizedBox(height: 22),
               Text(s.haveFriendCode, style: AppTheme.head(17)),
               const SizedBox(height: 10),
@@ -111,7 +113,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 AppCard(color: AppColors.success.withValues(alpha: 0.1), borderColor: AppColors.success.withValues(alpha: 0.5), child: Row(children: [const Icon(Icons.check_circle_rounded, color: AppColors.success), const SizedBox(width: 10), Expanded(child: Text(s.codeAlreadyApplied, style: const TextStyle(fontWeight: FontWeight.w700)))]))
               else
                 Row(children: [
-                  Expanded(child: TextField(controller: _code, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(hintText: 'BFK7M2Q'))),
+                  Expanded(child: TextField(controller: _code, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(hintText: 'XXXXXXX'))),
                   const SizedBox(width: 10),
                   SizedBox(width: 130, child: PrimaryButton(label: s.applyCode, loading: _busy, onTap: _apply)),
                 ]),

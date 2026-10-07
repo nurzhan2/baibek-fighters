@@ -30,7 +30,7 @@ def main():
         page = ctx.new_page()
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
-        page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+        page.on('console', lambda m: errors.append(m.text + ' @ ' + str(m.location)) if m.type == 'error' else None)
         page.goto(BASE)
         page.wait_for_selector('flt-glass-pane', state='attached', timeout=60000)
         time.sleep(7)
@@ -48,12 +48,14 @@ def main():
             time.sleep(0.6)
 
         def click_text(text, exact=True, idx=0, wait=0.8):
-            # в семантическом дереве Flutter web подписи лежат в aria-label
-            sel = f'[aria-label="{text}"]' if exact else f'[aria-label*="{text}"]'
-            loc = page.locator(sel)
-            if loc.count() == 0:
-                loc = page.get_by_text(text, exact=exact)
-            loc.nth(idx).click(force=True, timeout=8000)
+            # семантическое дерево Flutter web достраивается с задержкой — ждём элемент до 20 с
+            loc = page.get_by_text(text, exact=exact)
+            for _ in range(10):
+                if loc.count() > idx:
+                    break
+                enable_semantics()
+                time.sleep(1.0)
+            loc.nth(idx).click(force=True, timeout=10000)
             time.sleep(wait)
 
         def goto(route, wait=1.5):
@@ -133,6 +135,10 @@ def main():
         time.sleep(1.5)
         tap(195, 400)
         goto('/home', 1.2)
+        page.mouse.click(195, 600)  # закрыть «Засчитано», если ещё висит
+        time.sleep(2.0)
+        shot('15b-rating-sheet', 0.3)
+        click_text('Позже')
 
         goto('/schedule', 1.6)
         shot('16-schedule', 0.8)

@@ -261,6 +261,7 @@ Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: scroll,
+    useRootNavigator: true, // шторка поверх нижней навигации
     useSafeArea: true,
     showDragHandle: true,
     backgroundColor: AppColors.card,

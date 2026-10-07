@@ -6,7 +6,11 @@
 		<true/>
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
-		<key>CFBundleDisplayName</key>
+		<key>NSCameraUsageDescription</key>
+	<string>Камера нужна, чтобы сделать фото профиля и фото «до/после» для вашего прогресса.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Доступ к галерее нужен, чтобы выбрать фото профиля и фото «до/после».</string>
+	<key>CFBundleDisplayName</key>
 		<string>Baibek Fighters</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>

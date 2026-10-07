@@ -52,6 +52,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _maybeAskRating(HomeController c) {
     final a = c.pendingRating;
     if (a == null || _ratingShownFor == a.id) return;
+    // не перебиваем другие экраны: оценка — только когда главная реально на виду
+    if (ModalRoute.of(context)?.isCurrent != true || !TickerMode.valuesOf(context).enabled) return;
     _ratingShownFor = a.id;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) showRatingSheet(context, c);

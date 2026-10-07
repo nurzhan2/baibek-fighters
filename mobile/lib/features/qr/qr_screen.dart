@@ -290,7 +290,7 @@ class _CheckedInOverlay extends StatelessWidget {
                   size: 150,
                   stroke: 13,
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(m.unlimited ? '∞' : '${m.visitsLeft}', style: AppTheme.head(44)),
+                    Text(m.unlimited ? '∞' : '${m.visitsUsed}', style: AppTheme.head(44)),
                     Text(m.unlimited ? s.unlimited : s.visitsOfTotal(m.visitsTotal.toString()), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                   ]),
                 ),
