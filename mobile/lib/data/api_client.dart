@@ -1,0 +1,202 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+
+import '../core/config.dart';
+
+/// Ошибка API: `code` стабилен, `message` — русский текст сервера.
+class ApiException implements Exception {
+  final int status;
+  final String code;
+  final String message;
+  const ApiException(this.status, this.code, this.message);
+
+  bool get isNetwork => status == 0;
+  bool get isUnauthorized => status == 401;
+
+  @override
+  String toString() => 'ApiException($status, $code, $message)';
+}
+
+abstract class TokenStore {
+  Future<String?> get access;
+  Future<String?> get refresh;
+  Future<void> save(String access, String refresh);
+  Future<void> clear();
+}
+
+class MemoryTokenStore implements TokenStore {
+  String? _a;
+  String? _r;
+  @override
+  Future<String?> get access async => _a;
+  @override
+  Future<String?> get refresh async => _r;
+  @override
+  Future<void> save(String access, String refresh) async {
+    _a = access;
+    _r = refresh;
+  }
+
+  @override
+  Future<void> clear() async {
+    _a = null;
+    _r = null;
+  }
+}
+
+/// Токены лежат в защищённом хранилище; если оно недоступно (например, веб без https) — в памяти.
+class SecureTokenStore implements TokenStore {
+  static const _storage = FlutterSecureStorage();
+  final _fallback = MemoryTokenStore();
+  bool _broken = false;
+
+  Future<T> _guard<T>(Future<T> Function() secure, Future<T> Function() fallback) async {
+    if (_broken) return fallback();
+    try {
+      return await secure();
+    } catch (_) {
+      _broken = true;
+      return fallback();
+    }
+  }
+
+  @override
+  Future<String?> get access => _guard(() => _storage.read(key: 'access'), () => _fallback.access);
+  @override
+  Future<String?> get refresh => _guard(() => _storage.read(key: 'refresh'), () => _fallback.refresh);
+
+  @override
+  Future<void> save(String access, String refresh) => _guard(() async {
+        await _storage.write(key: 'access', value: access);
+        await _storage.write(key: 'refresh', value: refresh);
+      }, () => _fallback.save(access, refresh));
+
+  @override
+  Future<void> clear() => _guard(() async {
+        await _storage.delete(key: 'access');
+        await _storage.delete(key: 'refresh');
+      }, () => _fallback.clear());
+}
+
+/// HTTP-клиент: Bearer, автообновление по refresh (один раз, «в один поток»), единый разбор ошибок.
+class ApiClient {
+  final TokenStore tokens;
+  final http.Client _http;
+  final String base;
+
+  /// Вызывается, когда refresh не удался — приложение уходит на экран входа.
+  void Function()? onSessionExpired;
+
+  Future<bool>? _refreshing;
+
+  ApiClient(this.tokens, {http.Client? client, String? baseUrl})
+      : _http = client ?? http.Client(),
+        base = baseUrl ?? kApiBase;
+
+  Uri _uri(String path, [Map<String, dynamic>? query]) {
+    final q = <String, String>{};
+    query?.forEach((k, v) {
+      if (v != null) q[k] = v.toString();
+    });
+    return Uri.parse('$base$path').replace(queryParameters: q.isEmpty ? null : q);
+  }
+
+  Future<Map<String, String>> _headers({bool auth = true, bool json = true}) async {
+    final h = <String, String>{'Accept': 'application/json'};
+    if (json) h['Content-Type'] = 'application/json';
+    if (auth) {
+      final t = await tokens.access;
+      if (t != null) h['Authorization'] = 'Bearer $t';
+    }
+    return h;
+  }
+
+  Future<dynamic> request(String method, String path,
+      {Map<String, dynamic>? query, Object? body, bool auth = true, bool retry = true}) async {
+    http.Response res;
+    try {
+      final req = http.Request(method, _uri(path, query));
+      req.headers.addAll(await _headers(auth: auth));
+      if (body != null) req.body = jsonEncode(body);
+      res = await http.Response.fromStream(await _http.send(req).timeout(const Duration(seconds: 20)));
+    } on TimeoutException {
+      throw const ApiException(0, 'network', 'Нет соединения с сервером');
+    } catch (_) {
+      throw const ApiException(0, 'network', 'Нет соединения с сервером');
+    }
+    if (res.statusCode == 401 && auth && retry && await _tryRefresh()) {
+      return request(method, path, query: query, body: body, auth: auth, retry: false);
+    }
+    return _decode(res);
+  }
+
+  dynamic _decode(http.Response res) {
+    dynamic data;
+    if (res.bodyBytes.isNotEmpty) {
+      try {
+        data = jsonDecode(utf8.decode(res.bodyBytes));
+      } catch (_) {
+        data = null;
+      }
+    }
+    if (res.statusCode >= 400) {
+      final err = (data is Map ? data['error'] : null) as Map?;
+      throw ApiException(res.statusCode, (err?['code'] ?? 'error').toString(), (err?['message'] ?? 'Ошибка ${res.statusCode}').toString());
+    }
+    return data;
+  }
+
+  Future<bool> _tryRefresh() {
+    return _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
+  }
+
+  Future<bool> _doRefresh() async {
+    final rt = await tokens.refresh;
+    if (rt == null) {
+      onSessionExpired?.call();
+      return false;
+    }
+    try {
+      final res = await request('POST', '/auth/refresh', body: {'refresh_token': rt}, auth: false, retry: false);
+      await tokens.save(res['access_token'] as String, (res['refresh_token'] ?? rt) as String);
+      return true;
+    } on ApiException catch (e) {
+      // сеть пропала — сессию не рвём, просто сообщим об ошибке вызвавшему
+      if (!e.isNetwork) {
+        await tokens.clear();
+        onSessionExpired?.call();
+      }
+      return false;
+    }
+  }
+
+  Future<dynamic> get(String path, {Map<String, dynamic>? query, bool auth = true}) => request('GET', path, query: query, auth: auth);
+  Future<dynamic> post(String path, {Object? body, Map<String, dynamic>? query, bool auth = true}) =>
+      request('POST', path, body: body ?? const {}, query: query, auth: auth);
+  Future<dynamic> patch(String path, {Object? body, Map<String, dynamic>? query}) => request('PATCH', path, body: body ?? const {}, query: query);
+  Future<dynamic> put(String path, {Object? body}) => request('PUT', path, body: body ?? const {});
+  Future<dynamic> delete(String path, {Map<String, dynamic>? query}) => request('DELETE', path, query: query);
+
+  Future<dynamic> upload(String path, Uint8List bytes, String filename, {Map<String, dynamic>? query, bool retry = true}) async {
+    http.Response res;
+    try {
+      final req = http.MultipartRequest('POST', _uri(path, query));
+      req.headers.addAll(await _headers(json: false));
+      final ext = filename.toLowerCase().split('.').last;
+      final sub = const {'png': 'png', 'webp': 'webp', 'gif': 'gif'}[ext] ?? 'jpeg';
+      req.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename, contentType: MediaType('image', sub)));
+      res = await http.Response.fromStream(await _http.send(req).timeout(const Duration(seconds: 60)));
+    } catch (_) {
+      throw const ApiException(0, 'network', 'Нет соединения с сервером');
+    }
+    if (res.statusCode == 401 && retry && await _tryRefresh()) {
+      return upload(path, bytes, filename, query: query, retry: false);
+    }
+    return _decode(res);
+  }
+}

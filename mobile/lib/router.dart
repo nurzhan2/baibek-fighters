@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'controllers/session_controller.dart';
+import 'core/theme/app_colors.dart';
+import 'features/achievements/achievements_screen.dart';
+import 'features/auth/login_screen.dart';
+import 'features/extras/referral_screen.dart';
+import 'features/extras/trainers_screen.dart';
+import 'features/extras/trial_screen.dart';
+import 'features/home/home_screen.dart';
+import 'features/memberships/history_screen.dart';
+import 'features/memberships/memberships_screen.dart';
+import 'features/notifications/notifications_screen.dart';
+import 'features/onboarding/onboarding_screen.dart';
+import 'features/plans/checkout_screen.dart';
+import 'features/plans/plans_screen.dart';
+import 'features/profile/children_screen.dart';
+import 'features/profile/edit_profile_screen.dart';
+import 'features/profile/profile_screen.dart';
+import 'features/progress/progress_screen.dart';
+import 'features/qr/qr_screen.dart';
+import 'features/schedule/schedule_screen.dart';
+import 'features/shell/main_shell.dart';
+import 'features/splash/splash_screen.dart';
+import 'features/timer/timer_screen.dart';
+
+/// Плавный переход: fade + лёгкий подъём.
+CustomTransitionPage<void> _page(GoRouterState state, Widget child, {bool fromBottom = false}) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 320),
+    reverseTransitionDuration: const Duration(milliseconds: 240),
+    transitionsBuilder: (context, animation, secondary, child) {
+      final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(position: Tween(begin: Offset(0, fromBottom ? 0.08 : 0.03), end: Offset.zero).animate(curved), child: child),
+      );
+    },
+  );
+}
+
+GoRouter buildRouter(SessionController session) {
+  const gated = {'/splash', '/login', '/onboarding'};
+  return GoRouter(
+    initialLocation: '/splash',
+    refreshListenable: session,
+    redirect: (context, state) {
+      final path = state.uri.path;
+      switch (session.status) {
+        case SessionStatus.booting:
+          return path == '/splash' ? null : '/splash';
+        case SessionStatus.loggedOut:
+          return path == '/login' ? null : '/login';
+        case SessionStatus.onboarding:
+          return path == '/onboarding' ? null : '/onboarding';
+        case SessionStatus.ready:
+          return gated.contains(path) ? '/home' : null;
+      }
+    },
+    routes: [
+      GoRoute(path: '/splash', pageBuilder: (c, s) => _page(s, const SplashScreen())),
+      GoRoute(path: '/login', pageBuilder: (c, s) => _page(s, const LoginScreen())),
+      GoRoute(path: '/onboarding', pageBuilder: (c, s) => _page(s, const OnboardingScreen())),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => MainShell(shell: shell),
+        branches: [
+          StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (c, s) => const HomeScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/schedule', builder: (c, s) => const ScheduleScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => const ProgressScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => const ProfileScreen())]),
+        ],
+      ),
+      GoRoute(path: '/qr', pageBuilder: (c, s) => _page(s, const QrScreen(), fromBottom: true)),
+      GoRoute(path: '/plans', pageBuilder: (c, s) => _page(s, const PlansScreen())),
+      GoRoute(path: '/checkout/:planId', pageBuilder: (c, s) => _page(s, CheckoutScreen(planId: int.parse(s.pathParameters['planId']!)), fromBottom: true)),
+      GoRoute(path: '/memberships', pageBuilder: (c, s) => _page(s, const MembershipsScreen())),
+      GoRoute(path: '/memberships/:id', pageBuilder: (c, s) => _page(s, MembershipDetailScreen(id: int.parse(s.pathParameters['id']!)))),
+      GoRoute(path: '/history', pageBuilder: (c, s) => _page(s, const HistoryScreen())),
+      GoRoute(path: '/notifications', pageBuilder: (c, s) => _page(s, const NotificationsScreen())),
+      GoRoute(path: '/achievements', pageBuilder: (c, s) => _page(s, const AchievementsScreen())),
+      GoRoute(path: '/timer', pageBuilder: (c, s) => _page(s, const TimerScreen())),
+      GoRoute(path: '/trainers', pageBuilder: (c, s) => _page(s, const TrainersScreen())),
+      GoRoute(path: '/trial', pageBuilder: (c, s) => _page(s, const TrialScreen())),
+      GoRoute(path: '/referral', pageBuilder: (c, s) => _page(s, const ReferralScreen())),
+      GoRoute(path: '/children', pageBuilder: (c, s) => _page(s, const ChildrenScreen())),
+      GoRoute(path: '/edit-profile/:id', pageBuilder: (c, s) => _page(s, EditProfileScreen(profileId: int.parse(s.pathParameters['id']!)))),
+    ],
+    errorBuilder: (context, state) => const Scaffold(backgroundColor: AppColors.bg, body: Center(child: Text('404'))),
+  );
+}

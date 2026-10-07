@@ -1,0 +1,57 @@
+import 'package:flutter/material.dart';
+
+import '../data/api_client.dart';
+import '../l10n/app_localizations.dart';
+
+/// Человекочитаемый текст ошибки на языке интерфейса; для неизвестных кодов — сообщение сервера.
+String errorText(S s, Object e) {
+  if (e is ApiException) {
+    if (e.isNetwork) return s.errorNetwork;
+    switch (e.code) {
+      case 'otp_invalid':
+        return s.errOtpInvalid;
+      case 'phone_invalid':
+        return s.errPhoneInvalid;
+      case 'otp_too_often':
+        return s.errOtpTooOften;
+      case 'no_membership':
+        return s.errNoMembership;
+      case 'already_booked':
+        return s.errAlreadyBooked;
+      case 'class_cancelled':
+        return s.errClassCancelled;
+      case 'class_started':
+        return s.errClassStarted;
+      case 'too_late_to_cancel':
+        return s.errTooLate;
+      case 'freeze_limit':
+        return s.errFreezeLimit;
+      case 'freeze_pending':
+        return s.errFreezePending;
+      case 'freeze_days_invalid':
+        return s.errFreezeDays;
+      case 'freeze_start_past':
+        return s.errFreezePast;
+      case 'referral_invalid':
+        return s.errReferralInvalid;
+      case 'already_rated':
+        return s.errAlreadyRated;
+      case 'provider_unavailable':
+        return s.errProviderUnavailable;
+      case 'membership_inactive':
+        return s.errMembershipInactive;
+      case 'already_checked_in':
+        return s.errAlreadyCheckedIn;
+    }
+    return e.message.isNotEmpty ? e.message : s.errorGeneric;
+  }
+  return s.errorGeneric;
+}
+
+void showSnack(BuildContext context, String text, {bool error = false}) {
+  final m = ScaffoldMessenger.of(context);
+  m.hideCurrentSnackBar();
+  m.showSnackBar(SnackBar(content: Text(text), duration: Duration(seconds: error ? 4 : 2)));
+}
+
+void showError(BuildContext context, Object e) => showSnack(context, errorText(S.of(context), e), error: true);

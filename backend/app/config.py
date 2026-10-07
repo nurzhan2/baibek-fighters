@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     upload_dir: str = "uploads"
     public_base_url: str = "http://localhost:8000"
     scheduler_enabled: bool = True
+    # через запятую; в dev по умолчанию «*» (flutter web на случайном порту)
+    cors_origins: str = "*"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
     def is_dev(self) -> bool:

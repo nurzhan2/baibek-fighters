@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import 'controllers/gamification_controller.dart';
+import 'controllers/home_controller.dart';
+import 'controllers/extras_controller.dart';
+import 'controllers/membership_controller.dart';
+import 'controllers/notifications_controller.dart';
+import 'controllers/progress_controller.dart';
+import 'controllers/schedule_controller.dart';
+import 'controllers/session_controller.dart';
+import 'core/config.dart';
+import 'core/theme/app_theme.dart';
+import 'data/api_client.dart';
+import 'data/api_repositories.dart';
+import 'data/demo_repositories.dart';
+import 'data/push_service.dart';
+import 'data/repositories.dart';
+import 'l10n/app_localizations.dart';
+import 'router.dart';
+
+/// Зависимости приложения: боевые (API) или демо (моки). Собираются в одном месте — удобно подменять в тестах.
+class AppDeps {
+  final AuthRepository auth;
+  final GymRepository repo;
+  final ApiClient? api;
+  final PushService push;
+
+  AppDeps({required this.auth, required this.repo, this.api, PushService? push}) : push = push ?? PushService();
+
+  factory AppDeps.create() {
+    if (kDemoMode) return AppDeps.demo();
+    final api = ApiClient(SecureTokenStore());
+    return AppDeps(auth: ApiAuthRepository(api), repo: ApiGymRepository(api), api: api);
+  }
+
+  factory AppDeps.demo({Duration latency = const Duration(milliseconds: 150)}) {
+    final store = DemoStore(latency: latency);
+    return AppDeps(auth: DemoAuthRepository(store), repo: DemoGymRepository(store));
+  }
+}
+
+class BaibekApp extends StatefulWidget {
+  final AppDeps deps;
+  const BaibekApp({super.key, required this.deps});
+
+  @override
+  State<BaibekApp> createState() => _BaibekAppState();
+}
+
+class _BaibekAppState extends State<BaibekApp> {
+  late final SessionController _session = SessionController(widget.deps.auth, widget.deps.repo);
+  late final GoRouter _router = buildRouter(_session);
+  bool _pushStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.deps.api?.onSessionExpired = _session.sessionExpired;
+    _session.addListener(_onSession);
+    _session.boot();
+  }
+
+  void _onSession() {
+    if (_session.isReady && !_pushStarted) {
+      _pushStarted = true;
+      widget.deps.push.init(widget.deps.repo);
+    }
+    if (_session.status == SessionStatus.loggedOut && _pushStarted) {
+      _pushStarted = false;
+      widget.deps.push.onLogout(widget.deps.repo);
+    }
+  }
+
+  @override
+  void dispose() {
+    _session.removeListener(_onSession);
+    _router.dispose();
+    widget.deps.push.dispose();
+    _session.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = widget.deps.repo;
+    return MultiProvider(
+      providers: [
+        Provider<GymRepository>.value(value: repo),
+        ChangeNotifierProvider<SessionController>.value(value: _session),
+        ChangeNotifierProvider(create: (c) => HomeController(c.read<SessionController>(), repo)),
+        ChangeNotifierProvider(create: (c) => ScheduleController(c.read<SessionController>(), repo)),
+        ChangeNotifierProvider(create: (c) => MembershipController(c.read<SessionController>(), repo)),
+        ChangeNotifierProvider(create: (c) => ProgressController(c.read<SessionController>(), repo)),
+        ChangeNotifierProvider(create: (c) => GamificationController(c.read<SessionController>(), repo)),
+        ChangeNotifierProvider(create: (c) => NotificationsController(c.read<SessionController>(), repo)),
+        ChangeNotifierProvider(create: (c) => ExtrasController(c.read<SessionController>(), repo)),
+      ],
+      child: Consumer<SessionController>(
+        builder: (context, session, _) => MaterialApp.router(
+          title: session.config.gymName,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark(),
+          themeMode: ThemeMode.dark,
+          locale: session.locale,
+          supportedLocales: const [Locale('ru'), Locale('kk')],
+          localizationsDelegates: const [S.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
+          routerConfig: _router,
+        ),
+      ),
+    );
+  }
+}

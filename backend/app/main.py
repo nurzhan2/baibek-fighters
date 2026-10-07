@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.admin.common import BASE as ADMIN_BASE
@@ -29,6 +30,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Baibek Fighters API", version="1.0", lifespan=lifespan)
+# CORS нужен веб-сборке приложения (flutter web) в dev; в проде origins задаются через CORS_ORIGINS
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_methods=["*"],
+                   allow_headers=["*"], allow_credentials=False)
 app.add_middleware(SessionMiddleware, secret_key=settings.admin_session_secret, session_cookie="bf_admin",
                    same_site="lax", https_only=not settings.is_dev, max_age=60 * 60 * 12)
 

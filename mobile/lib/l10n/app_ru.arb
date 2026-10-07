@@ -1,0 +1,689 @@
+{
+  "@@locale": "ru",
+  "appName": "Baibek Fighters",
+  "retry": "Повторить",
+  "cancel": "Отмена",
+  "save": "Сохранить",
+  "done": "Готово",
+  "next": "Далее",
+  "back": "Назад",
+  "skip": "Пропустить",
+  "delete": "Удалить",
+  "close": "Закрыть",
+  "ok": "Хорошо",
+  "yes": "Да",
+  "send": "Отправить",
+  "add": "Добавить",
+  "all": "Все",
+  "today": "Сегодня",
+  "tomorrow": "Завтра",
+  "errorGeneric": "Что-то пошло не так. Попробуйте ещё раз.",
+  "errorNetwork": "Нет соединения с сервером",
+  "errOtpInvalid": "Неверный код",
+  "errPhoneInvalid": "Проверьте номер телефона",
+  "errOtpTooOften": "Код можно запросить раз в минуту",
+  "errNoMembership": "Нужен действующий абонемент на эту секцию",
+  "errAlreadyBooked": "Вы уже записаны на это занятие",
+  "errClassCancelled": "Это занятие отменено",
+  "errClassStarted": "Занятие уже началось",
+  "errTooLate": "Отменить запись уже нельзя — слишком поздно",
+  "errFreezeLimit": "Лимит заморозок по этому абонементу исчерпан",
+  "errFreezePending": "Запрос на заморозку уже отправлен",
+  "errFreezeDays": "Недопустимое число дней заморозки",
+  "errFreezePast": "Дата начала не может быть в прошлом",
+  "errReferralInvalid": "Этот код не подходит",
+  "errAlreadyRated": "Вы уже оценили эту тренировку",
+  "errProviderUnavailable": "Этот способ оплаты пока недоступен",
+  "errMembershipInactive": "Абонемент сейчас неактивен",
+  "errAlreadyCheckedIn": "Сегодня вы уже отмечены",
+  "navHome": "Главная",
+  "navSchedule": "Расписание",
+  "navQr": "QR",
+  "navProgress": "Прогресс",
+  "navProfile": "Профиль",
+  "loginTitle": "Вход в зал",
+  "loginSub": "Введите номер телефона — отправим код подтверждения",
+  "phoneLabel": "Номер телефона",
+  "getCode": "Получить код",
+  "codeTitle": "Введите код",
+  "codeSentTo": "Код отправлен на {phone}",
+  "@codeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "verify": "Подтвердить",
+  "resendIn": "Отправить снова через {sec} с",
+  "@resendIn": {
+    "placeholders": {
+      "sec": {
+        "type": "String"
+      }
+    }
+  },
+  "resend": "Отправить код снова",
+  "changeNumber": "Изменить номер",
+  "referralOptional": "Код друга (если есть)",
+  "demoLoginHint": "Демо-режим: любой номер, код 0000",
+  "loginAgreement": "Продолжая, вы соглашаетесь с условиями использования",
+  "onbWelcomeTitle": "Добро пожаловать в зал!",
+  "onbWelcomeSub": "Расскажите немного о себе — подберём тренировки и тарифы. Это займёт минуту.",
+  "onbNameTitle": "Как вас зовут?",
+  "onbNameHint": "Имя и фамилия",
+  "onbPhoto": "Добавить фото",
+  "onbBirthTitle": "Когда вы родились?",
+  "onbGender": "Пол",
+  "genderM": "Мужской",
+  "genderF": "Женский",
+  "onbBodyTitle": "Рост и вес",
+  "height": "Рост, см",
+  "weight": "Вес, кг",
+  "onbExpTitle": "Ваш опыт",
+  "expNewbie": "Новичок",
+  "exp1_3": "1–3 года",
+  "exp3plus": "Более 3 лет",
+  "expPro": "Выступаю на турнирах",
+  "onbGoalTitle": "Ваша цель",
+  "goalLose": "Похудеть",
+  "goalFit": "Набрать форму",
+  "goalLearn": "Научиться драться",
+  "goalCompete": "Соревнования",
+  "onbSectionsTitle": "Что интересно?",
+  "onbSectionsSub": "Выберите одну или несколько секций",
+  "onbFinishTitle": "Всё готово!",
+  "onbFinishSub": "Профиль создан. Покажите QR на входе — и вперёд на тренировку.",
+  "letsGo": "Поехали!",
+  "stepOf": "Шаг {a} из {b}",
+  "@stepOf": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "pickDate": "Выбрать дату",
+  "notSet": "Не указано",
+  "hello": "Привет, {name}!",
+  "@hello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "helloNoName": "Привет, боец!",
+  "membershipCard": "Абонемент",
+  "visitsOfTotal": "из {total}",
+  "@visitsOfTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "visitsLeftN": "{n, plural, one{Остался {n} визит} few{Осталось {n} визита} many{Осталось {n} визитов} other{Осталось {n} визитов}}",
+  "@visitsLeftN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "unlimited": "Безлимит",
+  "validUntil": "до {date}",
+  "@validUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "daysLeftN": "{n, plural, one{остался {n} день} few{осталось {n} дня} many{осталось {n} дней} other{осталось {n} дней}}",
+  "@daysLeftN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "statusActive": "Активен",
+  "statusFrozen": "Заморожен",
+  "statusExpired": "Истёк",
+  "statusExhausted": "Посещения закончились",
+  "statusClosed": "Закрыт",
+  "noMembership": "Нет абонемента",
+  "noMembershipSub": "Выберите тариф и приходите на тренировку",
+  "buyMembership": "Купить абонемент",
+  "renew": "Продлить",
+  "myQr": "Мой QR",
+  "streak": "Стрик",
+  "streakCaption": "тренировок подряд",
+  "streakBest": "Рекорд: {n}",
+  "@streakBest": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "streakFreezes": "Заморозок стрика: {n}",
+  "@streakFreezes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "weekStreak": "Недель подряд: {n}",
+  "@weekStreak": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "thisWeek": "Эта неделя",
+  "nextClass": "Ближайшая тренировка",
+  "noNextClass": "Ближайших занятий пока нет",
+  "inHoursMin": "через {h} ч {m} мин",
+  "@inHoursMin": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "inMin": "через {m} мин",
+  "@inMin": {
+    "placeholders": {
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "startingNow": "уже начинается",
+  "news": "Новости зала",
+  "beltLabel": "Пояс",
+  "roundTimer": "Таймер раундов",
+  "roundTimerSub": "Бокс, ММА, табата — работает без интернета",
+  "notifications": "Уведомления",
+  "totalVisits": "Всего тренировок",
+  "switchProfile": "Профиль",
+  "childBadge": "Ребёнок",
+  "qrTitle": "Мой QR-код",
+  "qrSub": "Покажите код администратору на входе",
+  "qrExpiresIn": "Обновится через {sec} с",
+  "@qrExpiresIn": {
+    "placeholders": {
+      "sec": {
+        "type": "String"
+      }
+    }
+  },
+  "qrUnavailable": "Не удалось получить QR",
+  "qrDemoHint": "Демо: удерживайте QR — имитация скана",
+  "qrLive": "Код обновляется — скриншот не сработает",
+  "checkedIn": "Засчитано!",
+  "checkedInSub": "Хорошей тренировки, боец",
+  "ringLeft": "Осталось в абонементе: {n}",
+  "@ringLeft": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "streakNow": "Стрик: {n}",
+  "@streakNow": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "newBelt": "Новый пояс: {name}!",
+  "@newBelt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleTitle": "Расписание",
+  "allSections": "Все секции",
+  "allTrainers": "Все тренеры",
+  "filters": "Фильтры",
+  "noClasses": "В этот день занятий нет",
+  "spotsFree": "Свободно {free} из {total}",
+  "@spotsFree": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "spotsFull": "Мест нет",
+  "openAccess": "Без записи",
+  "book": "Записаться",
+  "joinWaitlist": "В лист ожидания",
+  "cancelBooking": "Отменить запись",
+  "youBooked": "Вы записаны",
+  "onWaitlist": "В листе ожидания",
+  "bookedOk": "Вы записаны на занятие",
+  "waitlistOk": "Мест нет — вы в листе ожидания. Сообщим, когда освободится место",
+  "bookingCancelled": "Запись отменена",
+  "classCancelled": "Занятие отменено",
+  "trainerLabel": "Тренер",
+  "roomLabel": "Зал",
+  "cancelNote": "Отмена записи — не позднее чем за {hours} ч до начала",
+  "@cancelNote": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingNotRequired": "Запись не нужна — просто приходите",
+  "myBookings": "Мои записи",
+  "noBookings": "Записей пока нет",
+  "prevWeek": "Предыдущая неделя",
+  "nextWeek": "Следующая неделя",
+  "plansTitle": "Тарифы",
+  "visitsN": "{n, plural, one{{n} занятие} few{{n} занятия} many{{n} занятий} other{{n} занятий}}",
+  "@visitsN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "daysN": "{n, plural, one{{n} день} few{{n} дня} many{{n} дней} other{{n} дней}}",
+  "@daysN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "durationValid": "Срок: {days}",
+  "@durationValid": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "freezeUpTo": "Заморозка: {n} раз до {days} дн.",
+  "@freezeUpTo": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "buyNow": "Купить",
+  "comboBadge": "Комбо",
+  "unlimitedBadge": "Безлимит",
+  "checkoutTitle": "Оплата",
+  "forProfile": "Для кого",
+  "discountApplied": "Скидка друга −{percent}%",
+  "@discountApplied": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "payTotal": "К оплате",
+  "payWith": "Оплатить {amount}",
+  "@payWith": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payMethodDemo": "Kaspi Pay (демо-имитация)",
+  "payMethodMock": "Онлайн-оплата",
+  "payCashHint": "Наличными или переводом можно оплатить у администратора",
+  "paying": "Проводим оплату…",
+  "paySuccess": "Оплата прошла!",
+  "paySuccessSub": "Абонемент уже активен — можно на тренировку",
+  "myMemberships": "Мои абонементы",
+  "noMemberships": "Абонементов пока нет",
+  "startsOn": "Начало",
+  "endsOn": "Окончание",
+  "afterFirstVisit": "после первого посещения",
+  "freezeAction": "Заморозить",
+  "freezeTitle": "Заморозка абонемента",
+  "freezeSub": "Срок абонемента сдвинется на время заморозки. Администратор подтвердит запрос.",
+  "freezeDaysLabel": "На сколько дней (до {max})",
+  "@freezeDaysLabel": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "freezeFrom": "С какого дня",
+  "freezeReason": "Причина (необязательно)",
+  "freezeSendBtn": "Отправить запрос",
+  "freezeSent": "Запрос отправлен — ждите подтверждения",
+  "freezePendingNote": "Запрос на заморозку на рассмотрении",
+  "freezeRevoke": "Отозвать запрос",
+  "freezeRevoked": "Запрос отозван",
+  "freezesUsedOf": "Заморозок использовано: {used} из {limit}",
+  "@freezesUsedOf": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "frozenUntilDate": "Заморожен до {date}",
+  "@frozenUntilDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "freezeStatusPending": "На рассмотрении",
+  "freezeStatusApproved": "Подтверждена",
+  "freezeStatusRejected": "Отклонена",
+  "freezeStatusEnded": "Завершена",
+  "freezeHistory": "Заморозки",
+  "freezeNotAvailable": "Заморозка недоступна для этого абонемента",
+  "historyTitle": "История",
+  "tabVisits": "Посещения",
+  "tabPayments": "Оплаты",
+  "noVisits": "Посещений пока нет",
+  "noPayments": "Оплат пока нет",
+  "paymentPaid": "Оплачено",
+  "paymentPending": "Ожидает оплаты",
+  "paymentFailed": "Не прошла",
+  "methodCash": "Наличные",
+  "methodTransfer": "Перевод",
+  "methodKaspi": "Kaspi",
+  "methodOnline": "Онлайн",
+  "visitsTotalN": "Всего: {n}",
+  "@visitsTotalN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "rateClass": "Оцените тренировку",
+  "rateSub": "Тренер увидит вашу оценку",
+  "commentHint": "Комментарий (необязательно)",
+  "rateThanks": "Спасибо за оценку!",
+  "rateLater": "Позже",
+  "notifTitle": "Уведомления",
+  "markAllRead": "Прочитать все",
+  "noNotifs": "Уведомлений пока нет",
+  "noNotifsSub": "Здесь появятся напоминания о тренировках и новости зала",
+  "achTitle": "Достижения",
+  "tabAchievements": "Ачивки",
+  "tabBelts": "Пояса",
+  "tabLeaderboard": "Рейтинг",
+  "earnedOfTotal": "Получено {a} из {b}",
+  "@earnedOfTotal": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "achLocked": "Ещё не получено",
+  "achEarnedOn": "Получено {date}",
+  "@achEarnedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "currentBelt": "Ваш пояс",
+  "beltToNext": "До пояса «{name}»: ещё {n}",
+  "@beltToNext": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "beltTop": "Высший пояс — вы легенда!",
+  "beltVisitsFrom": "от {n} тренировок",
+  "@beltVisitsFrom": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "leaderboardTitle": "Лидерборд",
+  "leaderboardMonth": "Посещаемость за {month}",
+  "@leaderboardMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "yourPlace": "Ваше место: {rank}",
+  "@yourPlace": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      }
+    }
+  },
+  "hideFromBoard": "Скрыть меня из рейтинга",
+  "hiddenNote": "Вы скрыты из рейтинга — другие вас не видят",
+  "visitsShort": "{n} посещ.",
+  "@visitsShort": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "youLabel": "Вы",
+  "newAchievement": "Новая ачивка!",
+  "progressTitle": "Прогресс",
+  "weightTitle": "Вес",
+  "currentWeight": "Сейчас",
+  "weightChange": "Изменение",
+  "addWeight": "Записать вес",
+  "weightKgLabel": "Вес, кг",
+  "measurements": "Замеры, см",
+  "chest": "Грудь",
+  "waist": "Талия",
+  "hips": "Бёдра",
+  "noteLabel": "Заметка",
+  "savedOk": "Сохранено",
+  "chartEmpty": "Запишите вес — здесь появится график",
+  "goalTitle": "Цель к турниру",
+  "targetWeight": "Целевой вес, кг",
+  "targetDate": "К какой дате",
+  "weightClass": "Весовая категория",
+  "setGoal": "Поставить цель",
+  "editGoal": "Изменить цель",
+  "goalDisclaimer": "Безопасный темп — до 1 кг в неделю. План сгонки веса обсуждайте с тренером.",
+  "goalLeft": "До цели: {kg} кг",
+  "@goalLeft": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "goalReached": "Цель достигнута!",
+  "goalDaysLeft": "{n, plural, one{остался {n} день} few{осталось {n} дня} many{осталось {n} дней} other{осталось {n} дней}}",
+  "@goalDaysLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "noGoal": "Поставьте целевой вес и дату турнира — мы нарисуем путь",
+  "photosTitle": "Фото до / после",
+  "photoPrivate": "Видны только вам и хранятся на этом устройстве",
+  "photoBefore": "До",
+  "photoAfter": "После",
+  "addPhoto": "Добавить фото",
+  "fromCamera": "Снять на камеру",
+  "fromGallery": "Выбрать из галереи",
+  "noPhotos": "Фото пока нет",
+  "deletePhotoQ": "Удалить фото?",
+  "bodyMeasurements": "Последние замеры",
+  "timerTitle": "Таймер раундов",
+  "presetBox": "Бокс 3×3",
+  "presetMma": "ММА 3×5",
+  "presetSparring": "Спарринг 6×3",
+  "presetTabata": "Табата",
+  "presetCustom": "Свой",
+  "timerPrepare": "Подготовка",
+  "timerWork": "Раунд",
+  "timerRest": "Отдых",
+  "timerRounds": "Раундов",
+  "roundOfTotal": "Раунд {n} из {total}",
+  "@roundOfTotal": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "timerStart": "Старт",
+  "timerPause": "Пауза",
+  "timerResume": "Продолжить",
+  "timerReset": "Сброс",
+  "timerReady": "Приготовьтесь",
+  "timerFinished": "Тренировка окончена!",
+  "timerTotal": "Всего {time}",
+  "@timerTotal": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timerSound": "Звук гонга",
+  "timerVibration": "Вибрация",
+  "timerKeepScreen": "Экран не гаснет во время таймера",
+  "secShort": "с",
+  "minShort": "мин",
+  "trainersTitle": "Тренеры",
+  "regaliaLabel": "Регалии",
+  "trainerSections": "Ведёт секции",
+  "trialTitle": "Пробное занятие",
+  "trialSub": "Оставьте заявку — администратор свяжется с вами и подберёт время",
+  "trialName": "Имя",
+  "trialSection": "Секция",
+  "trialComment": "Комментарий",
+  "trialSent": "Заявка отправлена!",
+  "trialSentSub": "Администратор скоро свяжется с вами",
+  "referralTitle": "Приведи друга",
+  "referralSub": "Другу — скидка {percent}% на первый абонемент, вам — +{bonus} посещения после его покупки",
+  "@referralSub": {
+    "placeholders": {
+      "bonus": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "yourCode": "Ваш код",
+  "copyCode": "Скопировать код",
+  "codeCopied": "Код скопирован",
+  "invitedN": "Приглашено",
+  "rewardedN": "Купили абонемент",
+  "bonusEarned": "Бонусных посещений",
+  "haveFriendCode": "Есть код друга?",
+  "applyCode": "Применить",
+  "codeApplied": "Код применён: скидка {percent}% на первую покупку",
+  "@codeApplied": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "codeAlreadyApplied": "Код друга уже применён",
+  "shareText": "Приходи тренироваться в Baibek Fighters! Мой код: {code}",
+  "@shareText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "profileTitle": "Профиль",
+  "editProfile": "Редактировать",
+  "personalData": "Мои данные",
+  "childrenTitle": "Дети",
+  "addChild": "Добавить ребёнка",
+  "childName": "Имя ребёнка",
+  "birthDate": "Дата рождения",
+  "deleteChildQ": "Удалить профиль ребёнка?",
+  "deleteChildSub": "История посещений и абонементы ребёнка будут потеряны.",
+  "languageLabel": "Язык",
+  "langRu": "Русский",
+  "langKk": "Қазақша",
+  "pushNotifications": "Пуш-уведомления",
+  "aboutGym": "О зале",
+  "contactsLabel": "Контакты",
+  "logout": "Выйти",
+  "logoutQ": "Выйти из аккаунта?",
+  "deleteAccount": "Удалить аккаунт",
+  "deleteAccountQ": "Удалить аккаунт навсегда?",
+  "deleteAccountBody": "Все ваши данные, абонементы и история будут удалены без возможности восстановления.",
+  "appVersion": "Версия {v}",
+  "@appVersion": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "demoMode": "Демо-режим",
+  "menuMore": "Ещё",
+  "sectionsLabel": "Секции",
+  "goalLabel": "Цель",
+  "experienceLabel": "Опыт",
+  "changePhoto": "Сменить фото",
+  "profileSaved": "Профиль сохранён",
+  "pushUnavailable": "Пуши подключаются вместе с Firebase",
+  "moreSection": "Ещё"
+}
