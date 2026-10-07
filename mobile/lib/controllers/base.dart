@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../data/api_client.dart';
 import 'session_controller.dart';
@@ -11,9 +12,25 @@ mixin Loadable on ChangeNotifier {
 
   bool get disposed => _disposed;
 
+  /// Экраны запускают загрузку из initState, т.е. прямо во время сборки дерева — тогда уведомляем после кадра.
   @override
   void notifyListeners() {
-    if (!_disposed) super.notifyListeners();
+    if (_disposed) return;
+    if (_inBuildPhase()) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!_disposed) super.notifyListeners();
+      });
+    } else {
+      super.notifyListeners();
+    }
+  }
+
+  static bool _inBuildPhase() {
+    try {
+      return SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks;
+    } catch (_) {
+      return false; // биндинг не поднят (юнит-тесты без виджетов)
+    }
   }
 
   @override

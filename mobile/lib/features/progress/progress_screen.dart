@@ -93,14 +93,15 @@ class _Summary extends StatelessWidget {
     final s = S.of(context);
     final cur = c.currentWeight;
     final ch = c.change;
-    return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Expanded(
         child: AppCard(
           padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(s.currentWeight.toUpperCase(), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Text(cur == null ? '—' : '${Fmt.weight(cur)} kg', style: AppTheme.head(30)),
+            Text(cur == null ? '—' : '${Fmt.weight(cur)} ${s.kgShort}', style: AppTheme.head(30)),
           ]),
         ),
       ),
@@ -114,12 +115,13 @@ class _Summary extends StatelessWidget {
             Row(children: [
               if (ch != null && ch != 0) Icon(ch < 0 ? Icons.trending_down_rounded : Icons.trending_up_rounded, color: ch < 0 ? AppColors.success : AppColors.warning),
               const SizedBox(width: 4),
-              Flexible(child: Text(ch == null ? '—' : '${ch > 0 ? '+' : ''}${ch.toStringAsFixed(1)} kg', style: AppTheme.head(24, color: ch == null || ch == 0 ? AppColors.text : (ch < 0 ? AppColors.success : AppColors.warning)))),
+              Flexible(child: Text(ch == null ? '—' : '${ch > 0 ? '+' : ''}${ch.toStringAsFixed(1)} ${s.kgShort}', style: AppTheme.head(24, color: ch == null || ch == 0 ? AppColors.text : (ch < 0 ? AppColors.success : AppColors.warning)))),
             ]),
           ]),
         ),
       ),
-    ]);
+    ]),
+    );
   }
 }
 
@@ -140,19 +142,22 @@ class _ChartCard extends StatelessWidget {
         if (items.isEmpty)
           SizedBox(height: 150, child: Center(child: Text(s.chartEmpty, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary))))
         else
-          SizedBox(height: 210, child: _chart(items)),
+          SizedBox(height: 210, child: _chart(S.of(context).kgShort, items)),
       ]),
     );
   }
 
-  Widget _chart(List<WeightEntry> items) {
+  Widget _chart(String kg, List<WeightEntry> items) {
     final first = parseDate(items.first.date);
     double x(WeightEntry e) => parseDate(e.date).difference(first).inDays.toDouble();
     final spots = [for (final e in items) FlSpot(x(e), e.weightKg)];
     final target = c.weight.targetWeightKg;
     final vals = [...items.map((e) => e.weightKg), ?target];
-    final minY = (vals.reduce(math.min) - 2).floorToDouble();
-    final maxY = (vals.reduce(math.max) + 2).ceilToDouble();
+    final lo = vals.reduce(math.min) - 1;
+    final hi = vals.reduce(math.max) + 1;
+    final double step = math.max(1.0, ((hi - lo) / 4).ceilToDouble());
+    final minY = (lo / step).floorToDouble() * step;
+    final maxY = (hi / step).ceilToDouble() * step;
     final maxX = math.max(spots.last.x, 1).toDouble();
     return LineChart(
       LineChartData(
@@ -160,24 +165,24 @@ class _ChartCard extends StatelessWidget {
         maxX: maxX,
         minY: minY,
         maxY: maxY,
-        gridData: FlGridData(show: true, drawVerticalLine: false, horizontalInterval: math.max(1, ((maxY - minY) / 4).roundToDouble()), getDrawingHorizontalLine: (_) => const FlLine(color: AppColors.border, strokeWidth: 0.8)),
+        gridData: FlGridData(show: true, drawVerticalLine: false, horizontalInterval: step, getDrawingHorizontalLine: (_) => const FlLine(color: AppColors.border, strokeWidth: 0.8)),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 38, interval: math.max(1, ((maxY - minY) / 4).roundToDouble()), getTitlesWidget: (v, m) => Text(v.toStringAsFixed(0), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)))),
+          leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 38, interval: step, getTitlesWidget: (v, m) => Text(v.toStringAsFixed(0), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)))),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 26,
-              interval: math.max(1, (maxX / 3).roundToDouble()),
-              getTitlesWidget: (v, m) => Padding(padding: const EdgeInsets.only(top: 6), child: Text(Fmt.dayMonthShort(first.add(Duration(days: v.toInt())), lang), style: const TextStyle(color: AppColors.textSecondary, fontSize: 10.5))),
+              interval: math.max(1.0, (maxX / 3).ceilToDouble()),
+              getTitlesWidget: (v, m) => (v != m.max && m.max - v < m.appliedInterval * 0.6) ? const SizedBox() : Padding(padding: const EdgeInsets.only(top: 6), child: Text(Fmt.dayMonthShort(first.add(Duration(days: v.toInt())), lang), style: const TextStyle(color: AppColors.textSecondary, fontSize: 10.5))),
             ),
           ),
         ),
         extraLinesData: target == null
             ? null
-            : ExtraLinesData(horizontalLines: [HorizontalLine(y: target, color: AppColors.gold, strokeWidth: 1.6, dashArray: [6, 5], label: HorizontalLineLabel(show: true, alignment: Alignment.topRight, style: const TextStyle(color: AppColors.gold, fontSize: 11, fontWeight: FontWeight.w700), labelResolver: (_) => '${Fmt.weight(target)} kg'))]),
+            : ExtraLinesData(horizontalLines: [HorizontalLine(y: target, color: AppColors.gold, strokeWidth: 1.6, dashArray: [6, 5], label: HorizontalLineLabel(show: true, alignment: Alignment.topRight, style: const TextStyle(color: AppColors.gold, fontSize: 11, fontWeight: FontWeight.w700), labelResolver: (_) => '${Fmt.weight(target)} $kg'))]),
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
             getTooltipColor: (_) => AppColors.cardHigh,
@@ -242,7 +247,7 @@ class _GoalCard extends StatelessWidget {
         ]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('${Fmt.weight(target)} kg', style: AppTheme.head(30, color: AppColors.gold)),
+          Text('${Fmt.weight(target)} ${s.kgShort}', style: AppTheme.head(30, color: AppColors.gold)),
           const SizedBox(width: 10),
           if (w.weightClass != null && w.weightClass!.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 4), child: StatusPill(w.weightClass!, color: AppColors.gold)),
         ]),

@@ -76,6 +76,7 @@ class AppTheme {
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
       dividerColor: AppColors.border,
+      dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
         TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),

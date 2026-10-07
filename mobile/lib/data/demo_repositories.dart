@@ -29,6 +29,9 @@ class DemoStore {
   final ratings = <int, int>{};
   int discount = 0;
   bool referralApplied = false;
+
+  /// Первый вход с чужого номера показывает онбординг (как у нового клиента); номер +77011000001 — «витринный», сразу главная.
+  bool pendingOnboarding = true;
   int _id = 100;
   int nextId() => ++_id;
 
@@ -294,7 +297,14 @@ class DemoAuthRepository implements AuthRepository {
   Future<AuthSession> verifyOtp(String phone, String code, {String? referralCode}) => store.run(() {
         if (code != '0000') throw const ApiException(400, 'otp_invalid', 'Неверный код');
         _in = true;
-        return AuthSession(false, store.user);
+        final showcase = phone.replaceAll(RegExp(r'\D'), '') == '77011000001';
+        var isNew = false;
+        if (!showcase && store.pendingOnboarding) {
+          store.pendingOnboarding = false;
+          store.user = store.user.copyWith(onboarded: false);
+          isNew = true;
+        }
+        return AuthSession(isNew, store.user);
       });
 
   @override

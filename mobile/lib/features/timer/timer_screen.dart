@@ -64,7 +64,8 @@ class _TimerView extends StatelessWidget {
     final presets = [...TimerConfig.presets, t.custom];
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.timerTitle)),
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(title: Text(s.timerTitle), backgroundColor: Colors.transparent),
       body: AnimatedContainer(
         duration: const Duration(milliseconds: 500),
         decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(0, -0.35), radius: 1.0, colors: [color.withValues(alpha: e.running ? 0.28 : 0.12), AppColors.bg])),

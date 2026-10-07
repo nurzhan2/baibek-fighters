@@ -13,9 +13,10 @@ out = os.path.join(root, 'lib', 'l10n')
 
 
 def placeholders(text: str) -> dict:
-    names = set(re.findall(r'\{(\w+)(?:,|\})', text))
+    # порядок параметров сгенерированной функции = порядок первого появления в русской строке
+    names = list(dict.fromkeys(re.findall(r'\{(\w+)(?:,|\})', text)))
     plural = set(re.findall(r'\{(\w+),\s*plural', text))
-    return {n: {'type': 'int' if n in plural else 'String'} for n in sorted(names)}
+    return {n: {'type': 'int' if n in plural else 'String'} for n in names}
 
 
 def build(lang_idx: int, locale: str, with_meta: bool) -> dict:

@@ -106,15 +106,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const SizedBox(height: 14),
         Padding(
           padding: kPagePadding,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: _StreakCard(streak: d.streak)),
-            const SizedBox(width: 12),
-            Expanded(child: _BeltCard(level: d.level, total: d.totalVisits, lang: lang, onTap: () => context.push('/achievements'))),
-          ]),
+          child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: _StreakCard(streak: d.streak)),
+              const SizedBox(width: 12),
+              Expanded(child: _BeltCard(level: d.level, total: d.totalVisits, lang: lang, onTap: () => context.push('/achievements'))),
+            ]),
+          ),
         ),
         const SizedBox(height: 14),
         Padding(padding: kPagePadding, child: _WeekCard(data: d, lang: lang)),
-        SectionHeader(s.nextClass, action: s.navSchedule, onAction: () => context.go('/schedule')),
+        SectionHeader(s.nextClass, action: s.all, onAction: () => context.go('/schedule')),
         Padding(padding: kPagePadding, child: _NextClassCard(item: d.nextClass, lang: lang)),
         SectionHeader(s.menuMore),
         Padding(padding: kPagePadding, child: _QuickActions()),
@@ -277,13 +279,17 @@ class _WeekCard extends StatelessWidget {
     final done = data.week.where((d) => d.trained).length;
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text(s.thisWeek, style: AppTheme.head(16))),
-          Text('$done / ${data.streak.weeklyNorm}', style: TextStyle(color: done >= data.streak.weeklyNorm ? AppColors.success : AppColors.textSecondary, fontWeight: FontWeight.w800)),
-          if (data.streak.weekCurrent > 0) ...[
-            const SizedBox(width: 10),
-            StatusPill(s.weekStreak(data.streak.weekCurrent.toString()), color: AppColors.gold, icon: Icons.bolt_rounded),
-          ],
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s.thisWeek, style: AppTheme.head(16)),
+              if (data.streak.weekCurrent > 0) ...[
+                const SizedBox(height: 8),
+                StatusPill(s.weekStreak(data.streak.weekCurrent.toString()), color: AppColors.gold, icon: Icons.bolt_rounded),
+              ],
+            ]),
+          ),
+          Text('$done / ${data.streak.weeklyNorm}', style: AppTheme.head(22, color: done >= data.streak.weeklyNorm ? AppColors.success : AppColors.textSecondary)),
         ]),
         const SizedBox(height: 14),
         Row(

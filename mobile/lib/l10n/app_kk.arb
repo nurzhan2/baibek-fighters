@@ -350,5 +350,6 @@
   "changePhoto": "Фотоны ауыстыру",
   "profileSaved": "Профиль сақталды",
   "pushUnavailable": "Пушты Firebase-пен бірге қосады",
-  "moreSection": "Қосымша"
+  "moreSection": "Қосымша",
+  "kgShort": "кг"
 }

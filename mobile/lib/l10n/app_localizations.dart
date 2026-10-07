@@ -1067,7 +1067,7 @@ abstract class S {
   ///
   /// In ru, this message translates to:
   /// **'Заморозка: {n} раз до {days} дн.'**
-  String freezeUpTo(String days, String n);
+  String freezeUpTo(String n, String days);
 
   /// No description provided for @buyNow.
   ///
@@ -1253,7 +1253,7 @@ abstract class S {
   ///
   /// In ru, this message translates to:
   /// **'Заморозок использовано: {used} из {limit}'**
-  String freezesUsedOf(String limit, String used);
+  String freezesUsedOf(String used, String limit);
 
   /// No description provided for @frozenUntilDate.
   ///
@@ -1481,7 +1481,7 @@ abstract class S {
   ///
   /// In ru, this message translates to:
   /// **'До пояса «{name}»: ещё {n}'**
-  String beltToNext(String n, String name);
+  String beltToNext(String name, String n);
 
   /// No description provided for @beltTop.
   ///
@@ -1955,7 +1955,7 @@ abstract class S {
   ///
   /// In ru, this message translates to:
   /// **'Другу — скидка {percent}% на первый абонемент, вам — +{bonus} посещения после его покупки'**
-  String referralSub(String bonus, String percent);
+  String referralSub(String percent, String bonus);
 
   /// No description provided for @yourCode.
   ///
@@ -2202,6 +2202,12 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'Ещё'**
   String get moreSection;
+
+  /// No description provided for @kgShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'кг'**
+  String get kgShort;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

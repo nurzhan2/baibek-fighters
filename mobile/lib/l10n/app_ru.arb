@@ -327,10 +327,10 @@
   "freezeUpTo": "Заморозка: {n} раз до {days} дн.",
   "@freezeUpTo": {
     "placeholders": {
-      "days": {
+      "n": {
         "type": "String"
       },
-      "n": {
+      "days": {
         "type": "String"
       }
     }
@@ -389,10 +389,10 @@
   "freezesUsedOf": "Заморозок использовано: {used} из {limit}",
   "@freezesUsedOf": {
     "placeholders": {
-      "limit": {
+      "used": {
         "type": "String"
       },
-      "used": {
+      "limit": {
         "type": "String"
       }
     }
@@ -468,10 +468,10 @@
   "beltToNext": "До пояса «{name}»: ещё {n}",
   "@beltToNext": {
     "placeholders": {
-      "n": {
+      "name": {
         "type": "String"
       },
-      "name": {
+      "n": {
         "type": "String"
       }
     }
@@ -616,10 +616,10 @@
   "referralSub": "Другу — скидка {percent}% на первый абонемент, вам — +{bonus} посещения после его покупки",
   "@referralSub": {
     "placeholders": {
-      "bonus": {
+      "percent": {
         "type": "String"
       },
-      "percent": {
+      "bonus": {
         "type": "String"
       }
     }
@@ -685,5 +685,6 @@
   "changePhoto": "Сменить фото",
   "profileSaved": "Профиль сохранён",
   "pushUnavailable": "Пуши подключаются вместе с Firebase",
-  "moreSection": "Ещё"
+  "moreSection": "Ещё",
+  "kgShort": "кг"
 }

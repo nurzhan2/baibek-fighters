@@ -38,7 +38,7 @@ class MainShell extends StatelessWidget {
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: const Color(0xFF111114).withValues(alpha: 0.97),
+                color: const Color(0xFF111114),
                 border: const Border(top: BorderSide(color: AppColors.border, width: 0.8)),
               ),
             ),

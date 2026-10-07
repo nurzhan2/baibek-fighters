@@ -543,7 +543,7 @@ class SKk extends S {
   }
 
   @override
-  String freezeUpTo(String days, String n) {
+  String freezeUpTo(String n, String days) {
     return 'Тоқтату: $n рет, $days күнге дейін';
   }
 
@@ -646,7 +646,7 @@ class SKk extends S {
   String get freezeRevoked => 'Сұрау қайтарылды';
 
   @override
-  String freezesUsedOf(String limit, String used) {
+  String freezesUsedOf(String used, String limit) {
     return 'Тоқтату қолданылды: $used / $limit';
   }
 
@@ -771,7 +771,7 @@ class SKk extends S {
   String get currentBelt => 'Сіздің белдігіңіз';
 
   @override
-  String beltToNext(String n, String name) {
+  String beltToNext(String name, String n) {
     return '«$name» белдігіне дейін: $n';
   }
 
@@ -1029,7 +1029,7 @@ class SKk extends S {
   String get referralTitle => 'Дос әкел';
 
   @override
-  String referralSub(String bonus, String percent) {
+  String referralSub(String percent, String bonus) {
     return 'Досыңа — алғашқы абонементке $percent% жеңілдік, саған — ол сатып алған соң +$bonus келу';
   }
 
@@ -1163,4 +1163,7 @@ class SKk extends S {
 
   @override
   String get moreSection => 'Қосымша';
+
+  @override
+  String get kgShort => 'кг';
 }

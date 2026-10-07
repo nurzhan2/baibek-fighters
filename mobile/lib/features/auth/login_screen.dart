@@ -19,7 +19,8 @@ class PhoneFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue old, TextEditingValue value) {
     var d = value.text.replaceAll(RegExp(r'\D'), '');
-    if (d.startsWith('8') || d.startsWith('7')) d = d.substring(1);
+    // национальный номер сам начинается с 7 (700…), поэтому код страны срезаем только у вставленных 11 цифр
+    if (d.length == 11 && (d.startsWith('8') || d.startsWith('7'))) d = d.substring(1);
     if (d.length > 10) d = d.substring(0, 10);
     final b = StringBuffer();
     for (var i = 0; i < d.length; i++) {
@@ -221,7 +222,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// Четыре ячейки кода поверх невидимого TextField.
+/// Поле кода: одно крупное поле с широким разрядом — надёжно работает на мобильных и в вебе
+/// (ячейки поверх невидимого поля в браузере теряли ввод).
 class _CodeBoxes extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focus;
@@ -230,47 +232,22 @@ class _CodeBoxes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        ValueListenableBuilder<TextEditingValue>(
-          valueListenable: controller,
-          builder: (_, v, _) => Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (var i = 0; i < 4; i++)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 70,
-                  height: 80,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: BorderRadius.circular(AppSizes.radiusSmall + 2),
-                    border: Border.all(color: i == v.text.length ? AppColors.primary : AppColors.border, width: i == v.text.length ? 2 : 1),
-                  ),
-                  child: Text(i < v.text.length ? v.text[i] : '', style: AppTheme.head(34)),
-                ),
-            ],
-          ),
-        ),
-        Positioned.fill(
-          child: Opacity(
-            opacity: 0,
-            child: TextField(
-              controller: controller,
-              focusNode: focus,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              maxLength: 4,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              onChanged: onChanged,
-              showCursor: false,
-              enableInteractiveSelection: false,
-              decoration: const InputDecoration(counterText: ''),
-            ),
-          ),
-        ),
-      ],
+    return TextField(
+      controller: controller,
+      focusNode: focus,
+      autofocus: true,
+      textAlign: TextAlign.center,
+      keyboardType: TextInputType.number,
+      maxLength: 4,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      onChanged: onChanged,
+      style: AppTheme.head(40).copyWith(letterSpacing: 22),
+      decoration: InputDecoration(
+        counterText: '',
+        hintText: '••••',
+        hintStyle: AppTheme.head(40, color: AppColors.border).copyWith(letterSpacing: 22),
+        contentPadding: const EdgeInsets.symmetric(vertical: 22),
+      ),
     );
   }
 }

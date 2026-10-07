@@ -87,7 +87,7 @@ class SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, 26, AppSizes.pad, 12),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: AppTheme.head(19))),
+          Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.head(19))),
           if (action != null)
             GestureDetector(
               onTap: onAction,
@@ -297,7 +297,7 @@ class StatusPill extends StatelessWidget {
       decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(20)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 13, color: color), const SizedBox(width: 4)],
-        Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
+        Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700))),
       ]),
     );
   }

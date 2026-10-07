@@ -573,7 +573,7 @@ class SRu extends S {
   }
 
   @override
-  String freezeUpTo(String days, String n) {
+  String freezeUpTo(String n, String days) {
     return 'Заморозка: $n раз до $days дн.';
   }
 
@@ -676,7 +676,7 @@ class SRu extends S {
   String get freezeRevoked => 'Запрос отозван';
 
   @override
-  String freezesUsedOf(String limit, String used) {
+  String freezesUsedOf(String used, String limit) {
     return 'Заморозок использовано: $used из $limit';
   }
 
@@ -801,7 +801,7 @@ class SRu extends S {
   String get currentBelt => 'Ваш пояс';
 
   @override
-  String beltToNext(String n, String name) {
+  String beltToNext(String name, String n) {
     return 'До пояса «$name»: ещё $n';
   }
 
@@ -1067,7 +1067,7 @@ class SRu extends S {
   String get referralTitle => 'Приведи друга';
 
   @override
-  String referralSub(String bonus, String percent) {
+  String referralSub(String percent, String bonus) {
     return 'Другу — скидка $percent% на первый абонемент, вам — +$bonus посещения после его покупки';
   }
 
@@ -1201,4 +1201,7 @@ class SRu extends S {
 
   @override
   String get moreSection => 'Ещё';
+
+  @override
+  String get kgShort => 'кг';
 }
