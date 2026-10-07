@@ -1,0 +1,15 @@
+logs/
+dist/
+.env
+**/.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+mobile/build/
+mobile/.dart_tool/
+mobile/android/key.properties
+mobile/android/*.jks
+mobile/android/app/google-services.json
+mobile/ios/Runner/GoogleService-Info.plist
+docs/SECRETS.local.md
+node_modules/
