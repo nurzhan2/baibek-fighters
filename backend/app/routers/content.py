@@ -1,4 +1,5 @@
 """Конфиг зала, новости, уведомления, устройства, рефералы, пробное занятие, прогресс (вес)."""
+import datetime as dt
 from datetime import date
 
 from fastapi import APIRouter, Depends
@@ -149,7 +150,7 @@ async def trial_request(body: TrialBody, user: User = Depends(current_user),
 # ---------- прогресс: вес и замеры ----------
 class WeightBody(BaseModel):
     weight_kg: float = Field(ge=15, le=300)
-    date: date | None = None
+    date: dt.date | None = None
     measurements: dict[str, float] | None = None  # chest, waist, hips, biceps …
     note: str = Field("", max_length=200)
     profile_id: int | None = None

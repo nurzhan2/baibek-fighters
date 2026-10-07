@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.models import Membership, MembershipFreeze, Payment, Plan, Profile, User
 from app.services import app_settings
@@ -44,7 +45,8 @@ def membership_query():
 
 async def profile_memberships(session: AsyncSession, profile_id: int) -> list[Membership]:
     res = await session.execute(
-        membership_query().where(Membership.profile_id == profile_id).order_by(Membership.id.desc()))
+        membership_query().where(Membership.profile_id == profile_id).order_by(Membership.id.desc())
+        .execution_options(populate_existing=True))
     return list(res.scalars().all())
 
 
@@ -86,7 +88,7 @@ async def create_membership(
         m.ends_on = today + timedelta(days=plan.duration_days)
     session.add(m)
     await session.flush()
-    m.freezes = []
+    set_committed_value(m, "freezes", [])  # новая запись: пустая коллекция без ленивой загрузки
     return m
 
 

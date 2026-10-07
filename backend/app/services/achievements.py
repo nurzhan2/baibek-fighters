@@ -41,6 +41,9 @@ async def ensure_catalog(session: AsyncSession) -> None:
 async def grant_by_code(session: AsyncSession, profile_id: int, code: str) -> Achievement | None:
     ach = (await session.execute(select(Achievement).where(Achievement.code == code))).scalar_one_or_none()
     if ach is None:
+        await ensure_catalog(session)
+        ach = (await session.execute(select(Achievement).where(Achievement.code == code))).scalar_one_or_none()
+    if ach is None:
         return None
     got = (await session.execute(select(UserAchievement.id).where(
         UserAchievement.profile_id == profile_id, UserAchievement.achievement_id == ach.id))).first()

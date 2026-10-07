@@ -68,7 +68,7 @@ async def check_in(
     today = now.date()
 
     profile = (await session.execute(
-        select(Profile).where(Profile.id == profile_id).with_for_update())).scalar_one_or_none()
+        select(Profile).where(Profile.id == profile_id).with_for_update(of=Profile))).scalar_one_or_none()
     user = await session.get(User, profile.user_id) if profile else None
     if profile is None or profile.deleted_at is not None or user is None or user.deleted_at is not None:
         return _result("not_found")
