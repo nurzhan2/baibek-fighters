@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Новости{% endblock %}
+{% block content %}
+{% macro form(n) %}
+<form method="post" action="/admin/news/save" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if n %}<input type="hidden" name="id" value="{{ n.id }}">{% endif %}
+  <label>Заголовок</label><input name="title" value="{{ n.title if n else '' }}" required>
+  <label>Текст</label><textarea name="body">{{ n.body if n else '' }}</textarea>
+  <div class="row"><div><label>Картинка</label><input type="file" name="image" accept="image/*"></div>
+    <div><label>Ссылка</label><input name="link_url" value="{{ n.link_url or '' if n else '' }}"></div></div>
+  <div class="row"><div><label>Показывать с</label><input type="datetime-local" name="starts_at" value="{{ n.starts_at.astimezone(tz).strftime('%Y-%m-%dT%H:%M') if n and n.starts_at else '' }}"></div>
+    <div><label>Показывать до</label><input type="datetime-local" name="ends_at" value="{{ n.ends_at.astimezone(tz).strftime('%Y-%m-%dT%H:%M') if n and n.ends_at else '' }}"></div></div>
+  <div class="row" style="margin-top:8px"><label class="chk auto"><input type="checkbox" name="active" {{ 'checked' if not n or n.active }}> Показывать</label>
+    <div class="auto"><button>Сохранить</button></div></div>
+</form>
+{% endmacro %}
+<h1>Новости и баннеры</h1>
+{% for n in items %}
+<div class="card"><div class="row" style="align-items:center;flex-wrap:nowrap">
+  {% if n.image_url %}<img src="{{ n.image_url }}" style="width:90px;height:60px;border-radius:12px;object-fit:cover;flex:0 0 90px">{% endif %}
+  <div><b>{{ n.title }}</b> {% if not n.active %}<span class="pill expired">скрыта</span>{% endif %}<div class="muted">{{ n.created_at|dt }}</div></div></div>
+  <details><summary>Изменить</summary>{{ form(n) }}
+    <form method="post" action="/admin/news/{{ n.id }}/delete" onsubmit="return confirm('Удалить новость?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Удалить</button></form></details></div>
+{% endfor %}
+<div class="card"><h2>Новая новость</h2>{{ form(none) }}</div>
+{% endblock %}

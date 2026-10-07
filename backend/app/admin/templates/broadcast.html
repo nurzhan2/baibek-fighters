@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Рассылка{% endblock %}
+{% block content %}
+<h1>Пуш-рассылка</h1>
+<div class="card">
+  <p class="muted">Сообщение попадёт в ленту уведомлений приложения и уйдёт пушем (если подключён Firebase).</p>
+  <form method="post" action="/admin/broadcast/send" onsubmit="return confirm('Отправить рассылку?')"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Кому</label>
+    <select name="audience" id="aud" onchange="document.getElementById('secw').style.display=this.value=='section'?'block':'none';document.getElementById('phw').style.display=this.value=='selected'?'block':'none'">
+      <option value="all">Всем клиентам</option><option value="section">Клиентам секции</option><option value="selected">Выбранным (по телефонам)</option></select>
+    <div id="secw" style="display:none"><label>Секция</label><select name="section_id">{% for s in sections %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+    <div id="phw" style="display:none"><label>Телефоны (через запятую или с новой строки)</label><textarea name="phones" placeholder="+77001112233"></textarea></div>
+    <label>Заголовок</label><input name="title" required maxlength="160">
+    <label>Текст</label><textarea name="body"></textarea>
+    <p><button>Отправить</button></p>
+  </form>
+</div>
+{% endblock %}

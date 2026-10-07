@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Журнал{% endblock %}
+{% block content %}
+<h1>Журнал посещений</h1>
+<div class="card">
+  <form class="row" method="get">
+    <div class="auto"><a class="btn small ghost" href="?day={{ prev }}{% if section_id %}&section_id={{ section_id }}{% endif %}">←</a></div>
+    <div><label>Дата</label><input type="date" name="day" value="{{ day }}"></div>
+    <div><label>Секция</label><select name="section_id"><option value="">Все</option>
+      {% for s in sections %}<option value="{{ s.id }}" {{ 'selected' if s.id == section_id }}>{{ s.name }}</option>{% endfor %}</select></div>
+    <div class="auto"><button>Показать</button></div>
+    <div class="auto"><a class="btn small ghost" href="?day={{ nxt }}{% if section_id %}&section_id={{ section_id }}{% endif %}">→</a></div>
+  </form>
+  <div class="tablewrap"><table>
+    <tr><th>Время</th><th>Клиент</th><th>Секция</th><th>Способ</th><th>Оценка</th><th></th></tr>
+    {% for a in items %}<tr>
+      <td>{{ a.checked_at|dt }}</td>
+      <td><a class="link" href="/admin/clients/{{ a.profile_id }}">{{ a.profile.name or '—' }}</a></td>
+      <td>{{ a.section.name }}</td><td>{{ 'QR' if a.method == 'qr' else 'вручную' }}</td>
+      <td>{% set r = ratings.get(a.id) %}{% if r %}<span class="gold">{{ '★' * r.stars }}</span> {{ r.comment }}{% endif %}</td>
+      <td>{% if staff.role != 'trainer' %}<form method="post" action="/admin/journal/{{ a.id }}/delete" onsubmit="return confirm('Отменить отметку и вернуть посещение?')">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost small">Отменить</button></form>{% endif %}</td>
+    </tr>{% else %}<tr><td colspan="6" class="muted">Нет отметок за этот день</td></tr>{% endfor %}
+  </table></div>
+</div>
+<div class="card"><h2>Последние оценки тренировок</h2>
+  <div class="tablewrap"><table>{% for r in recent %}
+    <tr><td class="gold">{{ '★' * r.stars }}</td><td>{{ snames.get(r.section_id, '') }}</td><td>{{ names.get(r.profile_id, '') }}</td><td>{{ r.comment }}</td><td class="muted">{{ r.created_at|dt }}</td></tr>
+  {% else %}<tr><td class="muted">Оценок пока нет</td></tr>{% endfor %}</table></div></div>
+{% endblock %}

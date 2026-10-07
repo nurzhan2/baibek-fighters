@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Расписание{% endblock %}
+{% block content %}
+{% macro slot_form(s, back) %}
+<form method="post" action="/admin/schedule/slot/save"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}">
+  {% if s %}<input type="hidden" name="id" value="{{ s.id }}">{% endif %}
+  <label>Секция</label><select name="section_id">{% for x in sections %}<option value="{{ x.id }}" {{ 'selected' if s and s.section_id == x.id }}>{{ x.name }}</option>{% endfor %}</select>
+  <label>День недели</label><select name="weekday">{% for i in range(7) %}<option value="{{ i }}" {{ 'selected' if s and s.weekday == i }}>{{ WEEKDAYS[i] }}</option>{% endfor %}</select>
+  <div class="row"><div><label>Начало</label><input type="time" name="start_time" value="{{ s.start_time.strftime('%H:%M') if s else '18:00' }}" required></div>
+    <div><label>Конец</label><input type="time" name="end_time" value="{{ s.end_time.strftime('%H:%M') if s else '19:30' }}" required></div></div>
+  <label>Тренер</label><select name="trainer_id"><option value="">—</option>{% for t in trainers %}<option value="{{ t.id }}" {{ 'selected' if s and s.trainer_id == t.id }}>{{ t.name }}</option>{% endfor %}</select>
+  <div class="row"><div><label>Зал / ринг</label><input name="room" value="{{ s.room if s else '' }}"></div>
+    <div><label>Мест (пусто = как в секции)</label><input type="number" name="capacity" min="1" value="{{ s.capacity if s and s.capacity else '' }}"></div></div>
+  <p><button class="small">Сохранить</button></p>
+</form>
+{% endmacro %}
+{% set back = '/admin/schedule?week=' ~ monday ~ ('&section_id=' ~ section_id if section_id else '') %}
+<div class="row" style="align-items:center"><h1>Расписание</h1>
+  <div class="auto"><a class="btn small ghost" href="?week={{ prev }}">←</a>
+    <b style="margin:0 10px">{{ dates[0].strftime('%d.%m') }} – {{ dates[6].strftime('%d.%m.%Y') }}</b>
+    <a class="btn small ghost" href="?week={{ nxt }}">→</a></div></div>
+<form class="row card" method="get"><input type="hidden" name="week" value="{{ monday }}">
+  <div><label>Секция</label><select name="section_id" onchange="this.form.submit()"><option value="">Все</option>{% for x in sections %}<option value="{{ x.id }}" {{ 'selected' if x.id == section_id }}>{{ x.name }}</option>{% endfor %}</select></div>
+  <div><label>Тренер</label><select name="trainer_id" onchange="this.form.submit()"><option value="">Все</option>{% for t in trainers %}<option value="{{ t.id }}" {{ 'selected' if t.id == trainer_id }}>{{ t.name }}</option>{% endfor %}</select></div>
+</form>
+
+<div class="week">
+{% for day in days %}{% set dt = dates[loop.index0] %}
+  <div class="day"><h3 class="{{ 'red' if dt == today }}">{{ WEEKDAYS[loop.index0] }} {{ dt.strftime('%d.%m') }}</h3>
+  {% for s, d, cancelled in day %}
+    <div class="slot {{ 'cancelled' if cancelled }}" style="border-left-color:{{ s.section.color }}">
+      <b>{{ s.start_time.strftime('%H:%M') }}–{{ s.end_time.strftime('%H:%M') }}</b><br>{{ s.section.name }}
+      <div class="muted">{{ s.trainer.name if s.trainer else 'без тренера' }}{% if s.room %} · {{ s.room }}{% endif %}</div>
+      {% if cancelled %}<div class="red">Отменено{% if cancels[(s.id, d)].reason %}: {{ cancels[(s.id, d)].reason }}{% endif %}</div>{% endif %}
+      {% if can_edit %}
+      <details><summary>Изменить</summary>
+        {{ slot_form(s, back) }}
+        {% if cancelled %}
+        <form method="post" action="/admin/schedule/slot/{{ s.id }}/restore"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="day" value="{{ d }}"><input type="hidden" name="back" value="{{ back }}"><button class="small ghost">Вернуть занятие</button></form>
+        {% else %}
+        <form method="post" action="/admin/schedule/slot/{{ s.id }}/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="day" value="{{ d }}"><input type="hidden" name="back" value="{{ back }}">
+          <input name="reason" placeholder="Причина (необязательно)"><p><button class="small ghost">Отменить на {{ d.strftime('%d.%m') }}</button></p></form>{% endif %}
+        <form method="post" action="/admin/schedule/slot/{{ s.id }}/delete" onsubmit="return confirm('Убрать занятие из расписания насовсем?')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}"><button class="small grey">Удалить из расписания</button></form>
+      </details>{% endif %}
+    </div>
+  {% else %}<div class="muted">—</div>{% endfor %}
+  </div>
+{% endfor %}
+</div>
+
+{% if can_edit %}
+<div class="card" style="margin-top:16px"><h2>Добавить занятие</h2>{{ slot_form(none, back) }}</div>
+{% endif %}
+{% endblock %}

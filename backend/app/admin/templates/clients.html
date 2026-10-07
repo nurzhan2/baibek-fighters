@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Клиенты{% endblock %}
+{% block content %}
+<h1>Клиенты <span class="muted" style="font-size:15px">· {{ total }}</span></h1>
+<div class="card">
+  <form class="row" method="get">
+    <div><label>Поиск</label><input name="q" value="{{ q }}" placeholder="Имя или телефон"></div>
+    <div><label>Секция</label><select name="section_id"><option value="">Все</option>
+      {% for s in sections %}<option value="{{ s.id }}" {{ 'selected' if s.id == section_id }}>{{ s.name }}</option>{% endfor %}</select></div>
+    <div><label>Статус</label><select name="status">
+      {% for k, t in [('', 'Все'), ('active', 'Абонемент активен'), ('expiring', 'Скоро закончится'), ('expired', 'Истёк'), ('none', 'Без абонемента'), ('lost', 'Пропали > 14 дней')] %}
+      <option value="{{ k }}" {{ 'selected' if k == status }}>{{ t }}</option>{% endfor %}</select></div>
+    <div class="auto"><button>Найти</button></div>
+  </form>
+</div>
+<div class="card"><div class="tablewrap"><table>
+  <tr><th>Клиент</th><th>Телефон</th><th>Секции</th><th>Абонемент</th><th>Последний визит</th></tr>
+  {% for it in items %}<tr>
+    <td><a class="link" href="/admin/clients/{{ it.p.id }}">{{ it.p.name or '(без имени)' }}</a>{% if it.p.is_child %} <span class="pill">ребёнок</span>{% endif %}</td>
+    <td>{{ it.phone }}</td><td>{{ it.sections|join(', ') }}</td>
+    <td>{% if it.main %}<span class="pill {{ it.status }}">{{ it.status|status_ru }}</span>
+      {% if it.main.visits_left is not none %}{{ it.main.visits_left }}/{{ it.main.visits_total }}{% else %}∞{% endif %}
+      {% if it.main.ends_on %}<span class="muted">до {{ it.main.ends_on|d }}</span>{% endif %}
+      {% if it.expiring %}<span class="pill new">скоро конец</span>{% endif %}
+      {% else %}<span class="muted">нет</span>{% endif %}</td>
+    <td>{{ it.last|d if it.last else '—' }}{% if it.lost %} <span class="pill expired">пропал</span>{% endif %}</td>
+  </tr>{% else %}<tr><td colspan="5" class="muted">Никого не найдено</td></tr>{% endfor %}
+</table></div>
+{% if pages > 1 %}<div class="pager">{% for n in range(1, pages + 1) %}
+  <a class="btn small {{ '' if n == page else 'ghost' }}" href="?q={{ q|urlencode }}&section_id={{ section_id or '' }}&status={{ status }}&page={{ n }}">{{ n }}</a>{% endfor %}</div>{% endif %}
+</div>
+{% if staff.role != 'trainer' %}
+<div class="card"><h2>Новый клиент (без приложения)</h2>
+  <form method="post" action="/admin/clients/create" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><label>Имя</label><input name="name" required></div><div><label>Телефон</label><input name="phone" placeholder="+7 7XX XXX XX XX" required></div>
+    <div class="auto"><button>Создать</button></div></form></div>
+{% endif %}
+{% endblock %}

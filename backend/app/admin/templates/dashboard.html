@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Дашборд{% endblock %}
+{% block content %}
+<div class="row" style="align-items:center"><h1>Дашборд</h1>
+  <div class="auto">{% for n in (7, 30, 90) %}<a class="btn small {{ '' if d.days == n else 'ghost' }}" href="/admin/?days={{ n }}">{{ n }} дн.</a> {% endfor %}</div></div>
+
+<div class="grid g4" style="margin-bottom:14px">
+  {% if d.revenue_total is defined %}
+  <div class="kpi"><small>Выручка</small><b>{{ d.revenue_total|money }}</b></div>
+  <div class="kpi"><small>Продано абонементов</small><b>{{ d.sales_count }}</b></div>
+  {% endif %}
+  <div class="kpi"><small>Посещений</small><b>{{ d.attendance_total }}</b></div>
+  <div class="kpi"><small>Активные клиенты</small><b>{{ d.active_clients }}</b></div>
+  {% if d.new_clients is not none %}<div class="kpi"><small>Новые клиенты</small><b>{{ d.new_clients }}</b></div>{% endif %}
+  <div class="kpi"><small>Отток</small><b>{{ d.churn }}</b></div>
+</div>
+
+<div class="grid g2">
+  {% if d.revenue_total is defined %}
+  <div class="card"><h2>Выручка по дням</h2><canvas id="revDays" height="150"></canvas></div>
+  <div class="card"><h2>Выручка по секциям</h2><canvas id="revSec" height="150"></canvas></div>
+  {% endif %}
+  <div class="card"><h2>Посещаемость по дням</h2><canvas id="attDays" height="150"></canvas></div>
+  <div class="card"><h2>Загрузка групп</h2>
+    {% for l in d.load %}
+    <div style="margin:10px 0"><span class="chip" style="background:{{ l.color }}"></span>{{ l.name }}
+      <span class="muted">— в среднем {{ l.avg }} из {{ l.capacity }}</span>
+      <div class="bar"><i style="width:{{ l.pct }}%;background:{{ l.color }}"></i></div></div>
+    {% else %}<p class="muted">Нет данных</p>{% endfor %}
+  </div>
+</div>
+
+<div class="card"><h2>Тепловая карта посещаемости (день недели × час)</h2>
+  <div class="tablewrap"><table class="heat">
+    <tr><th></th>{% for h in d.heat_hours %}<th>{{ h }}</th>{% endfor %}</tr>
+    {% for wd in range(7) %}<tr><th>{{ WEEKDAYS[wd] }}</th>
+      {% for h in d.heat_hours %}{% set v = d.heat[wd][h] %}
+      <td><div class="c" title="{{ v }}" style="background:rgba(225,6,0,{{ (0.08 + 0.92 * v / d.heat_max) if v else 0.06 }})"></div></td>{% endfor %}
+    </tr>{% endfor %}
+  </table></div></div>
+
+{% if staff.role != 'trainer' %}
+<div class="grid g2">
+  <div class="card"><h2>На обзвон: заканчивается абонемент</h2>
+    <div class="tablewrap"><table>{% for r in d.call_ending %}
+      <tr><td><a class="link" href="/admin/clients/{{ r.id }}">{{ r.name }}</a><br><span class="muted">{{ r.phone }}</span></td>
+      <td>{{ r.membership }}<br><span class="muted">до {{ r.ends_on|d }}{% if r.visits_left is not none %}, осталось {{ r.visits_left }}{% endif %}</span></td></tr>
+      {% else %}<tr><td class="muted">Никого</td></tr>{% endfor %}</table></div></div>
+  <div class="card"><h2>На обзвон: не ходят 2+ недели</h2>
+    <div class="tablewrap"><table>{% for r in d.call_away %}
+      <tr><td><a class="link" href="/admin/clients/{{ r.id }}">{{ r.name }}</a><br><span class="muted">{{ r.phone }}</span></td>
+      <td>{% if r.last %}был {{ r.last|d }}{% else %}ещё не приходил{% endif %}</td></tr>
+      {% else %}<tr><td class="muted">Никого</td></tr>{% endfor %}</table></div></div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+if (window.Chart) {
+  Chart.defaults.color = '#9A9AA5'; Chart.defaults.borderColor = '#2a2a31';
+  const bar = (id, labels, data, color) => { const el = document.getElementById(id); if (!el) return;
+    new Chart(el, {type: 'bar', data: {labels, datasets: [{data, backgroundColor: color, borderRadius: 6}]},
+      options: {plugins: {legend: {display: false}}}}); };
+  {% if d.revenue_total is defined %}
+  bar('revDays', {{ d.revenue_days|map(attribute='d')|list|tojson }}, {{ d.revenue_days|map(attribute='v')|list|tojson }}, '#E10600');
+  new Chart(document.getElementById('revSec'), {type: 'doughnut', data: {labels: {{ d.revenue_sections|map(attribute='name')|list|tojson }},
+    datasets: [{data: {{ d.revenue_sections|map(attribute='v')|list|tojson }}, backgroundColor: ['#E10600','#F5B301','#3b82f6','#10b981','#a855f7','#f97316','#64748b'], borderWidth: 0}]}});
+  {% endif %}
+  bar('attDays', {{ d.attendance_days|map(attribute='d')|list|tojson }}, {{ d.attendance_days|map(attribute='v')|list|tojson }}, '#F5B301');
+}
+</script>
+{% endblock %}

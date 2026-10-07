@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Админка{% endblock %} · {{ cfg.get('gym_name', 'Baibek Fighters') }}</title>
+<link rel="stylesheet" href="/admin/static/admin.css">
+{% if cfg.get('color_primary') %}<style>:root{--red:{{ cfg.color_primary }};--gold:{{ cfg.color_accent }};--bg:{{ cfg.color_bg }}}</style>{% endif %}
+</head>
+<body>
+{% macro csrf_field() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+{% if staff %}
+<div class="top"><b class="brand" style="padding:0">{{ cfg.get('gym_name', 'BAIBEK FIGHTERS') }}</b>
+  <button class="ghost small" onclick="document.querySelector('.side').classList.toggle('open')">Меню</button></div>
+<div class="layout">
+<nav class="side">
+  <div class="brand">{{ (cfg.get('gym_name') or 'BAIBEK FIGHTERS') }}</div>
+  {% for key, title, url in nav %}<a href="{{ url }}" class="{{ 'on' if key == active }}">{{ title }}</a>{% endfor %}
+  <div class="who">{{ staff.name }} · {{ ROLES[staff.role] }}</div>
+  <form method="post" action="/admin/logout" style="padding:6px 12px">{{ csrf_field() }}<button class="ghost small">Выйти</button></form>
+</nav>
+<main class="main">
+  {% for kind, msg in messages %}<div class="flash {{ 'err' if kind == 'err' }}">{{ msg }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</div>
+{% else %}
+{% block bare %}{% endblock %}
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

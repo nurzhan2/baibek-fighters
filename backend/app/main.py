@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
+from app.admin.common import BASE as ADMIN_BASE
 from app.admin.routes import router as admin_router
 from app.config import settings
 from app.routers import activity, auth, billing, bookings, content, me, schedule
@@ -59,6 +60,7 @@ async def validation_exc(request: Request, exc: RequestValidationError):
 API = "/api/v1"
 for r in (auth.router, me.router, schedule.router, billing.router, activity.router, bookings.router, content.router):
     app.include_router(r, prefix=API)
+app.mount("/admin/static", StaticFiles(directory=ADMIN_BASE / "static"), name="admin-static")
 app.include_router(admin_router, prefix="/admin")
 app.mount("/uploads", StaticFiles(directory=upload_root()), name="uploads")
 

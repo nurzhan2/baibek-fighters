@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Сканер{% endblock %}
+{% block content %}
+<div class="scan-box">
+  <h1>Сканер QR</h1>
+  <div class="card">
+    <div id="reader"></div>
+    <div class="row" style="margin-top:12px">
+      <button id="camBtn" class="auto">Включить камеру</button>
+      <button id="soundBtn" class="ghost auto" title="Звук">Звук: вкл</button>
+    </div>
+    <p class="muted" id="camMsg" style="margin-bottom:0">Камера работает по HTTPS или на localhost.</p>
+  </div>
+
+  <div class="card">
+    <h2>Ручная отметка</h2>
+    <input id="q" placeholder="Имя или телефон (от 2 символов)" autocomplete="off">
+    <div id="found"></div>
+    <details><summary>Вставить QR-токен вручную</summary>
+      <div class="row" style="margin-top:8px"><input id="tok" placeholder="bf1...."><button class="auto" id="tokBtn">Проверить</button></div></details>
+    <details><summary>Новый клиент без приложения</summary>
+      <form method="post" action="/admin/clients/create" class="row" style="margin-top:8px">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input name="name" placeholder="Имя" required><input name="phone" placeholder="+7 7XX XXX XX XX" required>
+        <button class="auto">Создать</button></form></details>
+  </div>
+
+  <div class="card"><h2>Сегодня</h2>
+    <div class="tablewrap"><table class="feed"><tbody id="feed"></tbody></table></div></div>
+</div>
+
+<div id="overlay"><div id="ovBody"></div></div>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+const CSRF = {{ csrf|tojson }};
+const $ = id => document.getElementById(id);
+let busy = false, last = {text: '', at: 0}, soundOn = true, lastToken = null, lastProfile = null, hideTimer = null;
+
+// ---- звук: короткие сигналы WebAudio (без внешних файлов) ----
+let actx;
+function beep(freq, dur, when = 0, type = 'sine') {
+  if (!soundOn) return;
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq; o.connect(g); g.connect(actx.destination);
+  const t = actx.currentTime + when; g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.start(t); o.stop(t + dur);
+}
+const soundOk = () => { beep(880, .12); beep(1320, .18, .14); };
+const soundErr = () => { beep(180, .45, 0, 'sawtooth'); };
+$('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = 'Звук: ' + (soundOn ? 'вкл' : 'выкл'); };
+
+async function post(url, body) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'x-csrf-token': CSRF, 'x-requested-with': 'fetch'}, body: JSON.stringify(body)});
+  if (r.status === 401) { location.href = '/admin/login'; throw new Error('auth'); }
+  return r.json();
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+function show(res) {
+  const ov = $('overlay'); clearTimeout(hideTimer);
+  let html = '';
+  if (res.ok) {
+    const m = res.membership || {}, left = m.visits_left == null ? '∞' : m.visits_left;
+    ov.className = 'ok'; soundOk(); if (navigator.vibrate) navigator.vibrate(80);
+    html = `${res.profile.avatar_url ? `<img src="${esc(res.profile.avatar_url)}">` : ''}
+      <h1>✔ Пропущен</h1><div class="big"><b>${esc(res.profile.name)}</b></div>
+      <div class="big">${esc(res.section.name)}</div>
+      <div class="big">Осталось: <b>${left}</b>${m.ends_on ? ' · до ' + esc(m.ends_on.split('-').reverse().join('.')) : ''}</div>
+      <div class="big">🔥 Стрик: ${res.streak.current} · пояс: ${esc(res.level.name)}</div>
+      ${res.new_achievements.length ? `<div class="big gold">🏆 ${res.new_achievements.map(a => esc(a.title)).join(', ')}</div>` : ''}
+      <button class="btn" onclick="hide()">Закрыть</button>`;
+    hideTimer = setTimeout(hide, 3500);
+  } else if (res.code === 'choose_section') {
+    ov.className = 'choose';
+    html = `<h1>Выберите секцию</h1><div class="big">${esc(res.profile.name)}</div>` +
+      res.options.map(o => `<button class="btn" onclick="choose(${o.section_id})">${esc(o.name)}${o.current ? ' · сейчас' : ''}</button>`).join('') +
+      `<br><button class="btn" onclick="hide()">Отмена</button>`;
+  } else {
+    ov.className = 'err'; soundErr(); if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+    html = `${res.profile && res.profile.avatar_url ? `<img src="${esc(res.profile.avatar_url)}">` : ''}
+      <h1>✖ ${esc(res.message)}</h1>${res.profile ? `<div class="big"><b>${esc(res.profile.name)}</b></div>` : ''}
+      ${res.section ? `<div class="big">${esc(res.section.name)}</div>` : ''}
+      ${res.sell_url ? `<a class="btn" href="${esc(res.client_url)}">Продать / продлить</a>` : ''}
+      <button class="btn" onclick="hide()">Закрыть</button>`;
+  }
+  $('ovBody').innerHTML = html; ov.style.display = 'flex';
+}
+function hide() { $('overlay').style.display = 'none'; busy = false; }
+$('overlay').onclick = e => { if (e.target.id === 'overlay') hide(); };
+
+async function scanToken(token, section_id = null) {
+  lastToken = token; lastProfile = null;
+  const res = await post('/admin/scanner/scan', {token, section_id});
+  show(res); loadFeed();
+}
+async function scanProfile(id, section_id = null) {
+  lastToken = null; lastProfile = id;
+  const res = await post('/admin/scanner/manual', {profile_id: id, section_id});
+  show(res); loadFeed();
+}
+function choose(sid) { hide(); busy = true; (lastToken ? scanToken(lastToken, sid) : scanProfile(lastProfile, sid)); }
+
+function onScan(text) {
+  const now = Date.now();
+  if (busy || (text === last.text && now - last.at < 5000)) return;
+  busy = true; last = {text, at: now};
+  scanToken(text).catch(() => { busy = false; });
+}
+
+// ---- камера ----
+let qr;
+$('camBtn').onclick = async () => {
+  try {
+    qr = qr || new Html5Qrcode('reader');
+    await qr.start({facingMode: 'environment'}, {fps: 10, qrbox: {width: 240, height: 240}}, onScan, () => {});
+    $('camBtn').style.display = 'none'; $('camMsg').textContent = 'Наведите камеру на QR клиента';
+  } catch (e) { $('camMsg').textContent = 'Нет доступа к камере: ' + e + '. Используйте ручную отметку ниже.'; }
+};
+
+// ---- ручная отметка ----
+let timer;
+$('q').oninput = () => { clearTimeout(timer); timer = setTimeout(async () => {
+  const q = $('q').value.trim(); if (q.length < 2) { $('found').innerHTML = ''; return; }
+  const r = await (await fetch('/admin/scanner/search?q=' + encodeURIComponent(q), {headers: {'x-requested-with': 'fetch'}})).json();
+  $('found').innerHTML = '<table>' + r.items.map(c => `<tr><td>${esc(c.name)}${c.is_child ? ' <span class="pill">ребёнок</span>' : ''}<br><span class="muted">${esc(c.phone)}</span></td>
+    <td style="text-align:right"><a class="btn small ghost" href="/admin/clients/${c.id}">Карточка</a> <button class="small" onclick="busy=true;scanProfile(${c.id})">Отметить</button></td></tr>`).join('') + '</table>';
+}, 250); };
+$('tokBtn').onclick = () => { const t = $('tok').value.trim(); if (t) { busy = true; scanToken(t); } };
+
+async function loadFeed() {
+  const r = await (await fetch('/admin/scanner/today', {headers: {'x-requested-with': 'fetch'}})).json();
+  $('feed').innerHTML = r.items.map(i => `<tr><td>${i.time}</td><td><a class="link" href="/admin/clients/${i.profile_id}">${esc(i.name)}</a></td><td>${esc(i.section)}</td><td class="muted">${i.method === 'qr' ? 'QR' : 'вручную'}</td></tr>`).join('')
+    || '<tr><td class="muted">Пока никого</td></tr>';
+}
+loadFeed(); setInterval(loadFeed, 20000);
+</script>
+{% endblock %}

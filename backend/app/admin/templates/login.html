@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block bare %}
+<div class="login">
+  <div class="brand" style="font-size:26px;padding-left:0">BAIBEK <span>FIGHTERS</span></div>
+  <div class="card">
+    <h2>Вход в админ-панель</h2>
+    {% if error %}<div class="flash err">{{ error }}</div>{% endif %}
+    <form method="post" action="/admin/login">
+      <label>Логин</label><input name="login" autocomplete="username" required autofocus>
+      <label>Пароль</label><input name="password" type="password" autocomplete="current-password" required>
+      <p><button style="width:100%">Войти</button></p>
+    </form>
+  </div>
+</div>
+{% endblock %}

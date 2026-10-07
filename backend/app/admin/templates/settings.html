@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Настройки{% endblock %}
+{% block content %}
+<h1>Настройки</h1>
+<form method="post" action="/admin/settings/save" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% for group, items in fields %}
+<div class="card"><h2>{{ group }}</h2><div class="grid g2">
+  {% for key, label in items %}{% set v = cfg[key] %}
+  <div>
+    {% if defaults[key] is boolean %}<label class="chk"><input type="checkbox" name="{{ key }}" {{ 'checked' if v }}> {{ label }}</label>
+    {% elif defaults[key] is number %}<label>{{ label }}</label><input type="number" name="{{ key }}" value="{{ v }}">
+    {% elif key.startswith('color_') %}<label>{{ label }}</label><input type="color" name="{{ key }}" value="{{ v }}">
+    {% elif key == 'about_text' %}<label>{{ label }}</label><textarea name="{{ key }}">{{ v }}</textarea>
+    {% else %}<label>{{ label }}</label><input name="{{ key }}" value="{{ v }}">{% endif %}
+  </div>{% endfor %}
+  {% if group == 'Зал' %}<div><label>Загрузить лого</label><input type="file" name="logo" accept="image/*"></div>{% endif %}
+</div></div>
+{% endfor %}
+<p><button>Сохранить настройки</button></p>
+</form>
+{% endblock %}

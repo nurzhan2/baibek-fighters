@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Сотрудники{% endblock %}
+{% block content %}
+{% macro form(s) %}
+<form method="post" action="/admin/staff/save"><input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if s %}<input type="hidden" name="id" value="{{ s.id }}">{% endif %}
+  <div class="row">
+    <div><label>Логин</label><input name="login" value="{{ s.login if s else '' }}" required></div>
+    <div><label>Имя</label><input name="name" value="{{ s.name if s else '' }}" required></div>
+    <div><label>Роль</label><select name="role">{% for k, n in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if s and s.role == k }}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label>Карточка тренера (для роли «Тренер»)</label><select name="trainer_id"><option value="">—</option>{% for t in trainers %}<option value="{{ t.id }}" {{ 'selected' if s and s.trainer_id == t.id }}>{{ t.name }}</option>{% endfor %}</select></div>
+    <div><label>{{ 'Новый пароль (пусто = не менять)' if s else 'Пароль (от 6 символов)' }}</label><input type="password" name="password" autocomplete="new-password"></div>
+  </div>
+  <div class="row" style="margin-top:8px"><label class="chk auto"><input type="checkbox" name="active" {{ 'checked' if not s or s.active }}> Активен</label>
+    <div class="auto"><button>Сохранить</button></div></div>
+</form>
+{% endmacro %}
+<h1>Сотрудники</h1>
+{% for s in rows %}
+<div class="card"><b>{{ s.name }}</b> <span class="muted">· {{ s.login }} · {{ ROLES[s.role] }}</span> {% if not s.active %}<span class="pill expired">отключён</span>{% endif %}
+  <details><summary>Изменить</summary>{{ form(s) }}</details></div>
+{% endfor %}
+<div class="card"><h2>Новый сотрудник</h2>{{ form(none) }}</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name or 'Клиент' }}{% endblock %}
+{% block content %}
+{% set can_edit = staff.role in ('owner', 'admin') %}
+<p><a class="link" href="/admin/clients">← Клиенты</a></p>
+<div class="row" style="align-items:center">
+  <div style="flex:3">
+    <h1>{{ p.name or '(без имени)' }} {% if p.is_child %}<span class="pill">ребёнок</span>{% endif %}</h1>
+    <div class="muted">{{ user.phone }} · {% if p.birth_date %}{{ p.birth_date|d }}{% else %}дата рождения не указана{% endif %}
+      · код друга {{ user.referral_code }}</div>
+  </div>
+  <div class="kpi"><small>Стрик 🔥</small><b>{{ streak.current }}</b><small>рекорд {{ streak.best }} · заморозок {{ streak.freezes_left }}</small></div>
+  <div class="kpi"><small>Недель подряд</small><b>{{ streak.week_current }}</b><small>рекорд {{ streak.week_best }}</small></div>
+</div>
+{% if family %}<p class="muted">Семья: {% for f in family %}<a class="link" href="/admin/clients/{{ f.id }}">{{ f.name or 'профиль' }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+
+{% if can_edit %}
+<div class="card" id="sell"><h2>Действия</h2>
+  <form method="post" action="/admin/clients/{{ p.id }}/sell" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div style="flex:2"><label>Продать / продлить абонемент</label><select name="plan_id">
+      {% for pl in plans %}<option value="{{ pl.id }}">{{ pl.name }} — {{ pl.price|money }}{% if pl.visits %}, {{ pl.visits }} пос.{% else %}, безлимит{% endif %}, {{ pl.duration_days }} дн.</option>{% endfor %}</select></div>
+    <div><label>Оплата</label><select name="method"><option value="cash">Наличные</option><option value="transfer">Перевод</option><option value="kaspi_manual">Kaspi (вручную)</option></select></div>
+    <div><label>Сумма (если не по прайсу)</label><input name="amount" type="number" min="0" placeholder="по тарифу"></div>
+    <div class="auto"><button>Продать</button></div></form>
+  <form method="post" action="/admin/clients/{{ p.id }}/checkin" class="row" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><label>Отметить вручную</label><select name="section_id"><option value="">Авто (по расписанию)</option>
+      {% for sid in live_secs %}<option value="{{ sid }}">{{ sections[sid].name }}</option>{% endfor %}</select></div>
+    <div class="auto"><button class="gold">Отметить</button></div></form>
+  <details><summary>Данные клиента</summary>
+    <form method="post" action="/admin/clients/{{ p.id }}/edit" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <div><label>Имя</label><input name="name" value="{{ p.name }}"></div>
+      <div><label>Дата рождения</label><input type="date" name="birth_date" value="{{ p.birth_date or '' }}"></div>
+      <div class="auto"><button class="grey">Сохранить</button></div></form></details>
+</div>
+{% endif %}
+
+<div class="card"><h2>Абонементы</h2>
+  {% for m in mems %}{% set st = effective_status(m, today) %}
+  <div style="border-top:1px solid var(--line);padding:10px 0">
+    <b>{{ m.name }}</b> <span class="pill {{ st }}">{{ st|status_ru }}</span>
+    <div class="muted">
+      {% if m.visits_left is not none %}осталось {{ m.visits_left }} из {{ m.visits_total }}{% else %}безлимит{% endif %}
+      · {% if m.ends_on %}{{ m.starts_on|d }} — {{ m.ends_on|d }}{% else %}срок начнётся с первого посещения{% endif %}
+      · заморозок {{ freezes_used(m) }}/{{ m.freeze_limit }}
+      · секции: {% for sid in m.section_ids %}{{ sections[sid].name if sid in sections else sid }}{{ ', ' if not loop.last }}{% endfor %}</div>
+    {% for f in m.freezes %}<div class="muted">❄ {{ f.start_date|d }}–{{ f.end_date|d }} ({{ f.days }} дн.) — {{ {'pending': 'ожидает', 'approved': 'подтверждена', 'rejected': 'отклонена', 'ended': 'завершена досрочно'}[f.status] }} {{ f.reason }}</div>{% endfor %}
+    {% if can_edit and st in ('active', 'frozen', 'exhausted') %}
+    <div class="row" style="margin-top:8px">
+      {% if m.visits_left is not none %}
+      <form method="post" action="/admin/clients/{{ p.id }}/grant" class="row auto"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="membership_id" value="{{ m.id }}">
+        <input name="visits" type="number" value="1" style="width:90px"><button class="small grey">± посещений</button></form>{% endif %}
+      {% if st == 'frozen' %}
+      <form method="post" action="/admin/memberships/{{ m.id }}/unfreeze" class="auto"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Разморозить</button></form>
+      {% else %}
+      <form method="post" action="/admin/memberships/{{ m.id }}/freeze" class="row auto"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <input name="days" type="number" min="1" max="90" value="7" style="width:80px"><input name="start_date" type="date" style="width:150px"><button class="small ghost">Заморозить</button></form>{% endif %}
+    </div>{% endif %}
+  </div>{% else %}<p class="muted">Абонементов нет</p>{% endfor %}
+</div>
+
+<div class="grid g2">
+  <div class="card"><h2>Посещения</h2><div class="tablewrap"><table>
+    {% for a in atts %}<tr><td>{{ a.checked_at|dt }}</td><td>{{ a.section.name }}</td><td class="muted">{{ 'QR' if a.method == 'qr' else 'вручную' }}</td></tr>
+    {% else %}<tr><td class="muted">Пока нет</td></tr>{% endfor %}</table></div></div>
+  <div class="card"><h2>Оплаты</h2><div class="tablewrap"><table>
+    {% for pay in payments %}<tr><td>{{ pay.created_at|dt }}</td><td>{{ pay.plan.name if pay.plan else '—' }}</td><td>{{ pay.amount|money }}</td><td class="muted">{{ pay.method|method_ru }}</td></tr>
+    {% else %}<tr><td class="muted">Нет оплат</td></tr>{% endfor %}</table></div></div>
+</div>
+
+<div class="card"><h2>Заметки тренера</h2>
+  <form method="post" action="/admin/clients/{{ p.id }}/note" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div style="flex:4"><textarea name="text" placeholder="Заметка: травмы, прогресс, пожелания…" required></textarea></div>
+    <div class="auto"><button>Добавить</button></div></form>
+  {% for n in notes %}<div style="border-top:1px solid var(--line);padding:8px 0">{{ n.text }}
+    <div class="muted">{{ n.staff.name if n.staff else '—' }} · {{ n.created_at|dt }}</div></div>{% endfor %}
+</div>
+{% if earned %}<div class="card"><h2>Ачивки</h2>{% for ua in earned %}<span class="pill" style="color:var(--gold)">🏆 {{ ua.achievement.title }}</span> {% endfor %}</div>{% endif %}
+{% endblock %}

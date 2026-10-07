@@ -1,0 +1,309 @@
+"""Клиенты: список, карточка, продажа/заморозка/начисление, заявки."""
+import secrets
+from collections import defaultdict
+from datetime import date, timedelta
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.admin.common import allowed_section_ids, current_staff, flash, render, require
+from app.db import get_session
+from app.models import (Achievement, Attendance, Membership, MembershipFreeze, Payment, Plan, Profile, Section, Staff,
+                        StreakState, TrainerNote, TrialRequest, User, UserAchievement)
+from app.services import app_settings
+from app.services.attendance import check_in
+from app.services.audit import audit
+from app.services.memberships import (DomainError, approve_freeze, effective_status, end_freeze_early,
+                                      freezes_used, membership_query, record_sale)
+from app.services.notifications import notify
+from app.services.streaks import recalculate, streak_dict
+from app.timeutil import local_today
+
+router = APIRouter()
+PAGE = 50
+MANUAL_METHODS = ("cash", "transfer", "kaspi_manual")
+
+
+def _back(pid: int) -> RedirectResponse:
+    return RedirectResponse(f"/admin/clients/{pid}", status_code=303)
+
+
+async def _profile_or_404(session: AsyncSession, pid: int) -> Profile:
+    p = await session.get(Profile, pid)
+    if p is None or p.deleted_at is not None:
+        raise HTTPException(404, detail={"code": "not_found", "message": "Клиент не найден"})
+    return p
+
+
+async def _check_scope(session: AsyncSession, staff: Staff, profile_id: int) -> None:
+    """Тренер видит только клиентов своих секций."""
+    allowed = await allowed_section_ids(session, staff)
+    if allowed is None:
+        return
+    mems = (await session.execute(select(Membership.section_ids).where(Membership.profile_id == profile_id))).scalars().all()
+    atts = (await session.execute(select(Attendance.section_id).where(Attendance.profile_id == profile_id))).scalars().all()
+    if not (set(allowed) & ({s for ids in mems for s in ids} | set(atts))):
+        raise HTTPException(403, detail={"code": "forbidden", "message": "Это клиент другой секции"})
+
+
+@router.get("/clients")
+async def clients(request: Request, q: str = "", section_id: int | None = None, status: str = "", page: int = 1,
+                  staff: Staff = Depends(current_staff), session: AsyncSession = Depends(get_session)):
+    today = local_today()
+    allowed = await allowed_section_ids(session, staff)
+    query = select(Profile, User.phone).join(User, User.id == Profile.user_id).where(Profile.deleted_at.is_(None))
+    q = q.strip()
+    if q:
+        query = query.where(or_(Profile.name.ilike(f"%{q}%"), User.phone.like(f"%{q.lstrip('+')}%")))
+    rows = (await session.execute(query.order_by(Profile.name, Profile.id).limit(3000))).all()
+    ids = [p.id for p, _ in rows]
+    mems_by = defaultdict(list)
+    for m in (await session.execute(membership_query().where(Membership.profile_id.in_(ids or [0])))).scalars():
+        mems_by[m.profile_id].append(m)
+    last = dict((await session.execute(
+        select(Attendance.profile_id, func.max(Attendance.date)).group_by(Attendance.profile_id))).all())
+    snames = {s.id: s.name for s in (await session.execute(select(Section))).scalars()}
+
+    items = []
+    for p, phone in rows:
+        ms = mems_by.get(p.id, [])
+        secs = {s for m in ms for s in m.section_ids}
+        if allowed is not None and not (set(allowed) & secs):
+            continue
+        if section_id and section_id not in secs:
+            continue
+        sts = [effective_status(m, today) for m in ms]
+        live = [m for m, s in zip(ms, sts) if s in ("active", "frozen")]
+        main = min(live, key=lambda m: m.ends_on or date.max) if live else (ms[0] if ms else None)
+        state = "none" if not ms else "active" if live else "expired"
+        expiring = any((m.ends_on and (m.ends_on - today).days <= 5) or (m.visits_left is not None and m.visits_left <= 2)
+                       for m in live)
+        ld = last.get(p.id)
+        lost = bool(live) and (ld is None or (today - ld).days >= 14)
+        if status == "active" and state != "active":
+            continue
+        if status == "expired" and state != "expired":
+            continue
+        if status == "none" and state != "none":
+            continue
+        if status == "expiring" and not expiring:
+            continue
+        if status == "lost" and not lost:
+            continue
+        items.append({"p": p, "phone": phone, "main": main, "state": state, "expiring": expiring, "lost": lost,
+                      "last": ld, "status": effective_status(main, today) if main else None,
+                      "sections": [snames.get(s, "?") for s in sorted(secs)]})
+    total = len(items)
+    items = items[(page - 1) * PAGE: page * PAGE]
+    sections = (await session.execute(select(Section).order_by(Section.sort, Section.id))).scalars().all()
+    if allowed is not None:
+        sections = [s for s in sections if s.id in allowed]
+    return await render(request, "clients.html", staff, session, active="clients", items=items, total=total,
+                        q=q, section_id=section_id, status=status, page=page, pages=(total + PAGE - 1) // PAGE,
+                        sections=sections)
+
+
+@router.post("/clients/create")
+async def client_create(request: Request, phone: str = Form(...), name: str = Form(...),
+                        staff: Staff = Depends(require("admin")), session: AsyncSession = Depends(get_session)):
+    """Клиент без приложения (пришёл в зал): создаём аккаунт по телефону; войдёт позже по SMS."""
+    from app.routers.auth import normalize_phone
+    try:
+        norm = normalize_phone(phone)
+    except HTTPException:
+        flash(request, "Телефон должен быть в формате +7XXXXXXXXXX", "err")
+        return RedirectResponse("/admin/clients", status_code=303)
+    user = (await session.execute(select(User).where(User.phone == norm))).scalar_one_or_none()
+    if user is None:
+        user = User(phone=norm, referral_code="BF" + secrets.token_hex(3).upper())
+        session.add(user)
+        await session.flush()
+        session.add(Profile(user_id=user.id, name=name.strip()))
+        await session.flush()
+        audit(session, staff.id, "client_create", norm)
+    profile = (await session.execute(select(Profile).where(
+        Profile.user_id == user.id, Profile.is_child.is_(False)))).scalars().first()
+    await session.commit()
+    return _back(profile.id)
+
+
+@router.get("/clients/{pid}")
+async def client_card(pid: int, request: Request, staff: Staff = Depends(current_staff),
+                      session: AsyncSession = Depends(get_session)):
+    p = await _profile_or_404(session, pid)
+    await _check_scope(session, staff, pid)
+    today = local_today()
+    user = await session.get(User, p.user_id)
+    mems = list((await session.execute(membership_query().where(Membership.profile_id == pid)
+                                       .order_by(Membership.id.desc()))).scalars())
+    family = (await session.execute(select(Profile).where(
+        Profile.user_id == p.user_id, Profile.deleted_at.is_(None), Profile.id != pid))).scalars().all()
+    payments = (await session.execute(select(Payment).where(Payment.profile_id == pid)
+                                      .order_by(Payment.id.desc()).limit(30))).scalars().all()
+    atts = (await session.execute(select(Attendance).where(Attendance.profile_id == pid)
+                                  .order_by(Attendance.checked_at.desc()).limit(40))).scalars().all()
+    state = await recalculate(session, pid, today)
+    cfg = await app_settings.get_all(session)
+    notes = (await session.execute(select(TrainerNote).where(TrainerNote.profile_id == pid)
+                                   .order_by(TrainerNote.id.desc()).limit(30))).scalars().all()
+    earned = (await session.execute(select(UserAchievement).where(UserAchievement.profile_id == pid))).scalars().all()
+    plans = (await session.execute(select(Plan).where(Plan.active.is_(True)).order_by(Plan.sort, Plan.id))).scalars().all()
+    sections = {s.id: s for s in (await session.execute(select(Section))).scalars()}
+    live_secs = sorted({s for m in mems if effective_status(m, today) == "active" for s in m.section_ids})
+    await session.commit()
+    return await render(request, "client.html", staff, session, active="clients", p=p, user=user, mems=mems,
+                        family=family, payments=payments, atts=atts, today=today, notes=notes, earned=earned,
+                        streak=streak_dict(state, int(cfg["streak_freezes_per_month"])), plans=plans,
+                        sections=sections, live_secs=live_secs, effective_status=effective_status,
+                        freezes_used=freezes_used, manual_methods=MANUAL_METHODS)
+
+
+@router.post("/clients/{pid}/edit")
+async def client_edit(pid: int, name: str = Form(""), birth_date: str = Form(""),
+                      staff: Staff = Depends(require("admin")), session: AsyncSession = Depends(get_session)):
+    p = await _profile_or_404(session, pid)
+    p.name = name.strip() or p.name
+    p.birth_date = date.fromisoformat(birth_date) if birth_date else None
+    audit(session, staff.id, "client_edit", f"profile:{pid}")
+    await session.commit()
+    return _back(pid)
+
+
+@router.post("/clients/{pid}/sell")
+async def sell(pid: int, request: Request, plan_id: int = Form(...), method: str = Form("cash"),
+               amount: int | None = Form(None), staff: Staff = Depends(require("admin")),
+               session: AsyncSession = Depends(get_session)):
+    p = await _profile_or_404(session, pid)
+    plan = await session.get(Plan, plan_id)
+    if plan is None or method not in MANUAL_METHODS:
+        flash(request, "Неверный тариф или способ оплаты", "err")
+        return _back(pid)
+    payment, m = await record_sale(session, p, plan, method=method, amount=amount, staff_id=staff.id)
+    audit(session, staff.id, "sale", f"profile:{pid}", f"{plan.name}, {payment.amount} ₸, {method}")
+    await notify(session, p.user_id, "membership", "Абонемент оформлен", f"«{plan.name}» — спасибо, что вы с нами!",
+                 profile_id=p.id)
+    await session.commit()
+    flash(request, f"Продан абонемент «{plan.name}» — {payment.amount:,} ₸".replace(",", " "))
+    return _back(pid)
+
+
+@router.post("/clients/{pid}/grant")
+async def grant(pid: int, request: Request, membership_id: int = Form(...), visits: int = Form(...),
+                staff: Staff = Depends(require("admin")), session: AsyncSession = Depends(get_session)):
+    m = await session.get(Membership, membership_id)
+    if m is None or m.profile_id != pid or m.visits_left is None or not -50 <= visits <= 50 or visits == 0:
+        flash(request, "Нельзя начислить посещения этому абонементу", "err")
+        return _back(pid)
+    m.visits_left = max(0, m.visits_left + visits)
+    m.visits_total = max(m.visits_total or 0, m.visits_left)
+    audit(session, staff.id, "grant_visits", f"membership:{m.id}", f"{visits:+d}")
+    await session.commit()
+    flash(request, f"Посещения скорректированы: {visits:+d}")
+    return _back(pid)
+
+
+@router.post("/clients/{pid}/checkin")
+async def manual_checkin(pid: int, request: Request, section_id: int | None = Form(None),
+                         staff: Staff = Depends(require("admin")), session: AsyncSession = Depends(get_session)):
+    res = await check_in(session, profile_id=pid, section_id=section_id, staff_id=staff.id)
+    if res["ok"]:
+        audit(session, staff.id, "checkin_manual", f"profile:{pid}", res["section"]["name"])
+    await session.commit()
+    flash(request, res["message"], "ok" if res["ok"] else "err")
+    return _back(pid)
+
+
+@router.post("/clients/{pid}/note")
+async def add_note(pid: int, text: str = Form(...), staff: Staff = Depends(current_staff),
+                   session: AsyncSession = Depends(get_session)):
+    await _profile_or_404(session, pid)
+    await _check_scope(session, staff, pid)
+    if text.strip():
+        session.add(TrainerNote(profile_id=pid, staff_id=staff.id, text=text.strip()))
+        await session.commit()
+    return _back(pid)
+
+
+@router.post("/memberships/{mid}/freeze")
+async def freeze(mid: int, request: Request, days: int = Form(...), start_date: str = Form(""),
+                 staff: Staff = Depends(require("admin")), session: AsyncSession = Depends(get_session)):
+    """Админ замораживает сразу (без запроса клиента) — лимит по тарифу не проверяем."""
+    m = (await session.execute(membership_query().where(Membership.id == mid))).scalar_one_or_none()
+    if m is None or not 1 <= days <= 90:
+        flash(request, "Неверные параметры заморозки", "err")
+        return RedirectResponse("/admin/clients", status_code=303)
+    start = date.fromisoformat(start_date) if start_date else local_today()
+    f = MembershipFreeze(membership_id=m.id, reason="Оформлено администратором", start_date=start, days=days,
+                         end_date=start + timedelta(days=days - 1), status="pending")
+    session.add(f)
+    m.freezes.append(f)
+    approve_freeze(m, f, staff.id)
+    audit(session, staff.id, "freeze", f"membership:{m.id}", f"{days} дн. с {start}")
+    await session.commit()
+    flash(request, f"Абонемент заморожен на {days} дн.")
+    return _back(m.profile_id)
+
+
+@router.post("/memberships/{mid}/unfreeze")
+async def unfreeze(mid: int, request: Request, staff: Staff = Depends(require("admin")),
+                   session: AsyncSession = Depends(get_session)):
+    m = (await session.execute(membership_query().where(Membership.id == mid))).scalar_one_or_none()
+    if m is None:
+        return RedirectResponse("/admin/clients", status_code=303)
+    today = local_today()
+    for f in m.freezes:
+        if f.status == "approved" and f.end_date >= today:
+            end_freeze_early(m, f, today)
+    audit(session, staff.id, "unfreeze", f"membership:{m.id}")
+    await session.commit()
+    flash(request, "Абонемент разморожен")
+    return _back(m.profile_id)
+
+
+# ---------- заявки: пробное и заморозка ----------
+@router.get("/requests")
+async def requests_page(request: Request, staff: Staff = Depends(require("admin")),
+                        session: AsyncSession = Depends(get_session)):
+    trials = (await session.execute(select(TrialRequest).order_by(
+        (TrialRequest.status == "new").desc(), TrialRequest.id.desc()).limit(100))).scalars().all()
+    freezes = (await session.execute(select(MembershipFreeze, Membership).join(
+        Membership, Membership.id == MembershipFreeze.membership_id).where(MembershipFreeze.status == "pending")
+        .order_by(MembershipFreeze.id))).all()
+    names = {p.id: p.name for p in (await session.execute(select(Profile).where(
+        Profile.id.in_([m.profile_id for _, m in freezes] or [0])))).scalars()}
+    return await render(request, "requests.html", staff, session, active="requests", trials=trials,
+                        freezes=freezes, names=names)
+
+
+@router.post("/trials/{tid}/status")
+async def trial_status(tid: int, status: str = Form(...), staff: Staff = Depends(require("admin")),
+                       session: AsyncSession = Depends(get_session)):
+    t = await session.get(TrialRequest, tid)
+    if t is not None and status in ("new", "contacted", "done", "rejected"):
+        t.status = status
+        audit(session, staff.id, "trial_status", f"trial:{tid}", status)
+        await session.commit()
+    return RedirectResponse("/admin/requests", status_code=303)
+
+
+@router.post("/freezes/{fid}/{decision}")
+async def freeze_decision(fid: int, decision: str, request: Request, staff: Staff = Depends(require("admin")),
+                          session: AsyncSession = Depends(get_session)):
+    f = await session.get(MembershipFreeze, fid)
+    if f is None or f.status != "pending" or decision not in ("approve", "reject"):
+        return RedirectResponse("/admin/requests", status_code=303)
+    m = (await session.execute(membership_query().where(Membership.id == f.membership_id))).scalar_one()
+    prof = await session.get(Profile, m.profile_id)
+    if decision == "approve":
+        approve_freeze(m, f, staff.id)
+        title, body = "Заморозка подтверждена", f"Абонемент заморожен с {f.start_date:%d.%m} по {f.end_date:%d.%m}"
+    else:
+        f.status, f.decided_by = "rejected", staff.id
+        title, body = "Заморозка отклонена", "Администратор не смог подтвердить заморозку. Свяжитесь с залом"
+    audit(session, staff.id, f"freeze_{decision}", f"membership:{m.id}")
+    await notify(session, prof.user_id, "freeze", title, body, profile_id=prof.id)
+    await session.commit()
+    flash(request, title)
+    return RedirectResponse("/admin/requests", status_code=303)

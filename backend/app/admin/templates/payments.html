@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Платежи{% endblock %}
+{% block content %}
+<h1>Платежи</h1>
+<div class="card">
+  <form class="row" method="get"><div><label>Способ</label><select name="method" onchange="this.form.submit()"><option value="">Все</option>
+    {% for k in ['mock', 'kaspi', 'freedompay', 'cash', 'transfer', 'kaspi_manual'] %}<option value="{{ k }}" {{ 'selected' if k == method }}>{{ k|method_ru }}</option>{% endfor %}</select></div>
+    <div class="auto kpi"><small>Сумма оплаченных (последние 300)</small><b>{{ total|money }}</b></div></form>
+  <div class="tablewrap"><table>
+    <tr><th>Дата</th><th>Клиент</th><th>Тариф</th><th>Сумма</th><th>Способ</th><th>Статус</th><th>Кто провёл</th></tr>
+    {% for r in rows %}<tr><td>{{ r.created_at|dt }}</td>
+      <td>{% if r.profile_id %}<a class="link" href="/admin/clients/{{ r.profile_id }}">{{ names.get(r.profile_id, '—') }}</a>{% endif %}</td>
+      <td>{{ r.plan.name if r.plan else '—' }}</td><td>{{ r.amount|money }}</td><td>{{ r.method|method_ru }}</td>
+      <td><span class="pill {{ 'active' if r.status == 'paid' else 'new' }}">{{ r.status }}</span></td>
+      <td class="muted">{{ staff_names.get(r.staff_id, 'клиент онлайн' if not r.staff_id else '—') }}</td></tr>
+    {% else %}<tr><td colspan="7" class="muted">Платежей нет</td></tr>{% endfor %}
+  </table></div></div>
+{% endblock %}

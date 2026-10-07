@@ -1,0 +1,141 @@
+"""Общее для веб-админки: шаблоны, сессии, CSRF, права по ролям."""
+import secrets
+from datetime import date, datetime
+from pathlib import Path
+
+from fastapi import Depends, HTTPException, Request
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import get_session
+from app.models import Section, Staff
+from app.services import app_settings
+from app.timeutil import TZ, to_local
+
+BASE = Path(__file__).parent
+templates = Jinja2Templates(directory=str(BASE / "templates"))
+
+ROLES = {"owner": "Владелец", "admin": "Администратор", "trainer": "Тренер"}
+WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+
+STATUS_RU = {"active": "активен", "frozen": "заморожен", "expired": "истёк", "exhausted": "посещения закончились",
+             "closed": "закрыт"}
+METHOD_RU = {"mock": "онлайн (демо)", "kaspi": "Kaspi Pay", "freedompay": "Freedom Pay", "cash": "наличные",
+             "transfer": "перевод", "kaspi_manual": "Kaspi (вручную)"}
+
+
+def money(v) -> str:
+    """20000 → «20 000 ₸» (неразрывные пробелы, чтобы сумма не переносилась)."""
+    return f"{int(v or 0):,}".replace(",", " ") + " ₸"
+
+
+def fmt_dt(v) -> str:
+    if v is None:
+        return "—"
+    if isinstance(v, datetime):
+        return to_local(v).strftime("%d.%m.%Y %H:%M")
+    if isinstance(v, date):
+        return v.strftime("%d.%m.%Y")
+    return str(v)
+
+
+def fmt_date(v) -> str:
+    if v is None:
+        return "—"
+    if isinstance(v, datetime):
+        v = to_local(v).date()
+    return v.strftime("%d.%m.%Y")
+
+
+templates.env.filters.update(money=money, dt=fmt_dt, d=fmt_date,
+                             status_ru=lambda s: STATUS_RU.get(s, s), method_ru=lambda s: METHOD_RU.get(s, s))
+templates.env.globals.update(ROLES=ROLES, WEEKDAYS=WEEKDAYS, tz=TZ)
+
+# какие разделы доступны ролям (владелец — всё)
+NAV = [
+    ("dashboard", "Дашборд", "/admin/", ("owner", "admin", "trainer")),
+    ("scanner", "Сканер", "/admin/scanner", ("owner", "admin")),
+    ("clients", "Клиенты", "/admin/clients", ("owner", "admin", "trainer")),
+    ("requests", "Заявки", "/admin/requests", ("owner", "admin")),
+    ("schedule", "Расписание", "/admin/schedule", ("owner", "admin", "trainer")),
+    ("journal", "Журнал", "/admin/journal", ("owner", "admin", "trainer")),
+    ("sections", "Секции", "/admin/sections", ("owner", "admin")),
+    ("plans", "Тарифы", "/admin/plans", ("owner",)),
+    ("trainers", "Тренеры", "/admin/trainers", ("owner", "admin")),
+    ("news", "Новости", "/admin/news", ("owner", "admin")),
+    ("broadcast", "Рассылка", "/admin/broadcast", ("owner", "admin")),
+    ("payments", "Платежи", "/admin/payments", ("owner",)),
+    ("staff", "Сотрудники", "/admin/staff", ("owner",)),
+    ("settings", "Настройки", "/admin/settings", ("owner",)),
+    ("audit", "Журнал действий", "/admin/audit", ("owner",)),
+]
+
+
+def redirect_exc(url: str) -> HTTPException:
+    return HTTPException(status_code=303, detail="redirect", headers={"Location": url})
+
+
+async def current_staff(request: Request, session: AsyncSession = Depends(get_session)) -> Staff:
+    sid = request.session.get("staff_id")
+    staff = await session.get(Staff, sid) if sid else None
+    if staff is None or not staff.active:
+        request.session.clear()
+        if request.headers.get("x-requested-with") == "fetch" or request.url.path.endswith(
+                ("/scan", "/manual", "/today", "/search")):
+            raise HTTPException(status_code=401, detail={"code": "unauthorized", "message": "Войдите заново"})
+        raise redirect_exc("/admin/login")
+    return staff
+
+
+def require(*roles: str):
+    """Зависимость-фильтр по роли; владелец проходит везде."""
+    async def dep(staff: Staff = Depends(current_staff)) -> Staff:
+        if staff.role != "owner" and staff.role not in roles:
+            raise HTTPException(status_code=403, detail={"code": "forbidden", "message": "Недостаточно прав"})
+        return staff
+    return dep
+
+
+def csrf_token(request: Request) -> str:
+    tok = request.session.get("csrf")
+    if not tok:
+        tok = request.session["csrf"] = secrets.token_urlsafe(24)
+    return tok
+
+
+async def verify_csrf(request: Request) -> None:
+    """Все POST-запросы админки несут токен из сессии (форма или заголовок)."""
+    if request.method != "POST" or request.url.path.endswith("/login"):
+        return
+    expected = request.session.get("csrf")
+    sent = request.headers.get("x-csrf-token")
+    if sent is None:
+        form = await request.form()
+        sent = form.get("csrf")
+    if not expected or not sent or not secrets.compare_digest(str(sent), expected):
+        raise HTTPException(status_code=403, detail={"code": "csrf", "message": "Сессия устарела, обновите страницу"})
+
+
+def flash(request: Request, message: str, kind: str = "ok") -> None:
+    request.session.setdefault("flash", []).append([kind, message])
+
+
+async def render(request: Request, name: str, staff: Staff | None, session: AsyncSession | None = None,
+                 **ctx):
+    cfg = await app_settings.get_all(session) if session is not None else {}
+    nav = [(k, t, u) for k, t, u, roles in NAV if staff and (staff.role == "owner" or staff.role in roles)]
+    messages = request.session.pop("flash", [])
+    return templates.TemplateResponse(request, name, {
+        "staff": staff, "nav": nav, "cfg": cfg, "csrf": csrf_token(request), "messages": messages,
+        "active": ctx.pop("active", ""), **ctx})
+
+
+async def allowed_section_ids(session: AsyncSession, staff: Staff) -> list[int] | None:
+    """None = без ограничений; для тренера — только секции, где он ведёт занятия."""
+    if staff.role != "trainer":
+        return None
+    if not staff.trainer_id:
+        return []
+    rows = (await session.execute(select(Section).where(Section.active.is_(True)))).scalars().all()
+    return [s.id for s in rows if any(t.id == staff.trainer_id for t in s.trainers)]
