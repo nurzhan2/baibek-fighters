@@ -76,7 +76,7 @@ class _AchievementsTab extends StatelessWidget {
     return ListView(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40), children: [
       AppCard(
         child: Row(children: [
-          const IconBadge(Iconsax.cup, size: 48, color: AppColors.lime),
+          const IconBadge(Iconsax.cup_copy, size: 48, color: AppColors.lime),
           const SizedBox(width: 14),
           Expanded(child: Text(s.earnedOfTotal(c.earnedCount.toString(), c.achievements.length.toString()), style: AppTheme.title(18, w: FontWeight.w500))),
         ]),
@@ -115,7 +115,7 @@ class _BadgeIcon extends StatelessWidget {
               color: AppColors.surface3,
               border: earned ? Border.all(color: AppColors.lime, width: 2) : null,
             ),
-            child: Icon(iconByName(a.icon, fallback: Iconsax.cup), size: size * 0.5, color: earned ? AppColors.lime : AppColors.text3),
+            child: Icon(iconByName(a.icon, fallback: Iconsax.cup_copy), size: size * 0.5, color: earned ? AppColors.lime : AppColors.text3),
           ),
         ),
         if (!earned)
@@ -126,7 +126,7 @@ class _BadgeIcon extends StatelessWidget {
               width: size * 0.34,
               height: size * 0.34,
               decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.surface1),
-              child: Icon(Iconsax.lock, size: size * 0.2, color: AppColors.text3),
+              child: Icon(Iconsax.lock_1_copy, size: size * 0.2, color: AppColors.text3),
             ),
           ),
       ]),
@@ -173,7 +173,7 @@ class _Badge extends StatelessWidget {
           if (a.earned && a.earnedAt != null)
             StatusPill(s.achEarnedOn(Fmt.dayMonth(toAlmaty(a.earnedAt!), lang)), color: AppColors.lime, icon: Icons.check_circle_rounded)
           else
-            StatusPill(s.achLocked, color: AppColors.text2, icon: Iconsax.lock),
+            StatusPill(s.achLocked, color: AppColors.text2, icon: Iconsax.lock_1_copy),
         ]),
       ),
     );
@@ -226,7 +226,7 @@ class _BeltsTab extends StatelessWidget {
             final reached = (level?.visits ?? 0) >= b.visits;
             final col = AppColors.beltColors[b.code] ?? AppColors.text2;
             return ListRow(
-              leading: IconBadge(reached ? Iconsax.medal_star : Iconsax.lock, size: 56, color: reached ? AppColors.lime : AppColors.text3),
+              leading: IconBadge(reached ? Iconsax.medal_star_copy : Iconsax.lock_1_copy, size: 56, color: reached ? AppColors.lime : AppColors.text3),
               badge: Container(width: 18, height: 18, decoration: BoxDecoration(shape: BoxShape.circle, color: col, border: Border.all(color: AppColors.surface2, width: 2))),
               title: b.title(lang),
               titleColor: reached ? AppColors.text : AppColors.text3,
@@ -281,7 +281,7 @@ class _BoardTab extends StatelessWidget {
       Text(s.leaderboardMonth(Fmt.monthYear(c.month, lang)), style: AppTheme.title(14, color: AppColors.text2)),
       const SizedBox(height: 12),
       if (board == null || board.items.isEmpty)
-        const SizedBox(height: 200, child: EmptyState(icon: Iconsax.ranking, text: '—'))
+        const SizedBox(height: 200, child: EmptyState(icon: Iconsax.ranking_copy, text: '—'))
       else ...[
         for (final e in board.items) Padding(padding: const EdgeInsets.only(bottom: 8), child: LeaderboardRow(entry: e)),
         if (board.myRank != null && !board.items.any((e) => e.me))

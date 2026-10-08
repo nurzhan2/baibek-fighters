@@ -24,15 +24,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    // герой: приветствие капсом в две строки, плитки абонемента и стрика
-    expect(find.textContaining('ПРИВЕТ,', findRichText: true), findsOneWidget);
+    // герой: «Готов к бою» капсом в две строки, плитки абонемента и стрика
+    expect(find.textContaining('ГОТОВ К БОЮ,', findRichText: true), findsOneWidget);
     expect(find.text('Абонемент'), findsOneWidget);
     expect(find.textContaining(' / 12'), findsOneWidget);
     expect(find.text('Стрик'), findsOneWidget);
     expect(find.text('9'), findsWidgets); // стрик
     expect(find.text('Мой QR'), findsWidgets);
     expect(find.text('Главная'), findsOneWidget);
-    expect(find.text('Расписание'), findsOneWidget);
+    expect(find.text('Занятия'), findsOneWidget);
 
     // уходим с экрана, чтобы остановить анимации и таймеры
     await tester.pumpWidget(const SizedBox());

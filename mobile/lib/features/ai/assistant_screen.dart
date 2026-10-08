@@ -62,11 +62,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
       body: SafeArea(
         bottom: false,
         child: !enabled
-            ? EmptyState(icon: Iconsax.magicpen, text: s.errAiDisabled)
+            ? EmptyState(icon: Iconsax.magicpen_copy, text: s.errAiDisabled)
             : Column(children: [
                 DisplayTitle(
                   s.assistantTitle,
-                  trailing: chat && c.messages.isNotEmpty ? RoundButton(icon: Iconsax.trash, tooltip: s.aiClearChat, onTap: () => _clear(c, s)) : null,
+                  trailing: chat && c.messages.isNotEmpty ? RoundButton(icon: Iconsax.trash_copy, tooltip: s.aiClearChat, onTap: () => _clear(c, s)) : null,
                 ),
                 FilterChips<int>(
                   items: [(0, s.aiTabDiary), (1, s.aiTabPlans), (2, s.aiTabChat)],

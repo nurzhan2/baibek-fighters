@@ -133,7 +133,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                             Expanded(
                               child: PrimaryButton(
                                 label: s.copyCode,
-                                icon: Iconsax.copy,
+                                icon: Iconsax.copy_copy,
                                 onTap: copy,
                               ),
                             ),
@@ -153,7 +153,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                                     ),
                                   ),
                                   child: const Icon(
-                                    Iconsax.share,
+                                    Iconsax.share_copy,
                                     color: AppColors.text,
                                   ),
                                 ),
@@ -168,7 +168,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                             Expanded(
                               child: StatTile(
                                 color: AppColors.warm,
-                                icon: Iconsax.user_add,
+                                icon: Iconsax.user_add_copy,
                                 label: s.invitedN,
                                 value: '${r.invited}',
                                 sub: '${s.rewardedN}: ${r.rewarded}',
@@ -179,7 +179,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                             Expanded(
                               child: StatTile(
                                 color: AppColors.hot,
-                                icon: Iconsax.gift,
+                                icon: Iconsax.gift_copy,
                                 label: s.bonusEarned,
                                 value: '+${r.bonusVisitsEarned}',
                                 height: 170,
@@ -198,7 +198,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                         ),
                         if (r.appliedCode)
                           ListRow(
-                            icon: Iconsax.tick_circle,
+                            icon: Iconsax.tick_circle_copy,
                             title: s.codeAlreadyApplied,
                             height: 68,
                           )
@@ -207,7 +207,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                             label: s.haveFriendCode,
                             controller: _code,
                             prefix: const Icon(
-                              Iconsax.ticket,
+                              Iconsax.ticket_copy,
                               size: 20,
                               color: AppColors.text3,
                             ),

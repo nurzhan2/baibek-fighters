@@ -103,14 +103,14 @@ class _QrScreenState extends State<QrScreen> {
       backgroundColor: Colors.black,
       body: Stack(children: [
         // Фон — очень тёмное фото; пока файла нет, заглушка тоже тонет в чёрном.
-        Positioned.fill(child: Opacity(opacity: 0.22, child: const AppPhoto('qr_bg', icon: Iconsax.scan))),
+        Positioned.fill(child: Opacity(opacity: 0.22, child: const AppPhoto('qr_bg', icon: Iconsax.scan_copy))),
         Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black.withValues(alpha: 0.55), Colors.black]))),),
         SafeArea(
           child: Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSizes.pad, 10, AppSizes.pad, 0),
               child: Row(children: [
-                RoundButton(icon: Iconsax.close_circle, onTap: () => context.pop()),
+                RoundButton(icon: Iconsax.close_circle_copy, onTap: () => context.pop()),
                 const Spacer(),
                 Avatar(url: profile.avatarUrl, initials: profile.initials, size: 44, ring: true),
               ]),
@@ -159,7 +159,7 @@ class _QrScreenState extends State<QrScreen> {
             ? Center(
                 child: _qr.error != null
                     ? Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Iconsax.scan, size: 56, color: Colors.black26),
+                        const Icon(Iconsax.scan_copy, size: 56, color: Colors.black26),
                         const SizedBox(height: 6),
                         Text(s.qrUnavailable, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
                         TextButton(onPressed: _qr.refreshToken, child: Text(s.retry, style: const TextStyle(color: Colors.black))),
@@ -271,7 +271,7 @@ class _CheckedInOverlay extends StatelessWidget {
                   width: 112,
                   height: 112,
                   decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.lime),
-                  child: const Icon(Iconsax.tick_circle, size: 64, color: AppColors.onLime),
+                  child: const Icon(Iconsax.tick_circle_copy, size: 64, color: AppColors.onLime),
                 ),
               ),
               const SizedBox(height: 28),

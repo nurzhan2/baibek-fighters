@@ -322,8 +322,14 @@ abstract class S {
   /// No description provided for @navSchedule.
   ///
   /// In ru, this message translates to:
-  /// **'Расписание'**
+  /// **'Занятия'**
   String get navSchedule;
+
+  /// No description provided for @navAi.
+  ///
+  /// In ru, this message translates to:
+  /// **'ИИ'**
+  String get navAi;
 
   /// No description provided for @navQr.
   ///

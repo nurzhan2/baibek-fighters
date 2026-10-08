@@ -25,11 +25,11 @@ class MainShell extends StatelessWidget {
     final ai = context.select<SessionController, bool>((c) => c.config.aiEnabled);
     final cur = shell.currentIndex;
     final items = [
-      BottomTileItem(icon: Iconsax.home_2, label: s.navHome, selected: cur == 0, onTap: () => _select(context, 0)),
-      BottomTileItem(icon: Iconsax.calendar_1, label: s.navSchedule, selected: cur == 1, onTap: () => _select(context, 1)),
-      BottomTileItem(icon: Iconsax.scan_barcode, label: s.navQr, onTap: () => context.push('/qr')),
-      if (ai) BottomTileItem(icon: Iconsax.magicpen, label: s.assistantTitle, ai: true, selected: cur == 2, onTap: () => _select(context, 2)),
-      BottomTileItem(icon: Iconsax.chart_2, label: s.navProgress, selected: cur == 3, onTap: () => _select(context, 3)),
+      BottomTileItem(icon: Iconsax.home_2_copy, label: s.navHome, selected: cur == 0, onTap: () => _select(context, 0)),
+      BottomTileItem(icon: Iconsax.calendar_1_copy, label: s.navSchedule, selected: cur == 1, onTap: () => _select(context, 1)),
+      BottomTileItem(icon: Iconsax.scan_barcode_copy, label: s.navQr, onTap: () => context.push('/qr')),
+      if (ai) BottomTileItem(icon: Iconsax.magicpen_copy, label: s.navAi, ai: true, selected: cur == 2, onTap: () => _select(context, 2)),
+      BottomTileItem(icon: Iconsax.chart_1_copy, label: s.navProgress, selected: cur == 3, onTap: () => _select(context, 3)),
     ];
     return Scaffold(
       extendBody: true,

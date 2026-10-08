@@ -121,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: AppColors.bg,
       body: Stack(children: [
         // Фото-герой на верхние ~55% с затемнением к bg (без стекла).
-        Positioned(top: 0, left: 0, right: 0, child: PhotoHero('login_hero', height: photoH, icon: Iconsax.user)),
+        Positioned(top: 0, left: 0, right: 0, child: PhotoHero('login_hero', height: photoH, icon: Iconsax.user_copy)),
         SafeArea(
           child: LayoutBuilder(
             builder: (context, c) => SingleChildScrollView(
@@ -173,7 +173,7 @@ class _LoginScreenState extends State<LoginScreen> {
           prefixIcon: Padding(
             padding: const EdgeInsets.only(left: 16, right: 10),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Iconsax.call, size: 20),
+              const Icon(Iconsax.call_copy, size: 20, color: AppColors.hint),
               const SizedBox(width: 10),
               Text('+7', style: AppTheme.title(18)),
             ]),

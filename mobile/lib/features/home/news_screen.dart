@@ -69,8 +69,8 @@ class _NewsScreenState extends State<NewsScreen> {
           itemBuilder: (_, i) {
             final img = absoluteUrl(items[i].imageUrl);
             return img == null
-                ? AppPhoto(newsPhotoName(i), icon: Iconsax.cup)
-                : Image.network(img, fit: BoxFit.cover, errorBuilder: (_, _, _) => AppPhoto(newsPhotoName(i), icon: Iconsax.cup));
+                ? AppPhoto(newsPhotoName(i), icon: Iconsax.cup_copy)
+                : Image.network(img, fit: BoxFit.cover, errorBuilder: (_, _, _) => AppPhoto(newsPhotoName(i), icon: Iconsax.cup_copy));
           },
         ),
         // затемнение снизу под текстом: bg 0% → 90%
@@ -121,7 +121,7 @@ class _NewsScreenState extends State<NewsScreen> {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black.withValues(alpha: 0.45)),
-                      child: const Icon(Iconsax.close_circle, size: 22, color: AppColors.text),
+                      child: const Icon(Iconsax.close_circle_copy, size: 22, color: AppColors.text),
                     ),
                   ),
                 ),

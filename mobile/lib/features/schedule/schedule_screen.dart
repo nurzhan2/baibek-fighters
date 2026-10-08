@@ -18,7 +18,11 @@ import '../common/ui_helpers.dart';
 
 /// Инициалы из имени («Ерлан Нурпеисов» → «ЕН»).
 String _initials(String? name) {
-  final parts = (name ?? '').trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+  final parts = (name ?? '')
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((e) => e.isNotEmpty)
+      .toList();
   if (parts.isEmpty) return '–';
   return parts.take(2).map((e) => e[0].toUpperCase()).join();
 }
@@ -30,7 +34,8 @@ String _code(String name) {
 }
 
 /// Иконка секции по id: в расписании у секции только имя/цвет, иконка лежит в справочнике секций.
-IconData _sectionIcon(ScheduleController c, int id) => iconByName(c.sections.where((e) => e.id == id).firstOrNull?.icon);
+IconData _sectionIcon(ScheduleController c, int id) =>
+    iconByName(c.sections.where((e) => e.id == id).firstOrNull?.icon);
 
 class ScheduleScreen extends StatefulWidget {
   const ScheduleScreen({super.key});
@@ -55,71 +60,154 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     final items = c.dayItems;
     final today = almatyToday();
     // Буквы дней берём из локали: days всегда начинаются с понедельника, индекс = weekday - 1.
-    final letters = [for (final d in c.days) Fmt.weekdayShort(d, lang).characters.first.toUpperCase()];
-    return SafeArea(
-      bottom: false,
-      child: RefreshIndicator(
-        color: AppColors.lime,
-        backgroundColor: AppColors.surface2,
-        onRefresh: () => c.reload(silent: true),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 120),
-          children: [
-            DisplayTitle(
-              s.scheduleTitle,
-              trailing: RoundButton(
-                icon: Iconsax.user,
-                tooltip: s.trainerLabel,
-                color: c.trainerId != null ? AppColors.lime : null,
-                onTap: () => _pickTrainer(context, c),
-              ),
-            ),
-            const SizedBox(height: 8),
-            DateStrip(
-              title: Fmt.monthYear(c.selected, lang),
-              days: c.days,
-              selected: c.selected,
-              today: today,
-              weekdayLetters: letters,
-              marked: {for (final d in c.days) if (c.hasClasses(d)) d},
-              onSelect: c.selectDay,
-              onPrev: () => c.shiftWeek(-1),
-              onNext: () => c.shiftWeek(1),
-              prevLabel: s.prevWeek,
-              nextLabel: s.nextWeek,
-            ),
-            const SizedBox(height: 16),
-            FilterChips<int?>(
-              items: [(null, s.allSections), for (final sec in c.sections) (sec.id, sec.name)],
-              selected: c.sectionId,
-              onChanged: c.setSection,
-            ),
-            const SizedBox(height: 14),
-            if (c.loading && c.items.isEmpty)
-              const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Column(children: [Skeleton(height: 120), SizedBox(height: 12), Skeleton(height: 120)]))
-            else if (c.error != null && c.items.isEmpty)
-              SizedBox(height: 300, child: ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload))
-            else if (items.isEmpty)
-              SizedBox(height: 260, child: EmptyState(icon: Iconsax.calendar_remove, text: s.noClasses))
-            else
-              for (final i in items)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSizes.pad, 6, AppSizes.pad, 6),
-                  child: _ClassTile(item: i, icon: _sectionIcon(c, i.section.id), lang: lang, onTap: () => _openDetail(context, c, i, lang)),
+    final letters = [for (final d in c.days) Fmt.weekdayShort(d, lang)];
+    return TintBackground(
+      subtle: true,
+      child: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          color: AppColors.lime,
+          backgroundColor: AppColors.surface2,
+          onRefresh: () => c.reload(silent: true),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 120),
+            children: [
+              // как «Games» у Dunkra: компактный заголовок по центру, действие справа
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSizes.pad,
+                  8,
+                  AppSizes.pad,
+                  0,
                 ),
-            if (c.myBookings.isNotEmpty) ...[
-              SectionTitle(s.myBookings),
-              for (final b in c.myBookings) Padding(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 10), child: _BookingTile(b: b, lang: lang)),
+                child: SizedBox(
+                  height: 44,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Text(
+                        s.scheduleTitle,
+                        style: AppTheme.title(22, w: FontWeight.w500),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: RoundButton(
+                          icon: Iconsax.user_copy,
+                          size: 44,
+                          tooltip: s.trainerLabel,
+                          color: c.trainerId != null ? AppColors.lime : null,
+                          onTap: () => _pickTrainer(context, c),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              DateStrip(
+                title: Fmt.monthYear(c.selected, lang),
+                days: c.days,
+                selected: c.selected,
+                today: today,
+                weekdayLetters: letters,
+                marked: {
+                  for (final d in c.days)
+                    if (c.hasClasses(d)) d,
+                },
+                onSelect: c.selectDay,
+                onPrev: () => c.shiftWeek(-1),
+                onNext: () => c.shiftWeek(1),
+                prevLabel: s.prevWeek,
+                nextLabel: s.nextWeek,
+              ),
+              const SizedBox(height: 16),
+              FilterChips<int?>(
+                items: [
+                  (null, s.allSections),
+                  for (final sec in c.sections) (sec.id, sec.name),
+                ],
+                selected: c.sectionId,
+                onChanged: c.setSection,
+              ),
+              const SizedBox(height: 14),
+              if (c.loading && c.items.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(AppSizes.pad),
+                  child: Column(
+                    children: [
+                      Skeleton(height: 120),
+                      SizedBox(height: 12),
+                      Skeleton(height: 120),
+                    ],
+                  ),
+                )
+              else if (c.error != null && c.items.isEmpty)
+                SizedBox(
+                  height: 300,
+                  child: ErrorState(
+                    message: errorText(s, c.error!),
+                    retryLabel: s.retry,
+                    onRetry: c.reload,
+                  ),
+                )
+              else if (items.isEmpty)
+                SizedBox(
+                  height: 260,
+                  child: EmptyState(
+                    icon: Iconsax.calendar_remove_copy,
+                    text: s.noClasses,
+                  ),
+                )
+              else
+                for (final i in items)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSizes.pad,
+                      6,
+                      AppSizes.pad,
+                      6,
+                    ),
+                    child: _ClassTile(
+                      item: i,
+                      icon: _sectionIcon(c, i.section.id),
+                      lang: lang,
+                      onTap: () => _openDetail(context, c, i, lang),
+                    ),
+                  ),
+              if (c.myBookings.isNotEmpty) ...[
+                SectionTitle(s.myBookings),
+                for (final b in c.myBookings)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSizes.pad,
+                      0,
+                      AppSizes.pad,
+                      10,
+                    ),
+                    child: _BookingTile(b: b, lang: lang),
+                  ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
   }
 
-  void _openDetail(BuildContext context, ScheduleController c, ScheduleItem item, String lang) {
-    showAppSheet(context, builder: (_) => ChangeNotifierProvider.value(value: c, child: ClassSheet(slotId: item.slotId, date: item.date, lang: lang)));
+  void _openDetail(
+    BuildContext context,
+    ScheduleController c,
+    ScheduleItem item,
+    String lang,
+  ) {
+    showAppSheet(
+      context,
+      builder: (_) => ChangeNotifierProvider.value(
+        value: c,
+        child: ClassSheet(slotId: item.slotId, date: item.date, lang: lang),
+      ),
+    );
   }
 
   void _pickTrainer(BuildContext context, ScheduleController c) {
@@ -133,7 +221,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           children: [
             ListRow(
               height: 64,
-              icon: Iconsax.people,
+              icon: Iconsax.people_copy,
               title: s.allTrainers,
               selected: c.trainerId == null,
               showCheck: true,
@@ -146,7 +234,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               const SizedBox(height: 8),
               ListRow(
                 height: 64,
-                leading: Avatar(url: t.photoUrl, initials: _initials(t.name), size: 56),
+                leading: Avatar(
+                  url: t.photoUrl,
+                  initials: _initials(t.name),
+                  size: 56,
+                ),
                 title: t.name,
                 selected: c.trainerId == t.id,
                 showCheck: true,
@@ -169,7 +261,12 @@ class _ClassTile extends StatelessWidget {
   final IconData icon;
   final String lang;
   final VoidCallback onTap;
-  const _ClassTile({required this.item, required this.icon, required this.lang, required this.onTap});
+  const _ClassTile({
+    required this.item,
+    required this.icon,
+    required this.lang,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -177,7 +274,8 @@ class _ClassTile extends StatelessWidget {
     final cancelled = item.cancelled;
     final booking = item.myBooking;
     final now = DateTime.now();
-    final live = !cancelled && now.isAfter(item.startsAt) && now.isBefore(item.endsAt);
+    final live =
+        !cancelled && now.isAfter(item.startsAt) && now.isBefore(item.endsAt);
     final minutes = item.endsAt.difference(item.startsAt).inMinutes;
     final String below;
     if (cancelled) {
@@ -188,7 +286,10 @@ class _ClassTile extends StatelessWidget {
       below = '${Fmt.dayMonthShort(item.startsAt, lang)} · $minutes′';
     }
     final spots = item.section.requiresBooking && item.capacity > 0;
-    final topParts = [if (item.room.isNotEmpty) item.room, if ((item.trainerName ?? '').isNotEmpty) item.trainerName!];
+    final topParts = [
+      if (item.room.isNotEmpty) item.room,
+      if ((item.trainerName ?? '').isNotEmpty) item.trainerName!,
+    ];
     return Opacity(
       opacity: cancelled ? 0.55 : 1,
       child: ClassCard(
@@ -200,16 +301,29 @@ class _ClassTile extends StatelessWidget {
         live: live,
         highlighted: booking != null && !cancelled,
         onTap: onTap,
-        right: Column(mainAxisSize: MainAxisSize.min, children: [
-          InitialsCircle(_initials(item.trainerName), size: 44),
-          const SizedBox(height: 6),
-          Text(
-            spots ? (item.isFull ? s.spotsFull : '${item.freeSpots}/${item.capacity}') : s.openAccess,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTheme.title(11, color: spots && item.isFull ? AppColors.danger : AppColors.text2, w: FontWeight.w400),
-          ),
-        ]),
+        right: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            InitialsCircle(_initials(item.trainerName), size: 44),
+            const SizedBox(height: 6),
+            Text(
+              spots
+                  ? (item.isFull
+                        ? s.spotsFull
+                        : '${item.freeSpots}/${item.capacity}')
+                  : s.openAccess,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.title(
+                11,
+                color: spots && item.isFull
+                    ? AppColors.danger
+                    : AppColors.text2,
+                w: FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -226,9 +340,10 @@ class _BookingTile extends StatelessWidget {
     final waitlist = b.status == 'waitlist';
     return ListRow(
       height: 72,
-      icon: waitlist ? Iconsax.timer_1 : Iconsax.calendar_tick,
+      icon: waitlist ? Iconsax.timer_1_copy : Iconsax.calendar_tick_copy,
       title: b.sectionName,
-      subtitle: '${dayLabel(s, b.date, lang)}, ${b.startTime}${waitlist ? ' · ${s.onWaitlist}' : ''}',
+      subtitle:
+          '${dayLabel(s, b.date, lang)}, ${b.startTime}${waitlist ? ' · ${s.onWaitlist}' : ''}',
     );
   }
 }
@@ -238,7 +353,12 @@ class ClassSheet extends StatefulWidget {
   final int slotId;
   final String date;
   final String lang;
-  const ClassSheet({super.key, required this.slotId, required this.date, required this.lang});
+  const ClassSheet({
+    super.key,
+    required this.slotId,
+    required this.date,
+    required this.lang,
+  });
 
   @override
   State<ClassSheet> createState() => _ClassSheetState();
@@ -264,8 +384,13 @@ class _ClassSheetState extends State<ClassSheet> {
   Widget build(BuildContext context) {
     final c = context.watch<ScheduleController>();
     final s = S.of(context);
-    final cancelHours = context.read<SessionController>().config.bookingCancelHours;
-    final item = c.items.where((i) => i.slotId == widget.slotId && i.date == widget.date).firstOrNull;
+    final cancelHours = context
+        .read<SessionController>()
+        .config
+        .bookingCancelHours;
+    final item = c.items
+        .where((i) => i.slotId == widget.slotId && i.date == widget.date)
+        .firstOrNull;
     if (item == null) return const SizedBox(height: 120);
     final booked = item.myBooking;
     final needsBooking = item.section.requiresBooking;
@@ -280,50 +405,111 @@ class _ClassSheetState extends State<ClassSheet> {
       label = s.cancelBooking;
       outlined = true;
       action = () => _run(() async {
-            await c.cancel(item);
-            return s.bookingCancelled;
-          });
+        await c.cancel(item);
+        return s.bookingCancelled;
+      });
     } else if (!needsBooking) {
       label = s.bookingNotRequired;
       action = null;
     } else {
       label = item.isFull ? s.joinWaitlist : s.book;
       action = () => _run(() async {
-            final b = await c.book(item);
-            return b.status == 'waitlist' ? s.waitlistOk : s.bookedOk;
-          });
+        final b = await c.book(item);
+        return b.status == 'waitlist' ? s.waitlistOk : s.bookedOk;
+      });
     }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 28),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          IconBadge(_sectionIcon(c, item.section.id), size: 56),
-          const SizedBox(width: 14),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(item.section.name.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.display(28)),
-            const SizedBox(height: 2),
-            Text('${dayLabel(s, item.date, widget.lang)}, ${item.startTime}–${item.endTime}', style: AppTheme.caption.copyWith(fontSize: 14)),
-          ])),
-        ]),
-        const SizedBox(height: 20),
-        _row(Iconsax.user, s.trainerLabel, item.trainerName ?? '—'),
-        _row(Iconsax.location, s.roomLabel, item.room.isEmpty ? '—' : item.room),
-        if (needsBooking) _row(Iconsax.people, item.isFull ? s.spotsFull : s.spotsFree(item.freeSpots.toString(), item.capacity.toString()), booked == null ? '' : (booked.status == 'waitlist' ? s.onWaitlist : s.youBooked)),
-        if (needsBooking && !item.cancelled) Padding(padding: const EdgeInsets.only(top: 6, bottom: 4), child: Text(s.cancelNote(cancelHours.toString()), style: AppTheme.caption.copyWith(fontSize: 12.5))),
-        const SizedBox(height: 18),
-        PrimaryButton(label: label, onTap: action, loading: _busy, outlined: outlined, color: outlined ? null : (item.isFull && booked == null ? AppColors.warm : null)),
-      ]),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              IconBadge(_sectionIcon(c, item.section.id), size: 56),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.section.name.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.display(28),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${dayLabel(s, item.date, widget.lang)}, ${item.startTime}–${item.endTime}',
+                      style: AppTheme.caption.copyWith(fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          _row(Iconsax.user_copy, s.trainerLabel, item.trainerName ?? '—'),
+          _row(
+            Iconsax.location_copy,
+            s.roomLabel,
+            item.room.isEmpty ? '—' : item.room,
+          ),
+          if (needsBooking)
+            _row(
+              Iconsax.people_copy,
+              item.isFull
+                  ? s.spotsFull
+                  : s.spotsFree(
+                      item.freeSpots.toString(),
+                      item.capacity.toString(),
+                    ),
+              booked == null
+                  ? ''
+                  : (booked.status == 'waitlist' ? s.onWaitlist : s.youBooked),
+            ),
+          if (needsBooking && !item.cancelled)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 4),
+              child: Text(
+                s.cancelNote(cancelHours.toString()),
+                style: AppTheme.caption.copyWith(fontSize: 12.5),
+              ),
+            ),
+          const SizedBox(height: 18),
+          PrimaryButton(
+            label: label,
+            onTap: action,
+            loading: _busy,
+            outlined: outlined,
+            color: outlined
+                ? null
+                : (item.isFull && booked == null ? AppColors.warm : null),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _row(IconData icon, String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(children: [
-          Icon(icon, size: 20, color: AppColors.text2),
-          const SizedBox(width: 12),
-          Expanded(child: Text(label, style: AppTheme.title(15, color: AppColors.text2, w: FontWeight.w400))),
-          Text(value, style: AppTheme.title(15)),
-        ]),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: Row(
+      children: [
+        Icon(icon, size: 20, color: AppColors.text2),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            label,
+            style: AppTheme.title(
+              15,
+              color: AppColors.text2,
+              w: FontWeight.w400,
+            ),
+          ),
+        ),
+        Text(value, style: AppTheme.title(15)),
+      ],
+    ),
+  );
 }

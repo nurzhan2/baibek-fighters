@@ -112,3 +112,21 @@ python tool/screenshots.py                                             # пос�
 
 ### Не сделано (внешнее)
 Kaspi Pay / Freedom Pay, Mobizon, Firebase, ключ ИИ, iOS-сборка, аккаунты магазинов. AAB нужно пересобрать с настоящим адресом API.
+
+
+---
+
+## Этап s6 — редизайн по референсу (refmatch) ✅
+
+### Что сделано
+* Сверка с Sporty/Dunkra: 3 раунда на вход, онбординг, главную и расписание (`docs/REFMATCH.md`, `docs/screens/v3/compare-*.png`), остальные экраны и админка приведены к тому же языку.
+* Иконки — только Iconsax Linear (`tool/linear_icons.py`); heroGreen пересняли пипеткой; таб-бар «Главная · Занятия · QR · ИИ · Прогресс» в плашке; переключатель детей перенесён в меню аватара; featured с серой кнопкой; центрированный компактный заголовок расписания; строки секций онбординга с фото-кругом и бейджем.
+* Фото: `tool/gen_photos.py` генерирует световые рекламные фоны (login_hero, onb_*, sec_*, news_*, qr_bg, hero_inline); настоящие — по промптам из `docs/PHOTO_PROMPTS.md`, просто положить файл с тем же именем.
+* Админка в стиле v3. `flutter analyze` 0/0, `flutter test` зелёные, `pytest` 94 зелёных. Пересобраны `dist/BaibekFighters-demo.apk` и `dist/BaibekFighters-release.aab`.
+
+### Не сделано и почему
+* Фото людей (боксёр на входе и т.п.) — нет инструмента генерации фото; стоят абстрактные световые фоны.
+* Соц-кнопки/пароль на входе — вход по SMS-коду по ТЗ.
+
+### Как запустить
+`cd mobile && ./tool/round.sh` — сборка web, скриншоты, сравнения; `python tool/make_compare.py` — `compare.html`; админка: `python backend/scripts/admin_screens.py`.

@@ -59,19 +59,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _visits(MembershipController c, String lang, S s) {
-    if (c.attendances.isEmpty) return EmptyState(icon: Iconsax.weight_1, text: s.noVisits);
+    if (c.attendances.isEmpty) return EmptyState(icon: Iconsax.weight_1_copy, text: s.noVisits);
     return ListView(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40), children: [
       Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(s.visitsTotalN(c.attendancesTotal.toString()), style: AppTheme.title(15, color: AppColors.text2))),
       for (final a in c.attendances)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: ListRow(
-            icon: Iconsax.weight_1,
+            icon: Iconsax.weight_1_copy,
             title: a.section?.name ?? '—',
             subtitle: '${dayLabel(s, a.date, lang)} · ${_time(a)}',
             trailing: a.rating != null
                 ? Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Iconsax.star_1, color: AppColors.warm, size: 20),
+                    const Icon(Icons.star_outline_rounded, color: AppColors.warm, size: 20),
                     const SizedBox(width: 4),
                     Text('${a.rating}', style: AppTheme.display(20)),
                   ])
@@ -81,7 +81,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(color: AppColors.surface3, borderRadius: BorderRadius.circular(AppSizes.rField)),
-                      child: const Icon(Iconsax.star, color: AppColors.warm, size: 20),
+                      child: const Icon(Icons.star_outline_rounded, color: AppColors.warm, size: 20),
                     ),
                   ),
           ),
@@ -104,13 +104,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _payments(MembershipController c, String lang, S s) {
-    if (c.payments.isEmpty) return EmptyState(icon: Iconsax.receipt_2, text: s.noPayments);
+    if (c.payments.isEmpty) return EmptyState(icon: Iconsax.receipt_copy, text: s.noPayments);
     return ListView(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40), children: [
       for (final p in c.payments)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: ListRow(
-            icon: Iconsax.receipt_2,
+            icon: Iconsax.receipt_copy,
             title: p.planName,
             subtitle: '${_when(p, lang)} · ${methodLabel(s, p.method)}',
             trailing: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [

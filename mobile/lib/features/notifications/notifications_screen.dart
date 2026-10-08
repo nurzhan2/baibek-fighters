@@ -35,19 +35,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   /// Иконка по типу уведомления; цвет — только смысловой (тревога/успех/лёд), остальное лайм.
   (IconData, Color) _style(String kind) => switch (kind) {
-        'low_visits' => (Iconsax.battery_empty, AppColors.warm),
-        'ending' => (Iconsax.timer_1, AppColors.warm),
-        'expired' => (Iconsax.calendar_remove, AppColors.danger),
-        'class' => (Iconsax.alarm, AppColors.lime),
-        'inactive' => (Iconsax.flash, AppColors.warm),
-        'schedule' => (Iconsax.calendar_edit, AppColors.frozen),
-        'cancellation' => (Iconsax.calendar_remove, AppColors.danger),
-        'waitlist' => (Iconsax.user_tick, AppColors.success),
-        'freeze' => (Iconsax.cloud_snow, AppColors.frozen),
-        'achievement' => (Iconsax.cup, AppColors.warm),
-        'referral' => (Iconsax.user_add, AppColors.warm),
-        'membership' => (Iconsax.tick_circle, AppColors.success),
-        _ => (Iconsax.notification_bing, AppColors.lime),
+        'low_visits' => (Iconsax.battery_empty_copy, AppColors.warm),
+        'ending' => (Iconsax.timer_1_copy, AppColors.warm),
+        'expired' => (Iconsax.calendar_remove_copy, AppColors.danger),
+        'class' => (Iconsax.alarm_copy, AppColors.lime),
+        'inactive' => (Iconsax.flash_1_copy, AppColors.warm),
+        'schedule' => (Iconsax.calendar_edit_copy, AppColors.frozen),
+        'cancellation' => (Iconsax.calendar_remove_copy, AppColors.danger),
+        'waitlist' => (Iconsax.user_tick_copy, AppColors.success),
+        'freeze' => (Iconsax.cloud_snow_copy, AppColors.frozen),
+        'achievement' => (Iconsax.cup_copy, AppColors.warm),
+        'referral' => (Iconsax.user_add_copy, AppColors.warm),
+        'membership' => (Iconsax.tick_circle_copy, AppColors.success),
+        _ => (Iconsax.notification_bing_copy, AppColors.lime),
       };
 
   String _time(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
@@ -78,7 +78,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             s.notifTitle,
             trailing: c.unread > 0
                 ? RoundButton(
-                    icon: Iconsax.tick_circle,
+                    icon: Iconsax.tick_circle_copy,
                     tooltip: s.markAllRead,
                     onTap: () {
                       c.readAll();
@@ -93,7 +93,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 : c.error != null && c.items.isEmpty
                     ? ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.load)
                     : c.items.isEmpty
-                        ? EmptyState(icon: Iconsax.notification, text: s.noNotifs, sub: s.noNotifsSub)
+                        ? EmptyState(icon: Iconsax.notification_copy, text: s.noNotifs, sub: s.noNotifsSub)
                         : RefreshIndicator(
                             color: AppColors.lime,
                             backgroundColor: AppColors.surface2,

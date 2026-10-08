@@ -102,7 +102,7 @@ class ProfileScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(Iconsax.edit_2, color: AppColors.text2, size: 20),
+                  const Icon(Iconsax.edit_2_copy, color: AppColors.text2, size: 20),
                 ],
               ),
             ),
@@ -110,33 +110,33 @@ class ProfileScreen extends StatelessWidget {
           SectionTitle(_t(context, 'Активность', 'Белсенділік')),
           _group([
             _Item(
-              Iconsax.ticket,
+              Iconsax.ticket_copy,
               s.myMemberships,
               () => context.push('/memberships'),
             ),
             _Item(
-              Iconsax.receipt_2,
+              Iconsax.receipt_copy,
               s.historyTitle,
               () => context.push('/history'),
             ),
-            _Item(Iconsax.cup, s.achTitle, () => context.push('/achievements')),
-            _Item(Iconsax.timer_1, s.roundTimer, () => context.push('/timer')),
+            _Item(Iconsax.cup_copy, s.achTitle, () => context.push('/achievements')),
+            _Item(Iconsax.timer_1_copy, s.roundTimer, () => context.push('/timer')),
           ]),
           SectionTitle(_t(context, 'Зал и семья', 'Зал және отбасы')),
           _group([
             _Item(
-              Iconsax.people,
+              Iconsax.people_copy,
               s.childrenTitle,
               () => context.push('/children'),
             ),
             _Item(
-              Iconsax.weight_1,
+              Iconsax.weight_1_copy,
               s.trainersTitle,
               () => context.push('/trainers'),
             ),
-            _Item(Iconsax.flash_1, s.trialTitle, () => context.push('/trial')),
+            _Item(Iconsax.flash_1_copy, s.trialTitle, () => context.push('/trial')),
             _Item(
-              Iconsax.gift,
+              Iconsax.gift_copy,
               s.referralTitle,
               () => context.push('/referral'),
             ),
@@ -157,7 +157,7 @@ class ProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                secondary: const IconBadge(Iconsax.notification, size: 40),
+                secondary: const IconBadge(Iconsax.notification_copy, size: 40),
                 title: Text(s.pushNotifications, style: AppTheme.title(16)),
                 value: session.user?.pushEnabled ?? true,
                 onChanged: (v) => session.setPush(v).catchError((Object e) {
@@ -184,12 +184,12 @@ class ProfileScreen extends StatelessWidget {
                         ),
                       ),
                     if (session.config.contactPhone.isNotEmpty)
-                      _contact(Iconsax.call, session.config.contactPhone),
+                      _contact(Iconsax.call_copy, session.config.contactPhone),
                     if (session.config.contactAddress.isNotEmpty)
-                      _contact(Iconsax.location, session.config.contactAddress),
+                      _contact(Iconsax.location_copy, session.config.contactAddress),
                     if (session.config.contactInstagram.isNotEmpty)
                       _contact(
-                        Iconsax.instagram,
+                        Iconsax.instagram_copy,
                         session.config.contactInstagram,
                       ),
                   ],
@@ -204,7 +204,7 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 SecondaryButton(
                   label: s.logout,
-                  icon: Iconsax.logout,
+                  icon: Iconsax.logout_1_copy,
                   textColor: AppColors.danger,
                   onTap: () => _logout(context, session),
                 ),
@@ -256,7 +256,7 @@ class ProfileScreen extends StatelessWidget {
               title: items[i].label,
               height: 68,
               trailing: const Icon(
-                Iconsax.arrow_right_3,
+                Iconsax.arrow_right_3_copy,
                 color: AppColors.text3,
                 size: 20,
               ),

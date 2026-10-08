@@ -131,13 +131,13 @@ class _CaptureFlowState extends State<_CaptureFlow> {
       Text(s.aiCapSub, style: AppTheme.caption.copyWith(fontSize: 14, height: 1.35)),
       const SizedBox(height: 18),
       Row(children: [
-        Expanded(child: _SourceTile(icon: Iconsax.camera, label: s.aiCamera, onTap: () => _pick(ImageSource.camera))),
+        Expanded(child: _SourceTile(icon: Iconsax.camera_copy, label: s.aiCamera, onTap: () => _pick(ImageSource.camera))),
         const SizedBox(width: 12),
-        Expanded(child: _SourceTile(icon: Iconsax.gallery, label: s.aiGallery, onTap: () => _pick(ImageSource.gallery))),
+        Expanded(child: _SourceTile(icon: Iconsax.gallery_copy, label: s.aiGallery, onTap: () => _pick(ImageSource.gallery))),
       ]),
       if (kDemoMode) ...[
         const SizedBox(height: 12),
-        SecondaryButton(label: s.aiDemoSample, icon: Iconsax.magicpen, height: 50, onTap: () => _pick(null)),
+        SecondaryButton(label: s.aiDemoSample, icon: Iconsax.magicpen_copy, height: 50, onTap: () => _pick(null)),
       ],
       const SizedBox(height: 14),
       AiDisclaimer(text: disclaimer.isEmpty ? s.aiDisclaimerDefault : disclaimer),
@@ -155,7 +155,7 @@ class _CaptureFlowState extends State<_CaptureFlow> {
             height: 120,
             width: double.infinity,
             decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(AppSizes.rCard)),
-            child: const Icon(Iconsax.camera, size: 44, color: AppColors.text3),
+            child: const Icon(Iconsax.camera_copy, size: 44, color: AppColors.text3),
           ),
         const SizedBox(height: 22),
         const SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.lime)),
@@ -170,7 +170,7 @@ class _CaptureFlowState extends State<_CaptureFlow> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const IconBadge(Iconsax.search_status, size: 72),
+          const IconBadge(Iconsax.search_status_1_copy, size: 72),
           const SizedBox(height: 14),
           Text(s.aiNothingFound, textAlign: TextAlign.center, style: AppTheme.caption.copyWith(fontSize: 14, height: 1.4)),
           const SizedBox(height: 18),
@@ -214,7 +214,7 @@ class _CaptureFlowState extends State<_CaptureFlow> {
       const SizedBox(height: 4),
       Text('${s.aiProteinShort} ${total.protein.round()} · ${s.aiFatShort} ${total.fat.round()} · ${s.aiCarbsShort} ${total.carbs.round()}', style: AppTheme.caption),
       const SizedBox(height: 16),
-      PrimaryButton(label: s.aiSaveDiary, icon: Iconsax.tick_circle, loading: _saving, onTap: _items.isEmpty ? null : _save),
+      PrimaryButton(label: s.aiSaveDiary, icon: Iconsax.tick_circle_copy, loading: _saving, onTap: _items.isEmpty ? null : _save),
     ]);
   }
 }
@@ -274,7 +274,7 @@ class _ItemEditorState extends State<_ItemEditor> {
             child: AppField(label: s.aiFoodName, controller: _name, capitalization: TextCapitalization.sentences, onChanged: (v) => widget.onChanged(it.copyWith(name: v))),
           ),
           const SizedBox(width: 8),
-          RoundButton(icon: Iconsax.close_circle, size: 44, color: AppColors.surface3, onTap: widget.onRemove),
+          RoundButton(icon: Iconsax.close_circle_copy, size: 44, color: AppColors.surface3, onTap: widget.onRemove),
         ]),
         const SizedBox(height: 12),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -302,7 +302,7 @@ class _ItemEditorState extends State<_ItemEditor> {
         ]),
         const SizedBox(height: 10),
         Row(children: [
-          Icon(low ? Iconsax.info_circle : Iconsax.verify, size: 14, color: low ? AppColors.warm : AppColors.success),
+          Icon(low ? Iconsax.info_circle_copy : Iconsax.verify_copy, size: 14, color: low ? AppColors.warm : AppColors.success),
           const SizedBox(width: 6),
           Text(low ? s.aiLowConfidence : s.aiConfidence((it.confidence * 100).round().toString()), style: AppTheme.caption.copyWith(fontSize: 12, color: low ? AppColors.warm : AppColors.text2)),
         ]),

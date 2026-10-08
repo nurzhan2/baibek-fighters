@@ -11,31 +11,31 @@ import '../theme/app_theme.dart';
 import 'pressable.dart';
 
 /// Иконки секций/ачивок приходят с сервера именем Material-иконки; рисуем их набором Iconsax (один набор на всё приложение).
-IconData iconByName(String? name, {IconData fallback = Iconsax.weight_1}) {
+IconData iconByName(String? name, {IconData fallback = Iconsax.weight_1_copy}) {
   const map = <String, IconData>{
-    'sports_mma': Iconsax.weight_1,
-    'sports_kabaddi': Iconsax.people,
-    'sports_martial_arts': Iconsax.flash_1,
-    'sports_handball': Iconsax.flash_circle,
-    'sports_gymnastics': Iconsax.activity,
-    'sports_boxing': Iconsax.weight_1,
-    'child_care': Iconsax.happyemoji,
-    'fitness_center': Iconsax.weight,
-    'flag': Iconsax.flag,
-    'looks_one': Iconsax.medal,
-    'military_tech': Iconsax.medal_star,
-    'workspace_premium': Iconsax.crown_1,
-    'emoji_events': Iconsax.cup,
-    'local_fire_department': Iconsax.flash_1,
-    'whatshot': Iconsax.flash_1,
-    'calendar_month': Iconsax.calendar_1,
-    'date_range': Iconsax.calendar_2,
-    'event_available': Iconsax.calendar_tick,
-    'wb_sunny': Iconsax.sun_1,
-    'group_add': Iconsax.profile_add,
-    'star': Iconsax.star_1,
-    'self_improvement': Iconsax.health,
-    'directions_run': Iconsax.activity,
+    'sports_mma': Iconsax.weight_1_copy,
+    'sports_kabaddi': Iconsax.people_copy,
+    'sports_martial_arts': Iconsax.flash_1_copy,
+    'sports_handball': Iconsax.flash_circle_1_copy,
+    'sports_gymnastics': Iconsax.activity_copy,
+    'sports_boxing': Iconsax.weight_1_copy,
+    'child_care': Iconsax.happyemoji_copy,
+    'fitness_center': Iconsax.weight_1_copy,
+    'flag': Iconsax.flag_2_copy,
+    'looks_one': Iconsax.medal_copy,
+    'military_tech': Iconsax.medal_star_copy,
+    'workspace_premium': Iconsax.crown_copy,
+    'emoji_events': Iconsax.cup_copy,
+    'local_fire_department': Iconsax.flash_1_copy,
+    'whatshot': Iconsax.flash_1_copy,
+    'calendar_month': Iconsax.calendar_1_copy,
+    'date_range': Iconsax.calendar_1_copy,
+    'event_available': Iconsax.calendar_tick_copy,
+    'wb_sunny': Iconsax.sun_1_copy,
+    'group_add': Iconsax.profile_add_copy,
+    'star': Icons.star_outline_rounded,
+    'self_improvement': Iconsax.health_copy,
+    'directions_run': Iconsax.activity_copy,
   };
   return map[name] ?? fallback;
 }
@@ -139,7 +139,7 @@ class ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return EmptyState(
-      icon: Iconsax.wifi,
+      icon: Iconsax.wifi_copy,
       text: message,
       action: SizedBox(width: 200, child: PrimaryButton(label: retryLabel, onTap: onRetry, height: 48)),
     );

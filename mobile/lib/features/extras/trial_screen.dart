@@ -91,7 +91,7 @@ class _TrialScreenState extends State<TrialScreen> {
                       gradient: AppColors.limeGrad,
                     ),
                     child: const Icon(
-                      Iconsax.tick_circle,
+                      Iconsax.tick_circle_copy,
                       size: 64,
                       color: AppColors.onLime,
                     ),
@@ -148,7 +148,7 @@ class _TrialScreenState extends State<TrialScreen> {
                     label: s.trialName,
                     controller: _name,
                     prefix: const Icon(
-                      Iconsax.user,
+                      Iconsax.user_copy,
                       size: 20,
                       color: AppColors.text3,
                     ),
@@ -160,7 +160,7 @@ class _TrialScreenState extends State<TrialScreen> {
                     label: s.phoneLabel,
                     controller: _phone,
                     prefix: const Icon(
-                      Iconsax.call,
+                      Iconsax.call_copy,
                       size: 20,
                       color: AppColors.text3,
                     ),
@@ -184,7 +184,7 @@ class _TrialScreenState extends State<TrialScreen> {
                     label: s.trialComment,
                     controller: _comment,
                     prefix: const Icon(
-                      Iconsax.message_text,
+                      Iconsax.message_text_copy,
                       size: 20,
                       color: AppColors.text3,
                     ),

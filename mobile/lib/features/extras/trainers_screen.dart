@@ -187,7 +187,7 @@ class _TrainerCard extends StatelessWidget {
             const SizedBox(height: 22),
             PrimaryButton(
               label: s.trialTitle,
-              icon: Iconsax.weight_1,
+              icon: Iconsax.weight_1_copy,
               onTap: () {
                 Navigator.pop(context);
                 context.push('/trial');

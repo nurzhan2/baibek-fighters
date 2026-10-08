@@ -121,7 +121,10 @@ class SRu extends S {
   String get navHome => 'Главная';
 
   @override
-  String get navSchedule => 'Расписание';
+  String get navSchedule => 'Занятия';
+
+  @override
+  String get navAi => 'ИИ';
 
   @override
   String get navQr => 'QR';

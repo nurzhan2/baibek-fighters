@@ -67,7 +67,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final plan = c.plans.where((p) => p.id == widget.planId).firstOrNull;
     if (plan == null) {
       return Scaffold(
-        body: SafeArea(child: Column(children: [AppHeader(s.checkoutTitle), Expanded(child: EmptyState(icon: Iconsax.danger, text: s.errorGeneric))])),
+        body: SafeArea(child: Column(children: [AppHeader(s.checkoutTitle), Expanded(child: EmptyState(icon: Iconsax.danger_copy, text: s.errorGeneric))])),
       );
     }
     _forProfile ??= session.profileId;
@@ -132,7 +132,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ],
             SectionTitle(Localizations.localeOf(context).languageCode == 'kk' ? 'Төлем әдісі' : 'Способ оплаты', padding: const EdgeInsets.fromLTRB(0, AppSizes.section, 0, 12)),
             // способ оплаты один, но оформлен как выбор (лайм-обводка + галка)
-            ListRow(icon: Iconsax.card, title: kDemoMode ? s.payMethodDemo : s.payMethodMock, selected: true, showCheck: true),
+            ListRow(icon: Iconsax.card_copy, title: kDemoMode ? s.payMethodDemo : s.payMethodMock, selected: true, showCheck: true),
             const SizedBox(height: 10),
             Text(s.payCashHint, style: AppTheme.caption),
           ],
@@ -140,7 +140,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(AppSizes.pad, 8, AppSizes.pad, 16),
-        child: PrimaryButton(label: s.payWith(formatMoney(total)), icon: Iconsax.lock, onTap: () => _pay(c, plan)),
+        child: PrimaryButton(label: s.payWith(formatMoney(total)), icon: Iconsax.lock_1_copy, onTap: () => _pay(c, plan)),
       ),
     ]);
   }
@@ -200,7 +200,7 @@ class _Success extends StatelessWidget {
           child: Container(
             width: 120,
             height: 120,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.lime, boxShadow: [BoxShadow(color: AppColors.lime.withValues(alpha: 0.35), blurRadius: 40)]),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.lime),
             child: const Icon(Icons.check_circle_rounded, size: 64, color: AppColors.onLime),
           ),
         ),

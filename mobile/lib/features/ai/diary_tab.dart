@@ -57,7 +57,7 @@ class DiaryTab extends StatelessWidget {
               Expanded(
                 child: StatTile(
                   color: AppColors.warm,
-                  icon: Iconsax.flash_1,
+                  icon: Iconsax.flash_1_copy,
                   label: '${s.aiKcalUnit} ${s.today.toLowerCase()}',
                   value: formatNum(eaten),
                   sub: norm.kcal - eaten < 0 ? s.aiOver(formatNum(eaten - norm.kcal)) : s.aiLeft(formatNum(norm.kcal - eaten)),
@@ -68,7 +68,7 @@ class DiaryTab extends StatelessWidget {
               Expanded(
                 child: StatTile(
                   color: AppColors.hot,
-                  icon: Iconsax.weight,
+                  icon: Iconsax.weight_1_copy,
                   label: s.aiProtein,
                   value: '${day.totals.protein.round()}',
                   sub: norm.protein > 0 ? '/ ${norm.protein} ${s.gramsShort}' : s.gramsShort,
@@ -86,14 +86,14 @@ class DiaryTab extends StatelessWidget {
             AiDisclaimer(text: s.aiNormInfo),
           ],
           const SizedBox(height: 20),
-          PrimaryButton(label: s.aiSnap, icon: Iconsax.camera, onTap: c.limitReached ? null : () => _snap(context)),
+          PrimaryButton(label: s.aiSnap, icon: Iconsax.camera_copy, onTap: c.limitReached ? null : () => _snap(context)),
           if (c.limitReached)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(s.aiLimitReached, textAlign: TextAlign.center, style: AppTheme.title(13, color: AppColors.warm, w: FontWeight.w400)),
             ),
           const SizedBox(height: 10),
-          SecondaryButton(label: s.aiAddManual, icon: Iconsax.edit_2, height: 48, onTap: () => showManualFood(context)),
+          SecondaryButton(label: s.aiAddManual, icon: Iconsax.edit_2_copy, height: 48, onTap: () => showManualFood(context)),
           for (final m in kMeals) _MealSection(meal: m, entries: day.meal(m), c: c),
         ],
       ),
@@ -140,9 +140,9 @@ class _DateBar extends StatelessWidget {
     final d = parseDate(c.date);
     final label = c.isToday ? s.today : '${Fmt.weekdayShort(d, lang)}, ${Fmt.dayMonthShort(d, lang)}';
     return Row(children: [
-      RoundButton(icon: Iconsax.arrow_left_2, size: 40, onTap: () => c.shiftDay(-1)),
+      RoundButton(icon: Iconsax.arrow_left_2_copy, size: 40, onTap: () => c.shiftDay(-1)),
       Expanded(child: Text(label, textAlign: TextAlign.center, style: AppTheme.title(18, w: FontWeight.w500))),
-      Opacity(opacity: c.isToday ? 0.3 : 1, child: RoundButton(icon: Iconsax.arrow_right_3, size: 40, onTap: c.isToday ? null : () => c.shiftDay(1))),
+      Opacity(opacity: c.isToday ? 0.3 : 1, child: RoundButton(icon: Iconsax.arrow_right_3_copy, size: 40, onTap: c.isToday ? null : () => c.shiftDay(1))),
     ]);
   }
 }
@@ -158,7 +158,7 @@ class _IncompleteCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const IconBadge(Iconsax.user_search, size: 48),
+          const IconBadge(Iconsax.user_search_copy, size: 48),
           const SizedBox(width: 14),
           Expanded(child: Text(s.aiProfileIncomplete, style: AppTheme.title(15, w: FontWeight.w400).copyWith(height: 1.35))),
         ]),
@@ -209,7 +209,7 @@ class _MealSection extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 padding: const EdgeInsets.only(right: 22),
                 decoration: BoxDecoration(color: AppColors.danger.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(AppSizes.rCard)),
-                child: const Icon(Iconsax.trash, color: AppColors.danger),
+                child: const Icon(Iconsax.trash_copy, color: AppColors.danger),
               ),
               onDismissed: (_) => c.deleteFood(e).catchError((Object err) {
                 if (context.mounted) showError(context, err);
@@ -226,7 +226,7 @@ class _MealSection extends StatelessWidget {
                         width: 20,
                         height: 20,
                         decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.warmGrad),
-                        child: const Icon(Iconsax.magicpen, size: 12, color: Colors.white),
+                        child: const Icon(Iconsax.magicpen_copy, size: 12, color: Colors.white),
                       )
                     : null,
               ),

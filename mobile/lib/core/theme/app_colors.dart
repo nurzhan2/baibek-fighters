@@ -5,7 +5,8 @@ class AppColors {
   AppColors._();
 
   static const bg = Color(0xFF000000);
-  static const bgTintTop = Color(0xFF061B09); // heroGreen: шапка главной
+  static const bgTintTop = Color(0xFF1A4210); // heroGreen: шапка главной (пипетка по сверке s6: #1B4611 слева сверху → #0F2A0F)
+  static const bgTintMid = Color(0xFF0C220C);
   static const surface1 = Color(0xFF151515); // шит онбординга, featured-обёртка (#1D1E19 — featuredWrap)
   static const surface2 = Color(0xFF1F1F1F); // card: строки списков, поля
   static const surface3 = Color(0xFF242424); // chip
@@ -21,6 +22,7 @@ class AppColors {
   static const onLime = Color(0xFF001D00);
   static const limeGrad = LinearGradient(colors: [limeA, Color(0xFF51D33A), limeB]);
 
+  static const heroPill = Color(0xFFE9B07F); // персиковая «фото-пилюля» в заголовке главной
   static const tileRed = Color(0xFFD43F28);
   static const tileOrange = Color(0xFFDA842D);
   static const badge = Color(0xFFD15031);

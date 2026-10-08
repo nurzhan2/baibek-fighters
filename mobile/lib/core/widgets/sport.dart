@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -15,7 +16,7 @@ class IconBadge extends StatelessWidget {
   final double size;
   final Color color;
   final Color bg;
-  const IconBadge(this.icon, {super.key, this.size = 48, this.color = AppColors.text, this.bg = AppColors.surface3});
+  const IconBadge(this.icon, {super.key, this.size = 48, this.color = AppColors.text, this.bg = const Color(0xFF2A2A2A)});
 
   @override
   Widget build(BuildContext context) =>
@@ -33,7 +34,7 @@ class InitialsCircle extends StatelessWidget {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.surface3),
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF2A2A2A)),
         child: Text(text, style: AppTheme.title(size * 0.34, w: FontWeight.w500)),
       );
 }
@@ -49,18 +50,20 @@ class TagPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final box = Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: bg ?? Colors.black.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(10),
-        border: outlined ? Border.all(color: Colors.white.withValues(alpha: 0.15)) : null,
+        color: bg ?? Colors.black.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(8),
+        border: outlined ? Border.all(color: const Color(0x26FFFFFF)) : null,
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 15, color: fg), const SizedBox(width: 6)],
+        if (icon != null) ...[Icon(icon, size: 16, color: fg), const SizedBox(width: 6)],
         Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(13, color: fg))),
       ]),
     );
+    // как в референсе: чёрный 50% + размытие подложки, без обводки (обводка только у метрик)
+    return ClipRRect(borderRadius: BorderRadius.circular(8), child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8), child: box));
   }
 }
 
@@ -86,7 +89,7 @@ class AppHeader extends StatelessWidget {
           if (showBack)
             Align(
               alignment: Alignment.centerLeft,
-              child: RoundButton(icon: Iconsax.arrow_left_2, tooltip: MaterialLocalizations.of(context).backButtonTooltip, onTap: onBack ?? () => Navigator.of(context).maybePop()),
+              child: RoundButton(icon: Iconsax.arrow_left_2_copy, tooltip: MaterialLocalizations.of(context).backButtonTooltip, onTap: onBack ?? () => Navigator.of(context).maybePop()),
             ),
           if (trailing != null) Align(alignment: Alignment.centerRight, child: trailing),
         ]),
@@ -121,7 +124,7 @@ class HeroTitle extends StatelessWidget {
   final double size;
   final IconData inlineIcon;
   final bool withInline;
-  const HeroTitle({super.key, required this.line1, required this.line2, this.size = 42, this.inlineIcon = Iconsax.weight, this.withInline = true});
+  const HeroTitle({super.key, required this.line1, required this.line2, this.size = 42, this.inlineIcon = Iconsax.weight_1_copy, this.withInline = true});
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +140,7 @@ class HeroTitle extends StatelessWidget {
               height: h,
               margin: const EdgeInsets.only(bottom: 2),
               clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(gradient: AppColors.warmGrad, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: AppColors.heroPill, borderRadius: BorderRadius.circular(8)),
               child: Stack(fit: StackFit.expand, children: [
                 Align(alignment: Alignment.bottomCenter, child: AppPhoto('hero_inline', fit: BoxFit.contain, icon: inlineIcon, height: h * 1.05, placeholder: false)),
               ]),
@@ -148,22 +151,6 @@ class HeroTitle extends StatelessWidget {
       style: AppTheme.display(size, height: 1.02),
     );
   }
-}
-
-/// Диагональные полосы поверх плитки (opacity ~10%).
-class _StripesPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = Colors.white.withValues(alpha: 0.09)
-      ..strokeWidth = 7;
-    for (double x = -size.height; x < size.width + size.height; x += 26) {
-      canvas.drawLine(Offset(x, size.height), Offset(x + size.height * 0.9, 0), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 /// Тёплая плитка-статистика (STYLE_GUIDE §5): иконка в квадрате слева сверху, чёрный круг со стрелкой ↗ справа,
@@ -177,7 +164,7 @@ class StatTile extends StatelessWidget {
   final VoidCallback? onTap;
   final double height;
 
-  const StatTile({super.key, required this.color, required this.icon, required this.label, required this.value, this.sub, this.onTap, this.height = 190});
+  const StatTile({super.key, required this.color, required this.icon, required this.label, required this.value, this.sub, this.onTap, this.height = 150});
 
   @override
   Widget build(BuildContext context) {
@@ -186,32 +173,40 @@ class StatTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppSizes.rTile)),
       child: Stack(children: [
-        Positioned.fill(child: CustomPaint(painter: _StripesPainter())),
+        // фактура: крупный размытый силуэт иконки того же цвета, чуть светлее
+        Positioned(
+          right: -26,
+          bottom: -34,
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+            child: Icon(icon, size: 170, color: Colors.white.withValues(alpha: 0.16)),
+          ),
+        ),
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withValues(alpha: 0.25))),
-                child: Icon(icon, size: 22, color: Colors.white),
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0x40FFFFFF))),
+                child: Icon(icon, size: 20, color: Colors.white),
               ),
               if (onTap != null)
                 Container(
                   width: 40,
                   height: 40,
                   decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.black),
-                  child: Transform.rotate(angle: math.pi / 4, child: const Icon(Iconsax.arrow_up_3, size: 20, color: Colors.white)),
+                  child: Transform.rotate(angle: math.pi / 4, child: const Icon(Iconsax.arrow_up_3_copy, size: 18, color: Colors.white)),
                 ),
             ]),
             const Spacer(),
             Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(15, w: FontWeight.w400)),
             const SizedBox(height: 4),
-            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: AppTheme.display(38))),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: AppTheme.display(30))),
             if (sub != null) ...[
               const SizedBox(height: 4),
-              Text(sub!, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(12, color: Colors.white.withValues(alpha: 0.75), w: FontWeight.w400)),
+              Text(sub!, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(12, color: const Color(0xB3FFFFFF), w: FontWeight.w400)),
             ],
           ]),
         ),
@@ -247,12 +242,12 @@ class FilterChips<T> extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 18),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 gradient: on ? AppColors.limeGrad : null,
-                color: on ? null : AppColors.surface2,
-                borderRadius: BorderRadius.circular(AppSizes.rField),
+                color: on ? null : AppColors.surface3,
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Text(it.$2, style: AppTheme.title(15, color: on ? AppColors.onLime : AppColors.text)),
             ),
@@ -279,14 +274,14 @@ class FeaturedCard extends StatelessWidget {
   const FeaturedCard({
     super.key,
     required this.photo,
-    this.photoIcon = Iconsax.gallery,
+    this.photoIcon = Iconsax.gallery_copy,
     this.tagLeft,
     this.tagRight,
     this.metrics = const [],
     required this.title,
     this.subtitle,
     this.action,
-    this.photoHeight = 220,
+    this.photoHeight = 200,
     this.onTap,
   });
 
@@ -294,10 +289,10 @@ class FeaturedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final card = Container(
       padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(color: AppColors.surface1, borderRadius: BorderRadius.circular(24)),
+      decoration: BoxDecoration(color: AppColors.featuredWrap, borderRadius: BorderRadius.circular(22)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           child: SizedBox(
             height: photoHeight,
             width: double.infinity,
@@ -326,7 +321,7 @@ class FeaturedCard extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(10, 16, 10, 10),
+          padding: const EdgeInsets.fromLTRB(10, 14, 10, 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(22)),
             if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle!, style: AppTheme.caption.copyWith(fontSize: 14))),
@@ -346,7 +341,7 @@ class StoryItem {
   final IconData icon;
   final bool seen;
   final VoidCallback? onTap;
-  const StoryItem({required this.label, this.photo, this.icon = Iconsax.gallery, this.seen = false, this.onTap});
+  const StoryItem({required this.label, this.photo, this.icon = Iconsax.gallery_copy, this.seen = false, this.onTap});
 }
 
 class StoryRow extends StatelessWidget {
@@ -417,18 +412,18 @@ class ListRow extends StatelessWidget {
     this.selected = false,
     this.showCheck = false,
     this.onTap,
-    this.height = 84,
+    this.height = 76,
     this.titleColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final lead = leading ?? (icon != null ? IconBadge(icon!, size: 56) : null);
+    final lead = leading ?? (icon != null ? IconBadge(icon!, size: 52) : null);
     final row = AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
       constraints: BoxConstraints(minHeight: height),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surface2,
         borderRadius: BorderRadius.circular(AppSizes.rCard),
@@ -437,19 +432,19 @@ class ListRow extends StatelessWidget {
       child: Row(children: [
         if (lead != null) ...[
           SizedBox(
-            width: 56,
-            height: 56,
+            width: 52,
+            height: 52,
             child: Stack(clipBehavior: Clip.none, children: [
               Positioned.fill(child: ClipOval(child: lead)),
               if (badge != null) Positioned(right: -2, bottom: -2, child: badge!),
             ]),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
         ],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
             Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(18, color: titleColor ?? AppColors.text)),
-            if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.caption.copyWith(fontSize: 14))),
+            if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.caption)),
           ]),
         ),
         if (showCheck)
@@ -464,14 +459,29 @@ class ListRow extends StatelessWidget {
         else if (pill != null)
           Container(
             margin: const EdgeInsets.only(left: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: AppColors.surface3, borderRadius: BorderRadius.circular(8)),
-            child: Text(pill!, style: AppTheme.caption.copyWith(fontSize: 12)),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(color: const Color(0xFF2A2A2A), borderRadius: BorderRadius.circular(6)),
+            child: Text(pill!, style: AppTheme.caption.copyWith(fontSize: 12, color: AppColors.text3)),
           ),
       ]),
     );
     return onTap == null ? row : Pressable(onTap: onTap, scale: 0.98, child: row);
   }
+}
+
+/// Плоский шеврон без подложки (как у «June 2025» в Dunkra); зона нажатия 44.
+class _Chevron extends StatelessWidget {
+  final IconData icon;
+  final String? label;
+  final VoidCallback onTap;
+  const _Chevron(this.icon, this.label, this.onTap);
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        child: Pressable(onTap: onTap, scale: 0.9, child: SizedBox(width: 44, height: 36, child: Icon(icon, size: 20, color: AppColors.text2))),
+      );
 }
 
 /// Лента дат (Dunkra): «Октябрь 2026» с шевронами, ниже 7 дней — буква, число, выбранный — лаймовый круг.
@@ -509,9 +519,9 @@ class DateStrip extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          RoundButton(icon: Iconsax.arrow_left_2, size: 36, tooltip: prevLabel, onTap: onPrev),
+          _Chevron(Iconsax.arrow_left_2_copy, prevLabel, onPrev),
           Expanded(child: Text(title, textAlign: TextAlign.center, style: AppTheme.title(18, w: FontWeight.w500))),
-          RoundButton(icon: Iconsax.arrow_right_3, size: 36, tooltip: nextLabel, onTap: onNext),
+          _Chevron(Iconsax.arrow_right_3_copy, nextLabel, onNext),
         ]),
       ),
       const SizedBox(height: 14),
@@ -579,7 +589,7 @@ class ClassCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
         color: AppColors.surface2,
-        borderRadius: BorderRadius.circular(AppSizes.rCard),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: highlighted ? AppColors.lime : Colors.transparent, width: 1.5),
       ),
       child: Column(children: [
@@ -589,14 +599,14 @@ class ClassCard extends StatelessWidget {
           SizedBox(
             width: 64,
             child: Column(children: [
-              IconBadge(sectionIcon, size: 48),
+              IconBadge(sectionIcon, size: 44),
               const SizedBox(height: 6),
               Text(sectionCode, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(12, color: AppColors.text2, w: FontWeight.w400)),
             ]),
           ),
           Expanded(
             child: Column(children: [
-              Text(time, style: AppTheme.display(32)),
+              Text(time, style: AppTheme.display(30)),
               const SizedBox(height: 4),
               Text(below, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.caption.copyWith(fontSize: 13)),
               if (live)
@@ -604,7 +614,7 @@ class ClassCard extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(color: AppColors.hot, borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(color: AppColors.badge, borderRadius: BorderRadius.circular(6)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Container(width: 6, height: 6, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white)),
                       const SizedBox(width: 5),
@@ -636,9 +646,9 @@ class PageDots extends StatelessWidget {
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           margin: const EdgeInsets.symmetric(horizontal: 3),
-          width: i == index ? 24 : 8,
-          height: 8,
-          decoration: BoxDecoration(color: i == index ? AppColors.lime : AppColors.text3, borderRadius: BorderRadius.circular(4)),
+          width: i == index ? 22 : 6,
+          height: 6,
+          decoration: BoxDecoration(gradient: i == index ? AppColors.limeGrad : null, color: i == index ? null : const Color(0x59FFFFFF), borderRadius: BorderRadius.circular(3)),
         ),
     ]);
   }
@@ -653,10 +663,16 @@ class SkipPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Pressable(
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(20)),
-          child: Text(label, style: AppTheme.title(14)),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              color: const Color(0x1FFFFFFF),
+              child: Text(label, style: AppTheme.title(14)),
+            ),
+          ),
         ),
       );
 }
@@ -679,11 +695,12 @@ class BottomTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + MediaQuery.of(context).padding.bottom),
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
       child: Container(
-        height: AppSizes.navHeight,
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color: AppColors.surface1, borderRadius: BorderRadius.circular(20)),
+        height: AppSizes.navHeight + 20,
+        margin: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(color: const Color(0xFF0B0B0B), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0x0DFFFFFF))),
         child: Row(children: [
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) const SizedBox(width: 6),
@@ -710,17 +727,17 @@ class _Tile extends StatelessWidget {
         duration: const Duration(milliseconds: 240),
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
-          gradient: it.ai ? AppColors.warmGrad : (on ? AppColors.limeGrad : null),
-          color: (it.ai || on) ? null : AppColors.surface2,
+          gradient: it.ai ? AppColors.aiGrad : (on ? AppColors.limeGrad : null),
+          color: (it.ai || on) ? null : AppColors.tabTile,
           borderRadius: BorderRadius.circular(AppSizes.rNav),
-          border: it.ai && it.selected ? Border.all(color: Colors.white, width: 2) : null,
+          border: it.ai && it.selected ? Border.all(color: Colors.white, width: 1.5) : null,
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(it.icon, size: 22, color: fg),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text(it.label, maxLines: 1, style: AppTheme.title(11, color: fg, w: FontWeight.w500))),
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(it.label, maxLines: 1, style: AppTheme.title(11, color: fg, w: FontWeight.w400))),
           ),
         ]),
       ),
@@ -741,7 +758,7 @@ class SectionTitle extends StatelessWidget {
     return Padding(
       padding: padding,
       child: Row(children: [
-        Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18, w: FontWeight.w500))),
+        Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18))),
         if (action != null) GestureDetector(onTap: onAction, child: Text(action!, style: AppTheme.title(14, color: AppColors.lime))),
       ]),
     );
@@ -751,7 +768,9 @@ class SectionTitle extends StatelessWidget {
 /// Зеленоватый верх главной: градиент bgTint → bg на первые ~35% экрана.
 class TintBackground extends StatelessWidget {
   final Widget child;
-  const TintBackground({super.key, required this.child});
+  /// приглушённый оттенок для вторичных экранов (расписание): у Dunkra верх оливково-тёмный, не сочный
+  final bool subtle;
+  const TintBackground({super.key, required this.child, this.subtle = false});
 
   @override
   Widget build(BuildContext context) {
@@ -760,9 +779,18 @@ class TintBackground extends StatelessWidget {
         top: 0,
         left: 0,
         right: 0,
-        height: MediaQuery.of(context).size.height * 0.4,
-        child: const IgnorePointer(
-          child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.bgTintTop, AppColors.bg]))),
+        height: MediaQuery.of(context).size.height * (subtle ? 0.32 : 0.46),
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [subtle ? Color.lerp(AppColors.bg, AppColors.bgTintTop, 0.55)! : AppColors.bgTintTop, subtle ? Color.lerp(AppColors.bg, AppColors.bgTintMid, 0.6)! : AppColors.bgTintMid, AppColors.bg],
+                stops: const [0, 0.45, 1],
+              ),
+            ),
+          ),
         ),
       ),
       child,

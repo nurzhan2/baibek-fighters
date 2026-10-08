@@ -5,6 +5,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
 import '../theme/app_theme.dart';
+import 'photo.dart';
 import 'pressable.dart';
 import 'sport.dart';
 
@@ -16,12 +17,32 @@ class ChoiceCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final Color? accent;
+  /// имя фото из assets/photos — круг-«логотип» слева, а иконка уходит в бейдж 18 (как у Atlanta Teams)
+  final String? photo;
 
-  const ChoiceCard({super.key, this.icon, required this.label, this.sub, required this.selected, required this.onTap, this.accent});
+  const ChoiceCard({super.key, this.icon, required this.label, this.sub, required this.selected, required this.onTap, this.accent, this.photo});
 
   @override
   Widget build(BuildContext context) {
-    return ListRow(icon: icon, title: label, subtitle: sub, selected: selected, showCheck: true, onTap: onTap, height: 72);
+    final p = photo;
+    return ListRow(
+      leading: p == null ? null : AppPhoto(p),
+      badge: p == null || icon == null
+          ? null
+          : Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black, border: Border.all(color: AppColors.surface2, width: 1.5)),
+              child: Icon(icon, size: 11, color: Colors.white),
+            ),
+      icon: p == null ? icon : null,
+      title: label,
+      subtitle: sub,
+      selected: selected,
+      showCheck: true,
+      onTap: onTap,
+      height: 72,
+    );
   }
 }
 
@@ -56,7 +77,7 @@ class NumberStepper extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _btn(Iconsax.minus, () => change(-step)),
+          _btn(Iconsax.minus_copy, () => change(-step)),
           Column(children: [
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 180),
@@ -65,7 +86,7 @@ class NumberStepper extends StatelessWidget {
             ),
             if (suffix.isNotEmpty) Text(suffix, style: const TextStyle(color: AppColors.textSecondary)),
           ]),
-          _btn(Iconsax.add, () => change(step)),
+          _btn(Iconsax.add_copy, () => change(step)),
         ],
       ),
     );
@@ -197,7 +218,7 @@ class DateField extends StatelessWidget {
               child: Text(value == null ? placeholder : format(value!),
                   style: TextStyle(fontSize: 16, color: value == null ? AppColors.text3 : AppColors.text)),
             ),
-            const Icon(Iconsax.calendar_1, size: 20, color: AppColors.text3),
+            const Icon(Iconsax.calendar_1_copy, size: 20, color: AppColors.text3),
           ]),
         ),
       ),

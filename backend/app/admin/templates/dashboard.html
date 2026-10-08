@@ -63,11 +63,11 @@ if (window.Chart) {
     new Chart(el, {type: 'bar', data: {labels, datasets: [{data, backgroundColor: color, borderRadius: 6}]},
       options: {plugins: {legend: {display: false}}}}); };
   {% if d.revenue_total is defined %}
-  bar('revDays', {{ d.revenue_days|map(attribute='d')|list|tojson }}, {{ d.revenue_days|map(attribute='v')|list|tojson }}, '#C6F432');
+  bar('revDays', {{ d.revenue_days|map(attribute='d')|list|tojson }}, {{ d.revenue_days|map(attribute='v')|list|tojson }}, '#51D33A');
   new Chart(document.getElementById('revSec'), {type: 'doughnut', data: {labels: {{ d.revenue_sections|map(attribute='name')|list|tojson }},
-    datasets: [{data: {{ d.revenue_sections|map(attribute='v')|list|tojson }}, backgroundColor: ['#C6F432','#F39431','#E8492F','#22C55E','#A3A3A3','#6B6B6B','#2A2A2A'], borderWidth: 0}]}});
+    datasets: [{data: {{ d.revenue_sections|map(attribute='v')|list|tojson }}, backgroundColor: ['#51D33A','#DA842D','#D43F28','#05C754','#B9B9B9','#6A6A6A','#2A2A2A'], borderWidth: 0}]}});
   {% endif %}
-  bar('attDays', {{ d.attendance_days|map(attribute='d')|list|tojson }}, {{ d.attendance_days|map(attribute='v')|list|tojson }}, '#F39431');
+  bar('attDays', {{ d.attendance_days|map(attribute='d')|list|tojson }}, {{ d.attendance_days|map(attribute='v')|list|tojson }}, '#DA842D');
 }
 </script>
 {% endblock %}

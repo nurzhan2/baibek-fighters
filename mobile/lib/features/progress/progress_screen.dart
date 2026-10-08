@@ -65,7 +65,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 140), // таб-бар плавает над контентом
           children: [
-            DisplayTitle(s.progressTitle, trailing: RoundButton(icon: Iconsax.add, color: AppColors.lime, glow: true, onTap: () => _addWeight(context, c), tooltip: s.addWeight)),
+            DisplayTitle(s.progressTitle, trailing: RoundButton(icon: Iconsax.add_copy, color: AppColors.lime, glow: true, onTap: () => _addWeight(context, c), tooltip: s.addWeight)),
             if (home != null) ...[
               const SizedBox(height: 8),
               Padding(padding: pad, child: _Tiles(data: home, lang: lang)),
@@ -125,7 +125,7 @@ class _Tiles extends StatelessWidget {
       Expanded(
         child: StatTile(
           color: AppColors.hot,
-          icon: Iconsax.medal_star,
+          icon: Iconsax.medal_star_copy,
           label: s.beltLabel,
           value: data.level.title(lang),
           sub: data.level.next == null ? s.beltTop : s.beltToNext(data.level.next!.title(lang), (data.level.next!.visits - data.totalVisits).clamp(0, 9999).toString()),
@@ -137,7 +137,7 @@ class _Tiles extends StatelessWidget {
       Expanded(
         child: StatTile(
           color: AppColors.warm,
-          icon: Iconsax.flash_1,
+          icon: Iconsax.flash_1_copy,
           label: st.weekCurrent > 0 ? s.weekStreak(st.weekCurrent.toString()) : s.streak,
           value: '${st.current}',
           sub: s.streakBest(st.best.toString()),
@@ -168,7 +168,7 @@ class _BeltBlock extends StatelessWidget {
           Container(width: 28, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
           const SizedBox(width: 10),
           Expanded(child: Text(level.title(lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18, w: FontWeight.w500))),
-          const Icon(Iconsax.arrow_right_3, size: 18, color: AppColors.text3),
+          const Icon(Iconsax.arrow_right_3_copy, size: 18, color: AppColors.text3),
         ]),
         const SizedBox(height: 14),
         ThinProgress(value: level.progress, color: AppColors.lime),
@@ -230,7 +230,7 @@ class _DayDot extends StatelessWidget {
           color: trained ? AppColors.lime : AppColors.surface3,
           border: day.today ? Border.all(color: AppColors.text, width: 2) : null,
         ),
-        child: trained ? const Icon(Iconsax.tick_circle, size: 20, color: AppColors.onLime) : null,
+        child: trained ? const Icon(Iconsax.tick_circle_copy, size: 20, color: AppColors.onLime) : null,
       ),
     ]);
   }
@@ -257,7 +257,7 @@ class _AchievementStories extends StatelessWidget {
         for (final a in shown.take(12))
           StoryItem(
             label: a.titleFor(lang),
-            icon: a.earned ? iconByName(a.icon, fallback: Iconsax.cup) : Iconsax.lock,
+            icon: a.earned ? iconByName(a.icon, fallback: Iconsax.cup_copy) : Iconsax.lock_1_copy,
             seen: !(a.earned && a.earnedAt != null && a.earnedAt!.isAfter(fresh)),
             onTap: open,
           ),
@@ -316,7 +316,7 @@ class _ChartCard extends StatelessWidget {
             ),
             if (ch != null)
               Row(mainAxisSize: MainAxisSize.min, children: [
-                if (ch != 0) Icon(ch < 0 ? Iconsax.trend_down : Iconsax.trend_up, size: 20, color: chColor),
+                if (ch != 0) Icon(ch < 0 ? Iconsax.trend_down_copy : Iconsax.trend_up_copy, size: 20, color: chColor),
                 const SizedBox(width: 4),
                 Text('${ch > 0 ? '+' : ''}${ch.toStringAsFixed(1)} ${s.kgShort}', style: AppTheme.display(20, color: chColor)),
               ]),
@@ -405,10 +405,10 @@ class _GoalCard extends StatelessWidget {
     final cur = c.currentWeight;
     if (target == null) {
       return ListRow(
-        icon: Iconsax.flag,
+        icon: Iconsax.flag_2_copy,
         title: s.goalTitle,
         subtitle: s.noGoal,
-        trailing: const Icon(Iconsax.arrow_right_3, size: 20, color: AppColors.text2),
+        trailing: const Icon(Iconsax.arrow_right_3_copy, size: 20, color: AppColors.text2),
         onTap: onEdit,
       );
     }
@@ -421,7 +421,7 @@ class _GoalCard extends StatelessWidget {
     final hasClass = w.weightClass != null && w.weightClass!.isNotEmpty;
     return Column(children: [
       ListRow(
-        icon: Iconsax.flag,
+        icon: Iconsax.flag_2_copy,
         title: '${Fmt.weight(target)} ${s.kgShort}',
         subtitle: hasClass ? w.weightClass! : s.goalTitle,
         pill: days != null && days >= 0 ? s.goalDaysLeft(days) : null,
@@ -443,7 +443,7 @@ class _GoalCard extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: AppColors.surface3, borderRadius: BorderRadius.circular(AppSizes.rField)),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Iconsax.info_circle, size: 18, color: AppColors.warm),
+                const Icon(Iconsax.info_circle_copy, size: 18, color: AppColors.warm),
                 const SizedBox(width: 8),
                 Expanded(child: Text(c.warning!, style: AppTheme.title(13, color: AppColors.warm, w: FontWeight.w400).copyWith(height: 1.35))),
               ]),
@@ -496,7 +496,7 @@ class _Photos extends StatelessWidget {
     final after = c.photos.where((p) => p.kind == 'after').toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        const Icon(Iconsax.lock, size: 14, color: AppColors.text2),
+        const Icon(Iconsax.lock_1_copy, size: 14, color: AppColors.text2),
         const SizedBox(width: 6),
         Expanded(child: Text(s.photoPrivate, style: AppTheme.caption)),
       ]),
@@ -542,12 +542,12 @@ class _Photos extends StatelessWidget {
           child: Stack(fit: StackFit.expand, children: [
             if (p != null) Image.memory(p.bytes, fit: BoxFit.cover)
             else Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const IconBadge(Iconsax.camera, size: 52, color: AppColors.text2),
+              const IconBadge(Iconsax.camera_copy, size: 52, color: AppColors.text2),
               const SizedBox(height: 10),
               Text(s.addPhoto, style: AppTheme.caption.copyWith(fontSize: 13)),
             ]),
             Positioned(left: 10, top: 10, child: TagPill(label, bg: kind == 'before' ? null : AppColors.lime, fg: kind == 'before' ? AppColors.text : AppColors.onLime)),
-            if (p != null) Positioned(right: 8, bottom: 8, child: RoundButton(icon: Iconsax.camera, size: 36, color: Colors.black54, onTap: () => _add(context, kind))),
+            if (p != null) Positioned(right: 8, bottom: 8, child: RoundButton(icon: Iconsax.camera_copy, size: 36, color: Colors.black54, onTap: () => _add(context, kind))),
           ]),
         ),
       ),
@@ -562,9 +562,9 @@ class _Photos extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 16),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ListRow(icon: Iconsax.camera, title: s.fromCamera, onTap: () => Navigator.pop(ctx, ImageSource.camera)),
+            ListRow(icon: Iconsax.camera_copy, title: s.fromCamera, onTap: () => Navigator.pop(ctx, ImageSource.camera)),
             const SizedBox(height: 8),
-            ListRow(icon: Iconsax.gallery, title: s.fromGallery, onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
+            ListRow(icon: Iconsax.gallery_copy, title: s.fromGallery, onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
           ]),
         ),
       ),

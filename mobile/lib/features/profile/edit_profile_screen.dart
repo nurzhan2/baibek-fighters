@@ -180,7 +180,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 color: AppColors.lime,
                               ),
                               child: const Icon(
-                                Iconsax.camera,
+                                Iconsax.camera_copy,
                                 size: 18,
                                 color: AppColors.onLime,
                               ),
@@ -195,7 +195,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     label: s.onbNameHint,
                     controller: _name,
                     prefix: const Icon(
-                      Iconsax.user,
+                      Iconsax.user_copy,
                       size: 20,
                       color: AppColors.text3,
                     ),

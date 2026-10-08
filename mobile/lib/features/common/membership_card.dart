@@ -95,7 +95,7 @@ class MembershipCardView extends StatelessWidget {
             const SizedBox(height: 18),
             Row(
               children: [
-                if (onQr != null) Expanded(child: PrimaryButton(label: s.myQr, icon: Iconsax.scan_barcode, onTap: onQr)),
+                if (onQr != null) Expanded(child: PrimaryButton(label: s.myQr, icon: Iconsax.scan_barcode_copy, onTap: onQr)),
                 if (onQr != null && onRenew != null && needRenew) const SizedBox(width: 10),
                 if (onRenew != null && needRenew) Expanded(child: PrimaryButton(label: s.renew, outlined: true, onTap: onRenew)),
               ],
@@ -119,13 +119,13 @@ class NoMembershipCard extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       radius: AppSizes.rPhoto,
       child: Column(children: [
-        MembershipRing(used: 0, total: 12, size: 110, stroke: 10, child: const Icon(Iconsax.ticket, size: 36, color: AppColors.text3)),
+        MembershipRing(used: 0, total: 12, size: 110, stroke: 10, child: const Icon(Iconsax.ticket_copy, size: 36, color: AppColors.text3)),
         const SizedBox(height: 16),
         Text(s.noMembership, style: AppTheme.title(20)),
         const SizedBox(height: 6),
         Text(s.noMembershipSub, textAlign: TextAlign.center, style: AppTheme.caption.copyWith(fontSize: 14)),
         const SizedBox(height: 18),
-        PrimaryButton(label: s.buyMembership, onTap: onBuy, icon: Iconsax.shopping_bag),
+        PrimaryButton(label: s.buyMembership, onTap: onBuy, icon: Iconsax.shopping_bag_copy),
       ]),
     );
   }

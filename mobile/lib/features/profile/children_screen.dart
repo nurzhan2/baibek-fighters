@@ -35,13 +35,13 @@ class ChildrenScreen extends StatelessWidget {
             Expanded(
               child: kids.isEmpty
                   ? EmptyState(
-                      icon: Iconsax.people,
+                      icon: Iconsax.people_copy,
                       text: s.childrenTitle,
                       action: SizedBox(
                         width: 240,
                         child: PrimaryButton(
                           label: s.addChild,
-                          icon: Iconsax.add,
+                          icon: Iconsax.add_copy,
                           onTap: () => _add(context),
                         ),
                       ),
@@ -73,7 +73,7 @@ class ChildrenScreen extends StatelessWidget {
                               onTap: () =>
                                   context.push('/edit-profile/${k.id}'),
                               trailing: RoundButton(
-                                icon: Iconsax.trash,
+                                icon: Iconsax.trash_copy,
                                 size: 40,
                                 iconColor: AppColors.danger,
                                 color: AppColors.surface3,
@@ -85,7 +85,7 @@ class ChildrenScreen extends StatelessWidget {
                         const SizedBox(height: 6),
                         PrimaryButton(
                           label: s.addChild,
-                          icon: Iconsax.add,
+                          icon: Iconsax.add_copy,
                           onTap: () => _add(context),
                         ),
                       ],
@@ -202,7 +202,7 @@ class _AddChildSheetState extends State<AddChildSheet> {
           AppField(
             label: s.childName,
             controller: _name,
-            prefix: const Icon(Iconsax.user, size: 20, color: AppColors.text3),
+            prefix: const Icon(Iconsax.user_copy, size: 20, color: AppColors.text3),
             capitalization: TextCapitalization.words,
             onChanged: (_) => setState(() {}),
           ),

@@ -121,7 +121,10 @@ class SKk extends S {
   String get navHome => 'Басты';
 
   @override
-  String get navSchedule => 'Кесте';
+  String get navSchedule => 'Сабақтар';
+
+  @override
+  String get navAi => 'ЖИ';
 
   @override
   String get navQr => 'QR';

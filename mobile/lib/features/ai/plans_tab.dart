@@ -85,7 +85,7 @@ class _PlansTabState extends State<PlansTab> {
         const SizedBox(height: 12),
         SecondaryButton(
           label: plan == null ? s.aiGenerate : s.aiRegenerate,
-          icon: Iconsax.magicpen,
+          icon: Iconsax.magicpen_copy,
           onTap: c.limitReached ? null : () => _run(() => c.generateWorkout(perWeek: _perWeek)),
         ),
       ],
@@ -109,7 +109,7 @@ class _PlansTabState extends State<PlansTab> {
         const SizedBox(height: 12),
         SecondaryButton(
           label: plan == null ? s.aiGenerate : s.aiRegenerate,
-          icon: Iconsax.magicpen,
+          icon: Iconsax.magicpen_copy,
           onTap: c.limitReached
               ? null
               : () => _run(() async {
@@ -140,9 +140,9 @@ class _Generating extends StatelessWidget {
 }
 
 IconData _typeIcon(String type) => switch (type) {
-      'gym' => Iconsax.weight,
-      'home' => Iconsax.home_2,
-      _ => Iconsax.moon,
+      'gym' => Iconsax.weight_1_copy,
+      'home' => Iconsax.home_2_copy,
+      _ => Iconsax.moon_copy,
     };
 
 String _typeLabel(S s, String type) => switch (type) {
@@ -259,7 +259,7 @@ class _Tips extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Iconsax.lamp_on, size: 20, color: AppColors.lime),
+          const Icon(Iconsax.lamp_on_copy, size: 20, color: AppColors.lime),
           const SizedBox(width: 8),
           Text(title, style: AppTheme.title(16, w: FontWeight.w500)),
         ]),

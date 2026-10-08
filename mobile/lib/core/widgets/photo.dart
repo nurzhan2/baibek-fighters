@@ -54,7 +54,7 @@ class AppPhoto extends StatelessWidget {
   /// false — пока файла нет, ничего не рисуем (для вставки-пилюли в заголовке: под ней свой фон)
   final bool placeholder;
 
-  const AppPhoto(this.name, {super.key, this.fit = BoxFit.cover, this.alignment = Alignment.center, this.icon = Iconsax.gallery, this.width, this.height, this.placeholder = true});
+  const AppPhoto(this.name, {super.key, this.fit = BoxFit.cover, this.alignment = Alignment.center, this.icon = Iconsax.gallery_copy, this.width, this.height, this.placeholder = true});
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +65,7 @@ class AppPhoto extends StatelessWidget {
         future: PhotoLibrary.index(),
         builder: (context, snap) {
           final path = snap.data?[name];
-          final empty = placeholder ? PhotoPlaceholder(icon: icon) : Icon(icon, size: (height ?? 24) * 0.6, color: Colors.white.withValues(alpha: 0.85));
+          final empty = placeholder ? PhotoPlaceholder(icon: icon) : const SizedBox.shrink();
           if (path == null) return empty;
           return Image.asset(path, fit: fit, alignment: alignment, width: width, height: height, errorBuilder: (_, _, _) => empty);
         },
@@ -74,21 +74,16 @@ class AppPhoto extends StatelessWidget {
   }
 }
 
-/// Заглушка: тёмный градиент surface2 → bg и крупная иконка.
+/// Заглушка без серых силуэтов: мягкий градиент #1A1A1A → #000 (STYLE_GUIDE §6).
 class PhotoPlaceholder extends StatelessWidget {
   final IconData icon;
-  const PhotoPlaceholder({super.key, this.icon = Iconsax.gallery});
+  const PhotoPlaceholder({super.key, this.icon = Iconsax.gallery_copy});
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(gradient: LinearGradient(colors: [AppColors.surface2, AppColors.bg], begin: Alignment.topCenter, end: Alignment.bottomCenter)),
-      child: LayoutBuilder(
-        builder: (_, c) {
-          final s = (c.biggest.shortestSide.isFinite ? c.biggest.shortestSide : 120) * 0.38;
-          return Center(child: Icon(icon, size: s.clamp(18, 96), color: AppColors.text3.withValues(alpha: 0.55)));
-        },
-      ),
+    return const DecoratedBox(
+      decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF1A1A1A), Color(0xFF000000)], begin: Alignment.topCenter, end: Alignment.bottomCenter)),
+      child: SizedBox.expand(),
     );
   }
 }
@@ -102,7 +97,7 @@ class PhotoHero extends StatelessWidget {
   final Alignment alignment;
   final double bottomFade;
 
-  const PhotoHero(this.photo, {super.key, this.height = 460, this.icon = Iconsax.gallery, this.child, this.alignment = Alignment.topCenter, this.bottomFade = 0.9});
+  const PhotoHero(this.photo, {super.key, this.height = 460, this.icon = Iconsax.gallery_copy, this.child, this.alignment = Alignment.topCenter, this.bottomFade = 0.9});
 
   @override
   Widget build(BuildContext context) {

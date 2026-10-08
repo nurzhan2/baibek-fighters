@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../../controllers/home_controller.dart';
 import '../../core/errors.dart';
@@ -85,7 +84,7 @@ class _RatingFormState extends State<RatingForm> {
                   scale: i <= _stars ? 1.15 : 1,
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutBack,
-                  child: Icon(i <= _stars ? Iconsax.star_1 : Iconsax.star, size: 44, color: i <= _stars ? AppColors.lime : AppColors.text3),
+                  child: Icon(i <= _stars ? Icons.star_rounded : Icons.star_outline_rounded, size: 44, color: i <= _stars ? AppColors.lime : AppColors.text3),
                 ),
               ),
             ),

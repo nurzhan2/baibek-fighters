@@ -111,7 +111,7 @@ class _ChatTabState extends State<ChatTab> {
           const SizedBox(width: 10),
           Opacity(
             opacity: c.sending || c.limitReached ? 0.45 : 1,
-            child: RoundButton(icon: Iconsax.arrow_up_1, color: AppColors.lime, glow: true, size: 56, onTap: c.sending || c.limitReached ? null : _send),
+            child: RoundButton(icon: Iconsax.arrow_up_3_copy, color: AppColors.lime, glow: true, size: 56, onTap: c.sending || c.limitReached ? null : _send),
           ),
         ]),
       ),
@@ -129,7 +129,7 @@ class _Empty extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const IconBadge(Iconsax.magicpen, size: 84, color: AppColors.lime),
+          const IconBadge(Iconsax.magicpen_copy, size: 84, color: AppColors.lime),
           const SizedBox(height: 18),
           Text(text, textAlign: TextAlign.center, style: AppTheme.caption.copyWith(fontSize: 15, height: 1.4)),
         ]),

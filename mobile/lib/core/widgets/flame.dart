@@ -40,7 +40,6 @@ class _StreakFlameState extends State<StreakFlame> with SingleTickerProviderStat
               child: Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  boxShadow: alive ? [BoxShadow(color: AppColors.hot.withValues(alpha: 0.18 + 0.22 * t), blurRadius: 16 + 8 * t)] : null,
                 ),
                 child: SizedBox(width: widget.size * 0.72, height: widget.size, child: CustomPaint(painter: _FlamePainter(alive))),
               ),

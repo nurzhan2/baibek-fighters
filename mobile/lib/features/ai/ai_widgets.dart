@@ -18,10 +18,10 @@ String mealLabel(S s, String meal) => switch (meal) {
     };
 
 IconData mealIcon(String meal) => switch (meal) {
-      'breakfast' => Iconsax.coffee,
-      'lunch' => Iconsax.menu_board,
-      'dinner' => Iconsax.cup,
-      _ => Iconsax.cake,
+      'breakfast' => Iconsax.coffee_copy,
+      'lunch' => Iconsax.menu_board_copy,
+      'dinner' => Iconsax.cup_copy,
+      _ => Iconsax.cake_copy,
     };
 
 /// Цвет кольца: до нормы — лайм, у нормы — зелёный, с перебором — тёплый.
@@ -142,7 +142,7 @@ class AiDisclaimer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Iconsax.info_circle, size: 14, color: AppColors.text3)),
+      const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Iconsax.info_circle_copy, size: 14, color: AppColors.text3)),
       const SizedBox(width: 6),
       Expanded(child: Text(text, style: AppTheme.caption.copyWith(color: AppColors.text3, fontSize: 12))),
     ]);

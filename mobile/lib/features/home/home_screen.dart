@@ -98,7 +98,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       padding: const EdgeInsets.only(bottom: 130),
       children: [
         _Header(data: d, session: session),
-        if (session.hasChildren) _ProfileSwitcher(session: session),
         const SizedBox(height: 20),
         Padding(padding: kPagePadding, child: HeroTitle(line1: line1, line2: line2)),
         const SizedBox(height: 20),
@@ -108,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             Expanded(
               child: StatTile(
                 color: AppColors.hot,
-                icon: Iconsax.ticket,
+                icon: Iconsax.ticket_copy,
                 label: s.membershipCard,
                 value: m == null ? '—' : (m.unlimited ? '∞' : '${m.visitsUsed} / ${m.visitsTotal}'),
                 sub: m == null ? s.noMembership : (m.endsOn != null ? s.validUntil(Fmt.dayMonthShort(parseDate(m.endsOn!), lang)) : s.afterFirstVisit),
@@ -119,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             Expanded(
               child: StatTile(
                 color: AppColors.warm,
-                icon: Iconsax.flash_1,
+                icon: Iconsax.flash_1_copy,
                 label: s.streak,
                 value: '${d.streak.current}',
                 sub: s.streakBest(d.streak.best.toString()),
@@ -128,15 +127,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ]),
         ),
+        if (d.news.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _NewsStories(news: d.news),
+        ],
         SectionTitle(s.nextClass, action: s.all, onAction: () => context.go('/schedule')),
         Padding(
           padding: kPagePadding,
           child: _NextClassCard(item: d.nextClass, lang: lang, onQr: () => context.push('/qr').then((_) => c.reload(silent: true))),
         ),
-        if (d.news.isNotEmpty) ...[
-          SectionTitle(s.news),
-          _NewsStories(news: d.news),
-        ],
         if (session.config.aiEnabled) ...[const SizedBox(height: 22), const Padding(padding: kPagePadding, child: CaloriesCard())],
         SectionTitle(s.menuMore),
         Padding(padding: kPagePadding, child: _QuickActions()),
@@ -158,7 +157,7 @@ class _Header extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, 14, AppSizes.pad, 0),
       child: Row(children: [
-        Pressable(onTap: () => context.go('/profile'), scale: 0.92, child: Avatar(url: p.avatarUrl, initials: p.initials, size: 52, square: true)),
+        Pressable(onTap: () => _onAvatar(context), scale: 0.92, child: Avatar(url: p.avatarUrl, initials: p.initials, size: 52, square: true)),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -179,7 +178,7 @@ class _Header extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(14)),
-                child: const Icon(Iconsax.notification, size: 24, color: AppColors.text),
+                child: const Icon(Iconsax.notification_copy, size: 24, color: AppColors.text),
               ),
               if (unread > 0)
                 Positioned(
@@ -201,45 +200,41 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _ProfileSwitcher extends StatelessWidget {
-  final SessionController session;
-  const _ProfileSwitcher({required this.session});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 58,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(AppSizes.pad, 14, AppSizes.pad, 0),
-        itemCount: session.profiles.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (_, i) {
-          final p = session.profiles[i];
-          final sel = p.id == session.profileId;
-          return Pressable(
-            onTap: () => session.selectProfile(p.id),
-            scale: 0.94,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.fromLTRB(6, 4, 16, 4),
-              decoration: BoxDecoration(
-                gradient: sel ? AppColors.limeGrad : null,
-                color: sel ? null : AppColors.surface2,
-                borderRadius: BorderRadius.circular(30),
-              ),
-              child: Row(children: [
-                Avatar(url: p.avatarUrl, initials: p.initials, size: 36),
-                const SizedBox(width: 8),
-                Text(p.firstName.isEmpty ? '—' : p.firstName, style: AppTheme.title(15, color: sel ? AppColors.onLime : AppColors.text)),
-              ]),
+/// Тап на аватар: без детей — сразу профиль; с детьми — меню выбора, чей кабинет показывать (переключатель не живёт на главной).
+void _onAvatar(BuildContext context) {
+  final session = context.read<SessionController>();
+  if (!session.hasChildren) return context.go('/profile');
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSizes.pad, 20, AppSizes.pad, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final p in session.profiles) ...[
+            ListRow(
+              leading: Avatar(url: p.avatarUrl, initials: p.initials, size: 52),
+              title: p.firstName.isEmpty ? '—' : p.firstName,
+              selected: p.id == session.profileId,
+              showCheck: true,
+              onTap: () {
+                session.selectProfile(p.id);
+                Navigator.of(ctx).pop();
+              },
             ),
-          );
-        },
+            const SizedBox(height: 10),
+          ],
+          ListRow(
+            icon: Iconsax.user_copy,
+            title: S.of(context).navProfile,
+            onTap: () {
+              Navigator.of(ctx).pop();
+              context.go('/profile');
+            },
+          ),
+        ]),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// «Ерлан Нурпеисов» → «Ерлан Н.»
@@ -261,23 +256,23 @@ class _NextClassCard extends StatelessWidget {
     final s = S.of(context);
     final i = item;
     if (i == null) {
-      return ListRow(icon: Iconsax.calendar_1, title: s.noNextClass, onTap: () => context.go('/schedule'));
+      return ListRow(icon: Iconsax.calendar_1_copy, title: s.noNextClass, onTap: () => context.go('/schedule'));
     }
     final until = untilText(s, i.startsAt.difference(DateTime.now()));
     return FeaturedCard(
       photo: sectionPhotoName(i.section.name),
-      photoIcon: Iconsax.weight,
+      photoIcon: Iconsax.weight_1_copy,
       tagLeft: '${dayLabel(s, i.date, lang)} ${i.startTime}',
       tagRight: i.trainerName == null ? null : _shortName(i.trainerName!),
       metrics: [
-        (Iconsax.clock, '${i.startTime}–${i.endTime}'),
-        (Iconsax.timer_1, until),
-        if (i.room.isNotEmpty) (Iconsax.home_2, i.room),
+        (Iconsax.clock_1_copy, '${i.startTime}–${i.endTime}'),
+        (Iconsax.timer_1_copy, until),
+        if (i.room.isNotEmpty) (Iconsax.home_2_copy, i.room),
       ],
       title: i.section.name,
       subtitle: s.nextClass,
       onTap: () => context.go('/schedule'),
-      action: PrimaryButton(label: s.myQr, icon: Iconsax.scan_barcode, onTap: onQr),
+      action: SecondaryButton(label: s.myQr, icon: Iconsax.scan_barcode_copy, height: 44, onTap: onQr),
     );
   }
 }
@@ -286,13 +281,13 @@ class _QuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    const arrow = Icon(Iconsax.arrow_right_3, size: 20, color: AppColors.text2);
+    const arrow = Icon(Iconsax.arrow_right_3_copy, size: 20, color: AppColors.text2);
     return Column(children: [
-      ListRow(icon: Iconsax.timer_1, title: s.roundTimer, subtitle: s.roundTimerSub, trailing: arrow, onTap: () => context.push('/timer')),
+      ListRow(icon: Iconsax.timer_1_copy, title: s.roundTimer, subtitle: s.roundTimerSub, trailing: arrow, onTap: () => context.push('/timer')),
       const SizedBox(height: 10),
-      ListRow(icon: Iconsax.ticket, title: s.plansTitle, trailing: arrow, height: 72, onTap: () => context.push('/plans')),
+      ListRow(icon: Iconsax.ticket_copy, title: s.plansTitle, trailing: arrow, height: 72, onTap: () => context.push('/plans')),
       const SizedBox(height: 10),
-      ListRow(icon: Iconsax.people, title: s.trainersTitle, trailing: arrow, height: 72, onTap: () => context.push('/trainers')),
+      ListRow(icon: Iconsax.people_copy, title: s.trainersTitle, trailing: arrow, height: 72, onTap: () => context.push('/trainers')),
     ]);
   }
 }
@@ -316,7 +311,7 @@ class _NewsStoriesState extends State<_NewsStories> {
         StoryItem(
           label: widget.news[i].title,
           photo: newsPhotoName(i),
-          icon: Iconsax.cup,
+          icon: Iconsax.cup_copy,
           seen: _seen.contains(widget.news[i].id),
           onTap: () {
             setState(() => _seen.add(widget.news[i].id));

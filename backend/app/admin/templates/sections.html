@@ -6,7 +6,7 @@
   {% if s %}<input type="hidden" name="id" value="{{ s.id }}">{% endif %}
   <div class="row">
     <div style="flex:2"><label>Название</label><input name="name" value="{{ s.name if s else '' }}" required></div>
-    <div><label>Цвет</label><input type="color" name="color" value="{{ s.color if s else '#C6F432' }}"></div>
+    <div><label>Цвет</label><input type="color" name="color" value="{{ s.color if s else '#51D33A' }}"></div>
     <div><label>Иконка (имя Material)</label><input name="icon" value="{{ s.icon if s else 'sports_mma' }}"></div>
     <div><label>Вместимость</label><input type="number" name="capacity" min="1" value="{{ s.capacity if s else 20 }}"></div>
     <div><label>Порядок</label><input type="number" name="sort" value="{{ s.sort if s else 0 }}"></div>

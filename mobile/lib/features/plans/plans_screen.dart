@@ -58,7 +58,7 @@ class _PlansScreenState extends State<PlansScreen> {
                               child: AppCard(
                                 padding: const EdgeInsets.all(14),
                                 child: Row(children: [
-                                  const Icon(Iconsax.discount_shape, color: AppColors.warm),
+                                  const Icon(Iconsax.discount_shape_copy, color: AppColors.warm),
                                   const SizedBox(width: 12),
                                   Expanded(child: Text(s.discountApplied(session.discountPercent.toString()), style: AppTheme.title(15, color: AppColors.warm, w: FontWeight.w500))),
                                 ]),
@@ -107,9 +107,9 @@ class PlanCard extends StatelessWidget {
       tagLeft: s.daysN(plan.durationDays),
       tagRight: hit ? s.unlimitedBadge : (combo ? s.comboBadge : null),
       metrics: [
-        (Iconsax.weight_1, plan.unlimited ? s.unlimited : s.visitsN(plan.visits!)),
-        (Iconsax.calendar_1, s.daysN(plan.durationDays)),
-        if (plan.freezeLimit > 0) (Iconsax.cloud_snow, s.freezeUpTo(plan.freezeLimit.toString(), plan.freezeMaxDays.toString())),
+        (Iconsax.weight_1_copy, plan.unlimited ? s.unlimited : s.visitsN(plan.visits!)),
+        (Iconsax.calendar_1_copy, s.daysN(plan.durationDays)),
+        if (plan.freezeLimit > 0) (Iconsax.cloud_snow_copy, s.freezeUpTo(plan.freezeLimit.toString(), plan.freezeMaxDays.toString())),
       ],
       title: plan.name,
       subtitle: plan.description.isNotEmpty ? plan.description : (secs.isEmpty ? null : secs.map((e) => e.name).join(' · ')),

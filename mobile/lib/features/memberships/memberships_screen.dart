@@ -84,12 +84,12 @@ class _MembershipsScreenState extends State<MembershipsScreen> {
       body: SafeArea(
         bottom: false,
         child: Column(children: [
-          AppHeader(s.myMemberships, trailing: RoundButton(icon: Iconsax.clock, tooltip: s.historyTitle, onTap: () => context.push('/history'))),
+          AppHeader(s.myMemberships, trailing: RoundButton(icon: Iconsax.clock_1_copy, tooltip: s.historyTitle, onTap: () => context.push('/history'))),
           Expanded(
             child: c.loading && c.memberships.isEmpty
                 ? const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Skeleton(height: 140, radius: AppSizes.rCard))
                 : c.memberships.isEmpty
-                    ? EmptyState(icon: Iconsax.ticket, text: s.noMemberships, sub: s.noMembershipSub, action: SizedBox(width: 240, child: PrimaryButton(label: s.buyMembership, onTap: () => context.push('/plans'))))
+                    ? EmptyState(icon: Iconsax.ticket_copy, text: s.noMemberships, sub: s.noMembershipSub, action: SizedBox(width: 240, child: PrimaryButton(label: s.buyMembership, onTap: () => context.push('/plans'))))
                     : RefreshIndicator(
                         color: AppColors.lime,
                         backgroundColor: AppColors.surface2,
@@ -115,12 +115,12 @@ class _MembershipsScreenState extends State<MembershipsScreen> {
                                         Text(_validity(s, m, lang), style: AppTheme.caption.copyWith(fontSize: 13)),
                                       ]),
                                     ),
-                                    const Icon(Iconsax.arrow_right_3, size: 20, color: AppColors.text3),
+                                    const Icon(Iconsax.arrow_right_3_copy, size: 20, color: AppColors.text3),
                                   ]),
                                 ),
                               ),
                             const SizedBox(height: 4),
-                            PrimaryButton(label: s.buyMembership, icon: Iconsax.add, outlined: true, onTap: () => context.push('/plans')),
+                            PrimaryButton(label: s.buyMembership, icon: Iconsax.add_copy, outlined: true, onTap: () => context.push('/plans')),
                           ],
                         ),
                       ),
@@ -227,7 +227,7 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
                   AppCard(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        const Icon(Iconsax.clock, color: AppColors.warm),
+                        const Icon(Iconsax.clock_1_copy, color: AppColors.warm),
                         const SizedBox(width: 10),
                         Expanded(child: Text(s.freezePendingNote, style: AppTheme.title(15, w: FontWeight.w500))),
                       ]),
@@ -238,7 +238,7 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
                     ]),
                   )
                 else if (m.canFreeze)
-                  PrimaryButton(label: s.freezeAction, icon: Iconsax.cloud_snow, outlined: true, onTap: () => _openFreeze(m))
+                  PrimaryButton(label: s.freezeAction, icon: Iconsax.cloud_snow_copy, outlined: true, onTap: () => _openFreeze(m))
                 else if (m.isActive)
                   Text(s.freezeNotAvailable, textAlign: TextAlign.center, style: AppTheme.caption),
                 if (m.freezes.isNotEmpty) ...[
@@ -248,7 +248,7 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: ListRow(
                         height: 72,
-                        icon: Iconsax.cloud_snow,
+                        icon: Iconsax.cloud_snow_copy,
                         title: '${Fmt.dayMonthShort(parseDate(f.startDate), lang)} – ${Fmt.dayMonthShort(parseDate(f.endDate), lang)}',
                         subtitle: s.daysN(f.days),
                         trailing: StatusPill(_freezeStatus(s, f.status), color: _freezeColor(f.status)),

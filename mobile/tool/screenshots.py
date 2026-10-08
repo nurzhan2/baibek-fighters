@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 WEB = os.path.join(ROOT, 'build', 'web')
-OUT = os.path.abspath(os.path.join(ROOT, '..', 'docs', 'screens', 'v2'))
+OUT = os.path.abspath(os.path.join(ROOT, '..', 'docs', 'screens', 'v3'))
 PORT = 8077
 BASE = f'http://127.0.0.1:{PORT}/'
 os.makedirs(OUT, exist_ok=True)
@@ -154,6 +154,8 @@ def main():
 
         goto('/schedule', 1.6)
         shot('16-schedule', 0.8)
+        if os.environ.get('CORE_ONLY'):
+            return
         click_text('Бокс', exact=True, idx=0)
         shot('17-schedule-filter', 0.8)
         click_text('Все секции')
