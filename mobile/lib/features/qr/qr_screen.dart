@@ -170,7 +170,7 @@ class _QrScreenState extends State<QrScreen> with SingleTickerProviderStateMixin
                             Text(s.qrUnavailable, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
                             TextButton(onPressed: _qr.refreshToken, child: Text(s.retry)),
                           ])
-                        : const CircularProgressIndicator(color: AppColors.primary),
+                        : CircularProgressIndicator(color: AppColors.primary),
                   )
                 : AnimatedSwitcher(
                     duration: const Duration(milliseconds: 400),

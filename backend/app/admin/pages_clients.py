@@ -189,8 +189,8 @@ async def sell(pid: int, request: Request, plan_id: int = Form(...), method: str
                session: AsyncSession = Depends(get_session)):
     p = await _profile_or_404(session, pid)
     plan = await session.get(Plan, plan_id)
-    if plan is None or method not in MANUAL_METHODS:
-        flash(request, "Неверный тариф или способ оплаты", "err")
+    if plan is None or method not in MANUAL_METHODS or (amount is not None and amount < 0):
+        flash(request, "Неверный тариф, сумма или способ оплаты", "err")
         return _back(pid)
     payment, m = await record_sale(session, p, plan, method=method, amount=amount, staff_id=staff.id)
     audit(session, staff.id, "sale", f"profile:{pid}", f"{plan.name}, {payment.amount} ₸, {method}")

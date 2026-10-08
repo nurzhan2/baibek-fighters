@@ -110,7 +110,7 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
     final lang = context.watch<SessionController>().lang;
     final m = _m;
     if (m == null) {
-      return Scaffold(appBar: AppBar(), body: _error != null ? ErrorState(message: errorText(s, _error!), retryLabel: s.retry, onRetry: _load) : const Center(child: CircularProgressIndicator(color: AppColors.primary)));
+      return Scaffold(appBar: AppBar(), body: _error != null ? ErrorState(message: errorText(s, _error!), retryLabel: s.retry, onRetry: _load) : Center(child: CircularProgressIndicator(color: AppColors.primary)));
     }
     final pending = m.freezes.where((f) => f.status == 'pending').firstOrNull;
     return Scaffold(

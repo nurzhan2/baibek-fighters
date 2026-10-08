@@ -72,7 +72,7 @@ class _AchievementsTab extends StatelessWidget {
         gradient: const LinearGradient(colors: [Color(0xFF2B2306), AppColors.card]),
         borderColor: AppColors.gold.withValues(alpha: 0.4),
         child: Row(children: [
-          const Icon(Icons.emoji_events_rounded, color: AppColors.gold, size: 40),
+          Icon(Icons.emoji_events_rounded, color: AppColors.gold, size: 40),
           const SizedBox(width: 14),
           Expanded(child: Text(s.earnedOfTotal(c.earnedCount.toString(), c.achievements.length.toString()), style: AppTheme.head(18))),
         ]),
@@ -115,7 +115,7 @@ class _Badge extends StatelessWidget {
             height: 54,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: earned ? const LinearGradient(colors: [AppColors.gold, Color(0xFFB88700)], begin: Alignment.topLeft, end: Alignment.bottomRight) : null,
+              gradient: earned ? LinearGradient(colors: [AppColors.gold, Color(0xFFB88700)], begin: Alignment.topLeft, end: Alignment.bottomRight) : null,
               color: earned ? null : AppColors.cardHigh,
               boxShadow: earned ? [BoxShadow(color: AppColors.gold.withValues(alpha: 0.4), blurRadius: 16)] : null,
             ),
@@ -138,7 +138,7 @@ class _Badge extends StatelessWidget {
           Container(
             width: 90,
             height: 90,
-            decoration: BoxDecoration(shape: BoxShape.circle, gradient: a.earned ? const LinearGradient(colors: [AppColors.gold, Color(0xFFB88700)]) : null, color: a.earned ? null : AppColors.cardHigh),
+            decoration: BoxDecoration(shape: BoxShape.circle, gradient: a.earned ? LinearGradient(colors: [AppColors.gold, Color(0xFFB88700)]) : null, color: a.earned ? null : AppColors.cardHigh),
             child: Icon(iconByName(a.icon, fallback: Icons.emoji_events_rounded), size: 46, color: a.earned ? Colors.black87 : AppColors.textSecondary),
           ),
           const SizedBox(height: 16),

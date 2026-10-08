@@ -55,7 +55,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.referralTitle)),
       body: r == null
-          ? (c.error != null ? ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.loadReferral) : const Center(child: CircularProgressIndicator(color: AppColors.primary)))
+          ? (c.error != null ? ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.loadReferral) : Center(child: CircularProgressIndicator(color: AppColors.primary)))
           : ListView(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, 40), children: [
               AppCard(
                 padding: const EdgeInsets.all(22),
@@ -63,7 +63,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                 gradient: const LinearGradient(colors: [Color(0xFF3A0A0C), AppColors.card], begin: Alignment.topLeft, end: Alignment.bottomRight),
                 borderColor: AppColors.primary.withValues(alpha: 0.4),
                 child: Column(children: [
-                  const Icon(Icons.group_add_rounded, size: 46, color: AppColors.gold),
+                  Icon(Icons.group_add_rounded, size: 46, color: AppColors.gold),
                   const SizedBox(height: 12),
                   Text(s.referralSub(r.friendDiscountPercent.toString(), r.referrerBonusVisits.toString()), textAlign: TextAlign.center, style: const TextStyle(height: 1.45, fontSize: 15)),
                   const SizedBox(height: 22),
@@ -81,7 +81,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Text(r.code, style: AppTheme.head(30, color: AppColors.gold).copyWith(letterSpacing: 4)),
                         const SizedBox(width: 12),
-                        const Icon(Icons.copy_rounded, color: AppColors.gold),
+                        Icon(Icons.copy_rounded, color: AppColors.gold),
                       ]),
                     ),
                   ),

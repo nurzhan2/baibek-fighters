@@ -171,12 +171,12 @@ class _LoginScreenState extends State<LoginScreen> {
       else
         GestureDetector(
           onTap: () => setState(() => _showRef = true),
-          child: Text(s.referralOptional, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+          child: Text(s.referralOptional, style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
         ),
       const SizedBox(height: 24),
       PrimaryButton(label: s.getCode, loading: _busy, onTap: valid ? _requestCode : null),
       const SizedBox(height: 16),
-      if (kDemoMode) Center(child: Text(s.demoLoginHint, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w600))),
+      if (kDemoMode) Center(child: Text(s.demoLoginHint, style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w600))),
       const SizedBox(height: 10),
       Center(child: Text(s.loginAgreement, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12))),
     ]);
@@ -198,7 +198,7 @@ class _LoginScreenState extends State<LoginScreen> {
       Center(
         child: _resend > 0
             ? Text(s.resendIn(_resend.toString()), style: const TextStyle(color: AppColors.textSecondary))
-            : GestureDetector(onTap: _requestCode, child: Text(s.resend, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700))),
+            : GestureDetector(onTap: _requestCode, child: Text(s.resend, style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700))),
       ),
       const SizedBox(height: 10),
       Center(
@@ -207,7 +207,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Text(s.changeNumber, style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
         ),
       ),
-      if (kDemoMode) ...[const SizedBox(height: 14), Center(child: Text(s.demoLoginHint, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w600)))],
+      if (kDemoMode) ...[const SizedBox(height: 14), Center(child: Text(s.demoLoginHint, style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w600)))],
     ]);
   }
 }

@@ -116,7 +116,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               _avatar != null
                   ? ClipOval(child: Image.memory(_avatar!, width: 104, height: 104, fit: BoxFit.cover))
                   : Avatar(url: _p.avatarUrl, initials: _p.initials, size: 104, ring: true),
-              Positioned(right: 0, bottom: 0, child: Container(width: 34, height: 34, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primary), child: const Icon(Icons.camera_alt_rounded, size: 18))),
+              Positioned(right: 0, bottom: 0, child: Container(width: 34, height: 34, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.primary), child: const Icon(Icons.camera_alt_rounded, size: 18))),
             ]),
           ),
         ),
@@ -148,19 +148,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final sec in _all) _chip(sec.name, _sections.contains(sec.id), () => setState(() => _sections.contains(sec.id) ? _sections.remove(sec.id) : _sections.add(sec.id)), color: AppColors.parse(sec.color)),
         ]),
-        const SizedBox(height: 28),
+        SizedBox(height: 28),
         PrimaryButton(label: s.save, loading: _busy, onTap: _save),
       ]),
     );
   }
 
-  Widget _chip(String label, bool sel, VoidCallback onTap, {Color color = AppColors.primary}) => Pressable(
+  Widget _chip(String label, bool sel, VoidCallback onTap, {Color? color}) => Pressable(
         onTap: onTap,
         scale: 0.94,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(color: sel ? color : AppColors.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: sel ? color : AppColors.border)),
+          decoration: BoxDecoration(color: sel ? (color ?? AppColors.primary) : AppColors.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: sel ? (color ?? AppColors.primary) : AppColors.border)),
           child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: sel ? Colors.white : AppColors.textSecondary)),
         ),
       );

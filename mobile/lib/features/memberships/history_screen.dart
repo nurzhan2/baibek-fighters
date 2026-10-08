@@ -71,7 +71,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 Text('${dayLabel(s, a.date, lang)} · ${_time(a)}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
               ])),
               if (a.rating != null)
-                Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.star_rounded, color: AppColors.gold, size: 20), const SizedBox(width: 3), Text('${a.rating}', style: const TextStyle(fontWeight: FontWeight.w800))])
+                Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.star_rounded, color: AppColors.gold, size: 20), const SizedBox(width: 3), Text('${a.rating}', style: const TextStyle(fontWeight: FontWeight.w800))])
               else
                 Pressable(
                   onTap: () => _rate(c, a),
@@ -79,7 +79,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: AppColors.gold)),
-                    child: const Icon(Icons.star_outline_rounded, color: AppColors.gold, size: 20),
+                    child: Icon(Icons.star_outline_rounded, color: AppColors.gold, size: 20),
                   ),
                 ),
             ]),

@@ -53,7 +53,7 @@ class AppTheme {
         hintStyle: const TextStyle(color: AppColors.textSecondary),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppSizes.radiusSmall), borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppSizes.radiusSmall), borderSide: const BorderSide(color: AppColors.border)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppSizes.radiusSmall), borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppSizes.radiusSmall), borderSide: BorderSide(color: AppColors.primary, width: 1.5)),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.card,

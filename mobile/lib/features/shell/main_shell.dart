@@ -73,7 +73,7 @@ class MainShell extends StatelessWidget {
                   height: AppSizes.qrButton,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight),
                     border: Border.all(color: AppColors.bg, width: 5),
                     boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.55), blurRadius: 26, spreadRadius: 1)],
                   ),

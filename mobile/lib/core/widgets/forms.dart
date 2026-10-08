@@ -216,7 +216,7 @@ class DateField extends StatelessWidget {
             firstDate: first,
             lastDate: last,
             builder: (ctx, child) => Theme(
-              data: Theme.of(ctx).copyWith(colorScheme: const ColorScheme.dark(primary: AppColors.primary, surface: AppColors.card)),
+              data: Theme.of(ctx).copyWith(colorScheme: ColorScheme.dark(primary: AppColors.primary, surface: AppColors.card)),
               child: child!,
             ),
           );

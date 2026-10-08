@@ -163,7 +163,7 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(s.logoutQ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.cancel)), TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.logout, style: const TextStyle(color: AppColors.primary)))],
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.cancel)), TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.logout, style: TextStyle(color: AppColors.primary)))],
       ),
     );
     if (ok == true) await session.logout();

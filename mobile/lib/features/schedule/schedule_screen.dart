@@ -146,16 +146,16 @@ class _Filters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    Widget chip(String label, bool sel, VoidCallback onTap, {Color color = AppColors.primary}) => Pressable(
+    Widget chip(String label, bool sel, VoidCallback onTap, {Color? color}) => Pressable(
           onTap: onTap,
           scale: 0.94,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
             decoration: BoxDecoration(
-              color: sel ? color : AppColors.card,
+              color: sel ? (color ?? AppColors.primary) : AppColors.card,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: sel ? color : AppColors.border),
+              border: Border.all(color: sel ? (color ?? AppColors.primary) : AppColors.border),
             ),
             child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: sel ? Colors.white : AppColors.textSecondary)),
           ),
@@ -196,7 +196,7 @@ class _Filters extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             title: Text(s.allTrainers, style: const TextStyle(fontWeight: FontWeight.w700)),
-            trailing: c.trainerId == null ? const Icon(Icons.check_rounded, color: AppColors.primary) : null,
+            trailing: c.trainerId == null ? Icon(Icons.check_rounded, color: AppColors.primary) : null,
             onTap: () {
               c.setTrainer(null);
               Navigator.pop(ctx);
@@ -206,7 +206,7 @@ class _Filters extends StatelessWidget {
             ListTile(
               leading: Avatar(url: t.photoUrl, initials: t.name.isEmpty ? 'T' : t.name[0], size: 38),
               title: Text(t.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              trailing: c.trainerId == t.id ? const Icon(Icons.check_rounded, color: AppColors.primary) : null,
+              trailing: c.trainerId == t.id ? Icon(Icons.check_rounded, color: AppColors.primary) : null,
               onTap: () {
                 c.setTrainer(t.id);
                 Navigator.pop(ctx);

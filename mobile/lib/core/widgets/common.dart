@@ -63,13 +63,13 @@ class Avatar extends StatelessWidget {
     if (!ring) return inner;
     return Container(
       padding: const EdgeInsets.all(2.5),
-      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [AppColors.primary, AppColors.gold])),
+      decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [AppColors.primary, AppColors.gold])),
       child: Container(padding: const EdgeInsets.all(2), decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.bg), child: inner),
     );
   }
 
   Widget _initials() => Container(
-        decoration: const BoxDecoration(gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+        decoration: BoxDecoration(gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight)),
         alignment: Alignment.center,
         child: Text(initials, style: AppTheme.head(size * 0.36)),
       );
@@ -91,7 +91,7 @@ class SectionHeader extends StatelessWidget {
           if (action != null)
             GestureDetector(
               onTap: onAction,
-              child: Text(action!, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+              child: Text(action!, style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
             ),
         ],
       ),
@@ -185,7 +185,7 @@ class GlowBackground extends StatelessWidget {
   final Widget child;
   final double height;
   final Color color;
-  const GlowBackground({super.key, required this.child, this.height = 340, this.color = AppColors.primary});
+  GlowBackground({super.key, required this.child, this.height = 340, Color? color}) : color = color ?? AppColors.primary;
 
   @override
   Widget build(BuildContext context) {
@@ -226,7 +226,7 @@ class BrandEmblem extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight),
         boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.5), blurRadius: size * 0.45, spreadRadius: 2)],
       ),
       alignment: Alignment.center,
@@ -277,7 +277,7 @@ class ConfettiBurst extends StatelessWidget {
         minBlastForce: 8,
         gravity: 0.25,
         shouldLoop: false,
-        colors: const [AppColors.primary, AppColors.gold, Colors.white, AppColors.flame],
+        colors: [AppColors.primary, AppColors.gold, Colors.white, AppColors.flame],
       ),
     );
   }

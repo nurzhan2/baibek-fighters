@@ -53,9 +53,9 @@ class _PlansScreenState extends State<PlansScreen> {
                           borderColor: AppColors.gold.withValues(alpha: 0.5),
                           padding: const EdgeInsets.all(14),
                           child: Row(children: [
-                            const Icon(Icons.local_offer_rounded, color: AppColors.gold),
+                            Icon(Icons.local_offer_rounded, color: AppColors.gold),
                             const SizedBox(width: 12),
-                            Expanded(child: Text(s.discountApplied(session.discountPercent.toString()), style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800))),
+                            Expanded(child: Text(s.discountApplied(session.discountPercent.toString()), style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800))),
                           ]),
                         ),
                       ),

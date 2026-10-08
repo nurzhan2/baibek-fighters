@@ -14,16 +14,16 @@ class MembershipRing extends StatelessWidget {
   final Color color;
   final Duration duration;
 
-  const MembershipRing({
+  MembershipRing({
     super.key,
     required this.used,
     required this.total,
     this.size = 150,
     this.stroke = 12,
     this.child,
-    this.color = AppColors.primary,
+    Color? color,
     this.duration = const Duration(milliseconds: 1100),
-  });
+  }) : color = color ?? AppColors.primary;
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +108,7 @@ class ThinProgress extends StatelessWidget {
   final double value;
   final Color color;
   final double height;
-  const ThinProgress({super.key, required this.value, this.color = AppColors.gold, this.height = 8});
+  ThinProgress({super.key, required this.value, Color? color, this.height = 8}) : color = color ?? AppColors.gold;
 
   @override
   Widget build(BuildContext context) {

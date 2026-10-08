@@ -165,6 +165,9 @@ class Belt {
 class AppConfig {
   final String gymName;
   final String? logoUrl;
+  /// Фирменные цвета из админки (#RRGGBB); пусто — цвета по ТЗ.
+  final String colorPrimary;
+  final String colorAccent;
   final String contactPhone;
   final String contactAddress;
   final String contactInstagram;
@@ -178,6 +181,8 @@ class AppConfig {
   const AppConfig({
     this.gymName = 'BAIBEK FIGHTERS',
     this.logoUrl,
+    this.colorPrimary = '',
+    this.colorAccent = '',
     this.contactPhone = '',
     this.contactAddress = '',
     this.contactInstagram = '',
@@ -194,6 +199,8 @@ class AppConfig {
     return AppConfig(
       gymName: _s(j['gym_name'], 'BAIBEK FIGHTERS'),
       logoUrl: logo.isEmpty ? null : logo,
+      colorPrimary: _s(j['color_primary']),
+      colorAccent: _s(j['color_accent']),
       contactPhone: _s(j['contact_phone']),
       contactAddress: _s(j['contact_address']),
       contactInstagram: _s(j['contact_instagram']),

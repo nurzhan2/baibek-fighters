@@ -121,7 +121,7 @@ class _Generating extends StatelessWidget {
     return AppCard(
       padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
       child: Column(children: [
-        const SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.primary)),
+        SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.primary)),
         const SizedBox(height: 14),
         Text(text, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary, height: 1.4)),
       ]),
@@ -238,7 +238,7 @@ class _Tips extends StatelessWidget {
     return AppCard(
       color: AppColors.cardHigh,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [const Icon(Icons.lightbulb_rounded, size: 18, color: AppColors.gold), const SizedBox(width: 8), Text(title, style: AppTheme.head(15))]),
+        Row(children: [Icon(Icons.lightbulb_rounded, size: 18, color: AppColors.gold), const SizedBox(width: 8), Text(title, style: AppTheme.head(15))]),
         const SizedBox(height: 8),
         for (final t in tips) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('• $t', style: const TextStyle(color: AppColors.textSecondary, height: 1.4))),
       ]),

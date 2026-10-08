@@ -103,7 +103,7 @@ class MembershipCardView extends StatelessWidget {
                       child: Container(
                         height: 52,
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]),
+                          gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]),
                           borderRadius: BorderRadius.circular(26),
                           boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.4), blurRadius: 18, offset: const Offset(0, 6))],
                         ),
@@ -147,11 +147,11 @@ class NoMembershipCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return AppCard(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(24),
       radius: 26,
-      gradient: const LinearGradient(colors: [Color(0xFF2A1013), AppColors.card], begin: Alignment.topLeft, end: Alignment.bottomRight),
+      gradient: LinearGradient(colors: [Color(0xFF2A1013), AppColors.card], begin: Alignment.topLeft, end: Alignment.bottomRight),
       child: Column(children: [
-        const MembershipRing(used: 0, total: 12, size: 110, stroke: 10, child: Icon(Icons.confirmation_number_rounded, size: 36, color: AppColors.textSecondary)),
+        MembershipRing(used: 0, total: 12, size: 110, stroke: 10, child: Icon(Icons.confirmation_number_rounded, size: 36, color: AppColors.textSecondary)),
         const SizedBox(height: 16),
         Text(s.noMembership, style: AppTheme.head(20)),
         const SizedBox(height: 6),

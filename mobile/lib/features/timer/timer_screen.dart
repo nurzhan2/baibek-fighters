@@ -141,7 +141,7 @@ class _TimerView extends StatelessWidget {
                   child: Container(
                     width: 96,
                     height: 96,
-                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight), boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.5), blurRadius: 30, spreadRadius: 1)]),
+                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight), boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.5), blurRadius: 30, spreadRadius: 1)]),
                     child: Icon(e.running ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 54),
                   ),
                 ),

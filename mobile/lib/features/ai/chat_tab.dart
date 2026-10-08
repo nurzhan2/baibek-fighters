@@ -105,7 +105,7 @@ class _Empty extends StatelessWidget {
       padding: const EdgeInsets.all(AppSizes.pad),
       children: [
         const SizedBox(height: 30),
-        Center(child: Container(width: 72, height: 72, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.primary.withValues(alpha: 0.16)), child: const Icon(Icons.sports_mma_rounded, size: 36, color: AppColors.primary))),
+        Center(child: Container(width: 72, height: 72, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.primary.withValues(alpha: 0.16)), child: Icon(Icons.sports_mma_rounded, size: 36, color: AppColors.primary))),
         const SizedBox(height: 16),
         Text(s.aiChatEmpty, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary, height: 1.4)),
         const SizedBox(height: 22),

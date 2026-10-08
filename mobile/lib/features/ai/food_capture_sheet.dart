@@ -153,7 +153,7 @@ class _CaptureFlowState extends State<_CaptureFlow> {
             child: const Icon(Icons.restaurant_rounded, size: 48, color: AppColors.textSecondary),
           ),
         const SizedBox(height: 22),
-        const SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.primary)),
+        SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.primary)),
         const SizedBox(height: 14),
         Text(s.aiAnalyzing, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
       ]),

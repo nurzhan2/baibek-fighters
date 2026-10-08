@@ -231,7 +231,7 @@ class _StreakCard extends StatelessWidget {
           Expanded(child: Text(s.streakFreezes(streak.freezesLeft.toString()), style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))),
         ]),
         const SizedBox(height: 3),
-        Text(s.streakBest(streak.best.toString()), style: const TextStyle(fontSize: 12, color: AppColors.gold, fontWeight: FontWeight.w700)),
+        Text(s.streakBest(streak.best.toString()), style: TextStyle(fontSize: 12, color: AppColors.gold, fontWeight: FontWeight.w700)),
       ]),
     );
   }
@@ -390,10 +390,10 @@ class _QuickActions extends StatelessWidget {
     return Column(children: [
       AppCard(
         onTap: () => context.push('/timer'),
-        gradient: const LinearGradient(colors: [AppColors.primaryDark, Color(0xFF2A1013)]),
+        gradient: LinearGradient(colors: [AppColors.primaryDark, Color(0xFF2A1013)]),
         borderColor: AppColors.primary.withValues(alpha: 0.4),
         child: Row(children: [
-          Container(width: 52, height: 52, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primary), child: const Icon(Icons.timer_rounded, size: 28)),
+          Container(width: 52, height: 52, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.primary), child: const Icon(Icons.timer_rounded, size: 28)),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(s.roundTimer, style: AppTheme.head(17)), const SizedBox(height: 3), Text(s.roundTimerSub, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13))])),
           const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
@@ -416,7 +416,7 @@ class _Tile extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final Color color;
-  const _Tile({required this.icon, required this.label, required this.onTap, this.color = AppColors.primary});
+  _Tile({required this.icon, required this.label, required this.onTap, Color? color}) : color = color ?? AppColors.primary;
 
   @override
   Widget build(BuildContext context) {

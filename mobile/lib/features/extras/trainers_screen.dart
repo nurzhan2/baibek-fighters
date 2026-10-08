@@ -61,7 +61,7 @@ class _TrainerCard extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t.name, style: AppTheme.head(18)),
-            if (t.regalia.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(t.regalia, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w600, fontSize: 13, height: 1.3))),
+            if (t.regalia.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(t.regalia, style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w600, fontSize: 13, height: 1.3))),
             const SizedBox(height: 10),
             Wrap(spacing: 6, runSpacing: 6, children: [for (final id in t.sectionIds) if (c.sectionName(id).isNotEmpty) _chip(c.sectionName(id))]),
           ]),
@@ -90,7 +90,7 @@ class _TrainerCard extends StatelessWidget {
           if (t.regalia.isNotEmpty) ...[
             Text(s.regaliaLabel.toUpperCase(), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            Text(t.regalia, style: const TextStyle(color: AppColors.gold, fontWeight: FontWeight.w700, height: 1.4)),
+            Text(t.regalia, style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w700, height: 1.4)),
             const SizedBox(height: 14),
           ],
           if (t.bio.isNotEmpty) Text(t.bio, style: const TextStyle(height: 1.5, color: AppColors.textSecondary, fontSize: 15)),

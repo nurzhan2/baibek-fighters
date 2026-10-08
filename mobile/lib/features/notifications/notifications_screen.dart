@@ -60,7 +60,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 c.readAll();
                 context.read<HomeController>().reload(silent: true);
               },
-              child: Text(s.markAllRead, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+              child: Text(s.markAllRead, style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
             ),
         ],
       ),

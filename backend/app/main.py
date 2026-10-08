@@ -40,7 +40,9 @@ async def lifespan(app: FastAPI):
         sched.shutdown(wait=False)
 
 
-app = FastAPI(title="Baibek Fighters API", version="1.0", lifespan=lifespan)
+# Swagger в проде закрыт: незачем показывать схему API посторонним
+_docs = {} if settings.is_dev else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+app = FastAPI(title="Baibek Fighters API", version="1.0", lifespan=lifespan, **_docs)
 # CORS нужен веб-сборке приложения (flutter web) в dev; в проде origins задаются через CORS_ORIGINS
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_methods=["*"],
                    allow_headers=["*"], allow_credentials=False)

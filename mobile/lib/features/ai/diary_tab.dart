@@ -201,7 +201,7 @@ class _MealSection extends StatelessWidget {
                       ]),
                     ),
                     const SizedBox(width: 10),
-                    if (e.source == 'photo') const Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.auto_awesome_rounded, size: 15, color: AppColors.gold)),
+                    if (e.source == 'photo') Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.auto_awesome_rounded, size: 15, color: AppColors.gold)),
                     Text(formatNum(e.kcal), style: AppTheme.head(17)),
                   ]),
                 ),

@@ -132,10 +132,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           padding: const EdgeInsets.all(16),
           borderColor: AppColors.primary,
           child: Row(children: [
-            Container(width: 44, height: 44, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primary), child: const Icon(Icons.credit_card_rounded)),
+            Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.primary), child: const Icon(Icons.credit_card_rounded)),
             const SizedBox(width: 14),
             Expanded(child: Text(kDemoMode ? s.payMethodDemo : s.payMethodMock, style: const TextStyle(fontWeight: FontWeight.w700))),
-            const Icon(Icons.check_circle_rounded, color: AppColors.primary),
+            Icon(Icons.check_circle_rounded, color: AppColors.primary),
           ]),
         ),
         const SizedBox(height: 10),
@@ -161,7 +161,7 @@ class _Paying extends StatelessWidget {
     return Center(
       key: const ValueKey('paying'),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const SizedBox(width: 90, height: 90, child: CircularProgressIndicator(strokeWidth: 6, color: AppColors.primary)),
+        SizedBox(width: 90, height: 90, child: CircularProgressIndicator(strokeWidth: 6, color: AppColors.primary)),
         const SizedBox(height: 28),
         Text(label, style: AppTheme.head(18)),
       ]),

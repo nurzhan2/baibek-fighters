@@ -8,9 +8,13 @@ class AppColors {
   static const card = Color(0xFF16161A);
   static const cardHigh = Color(0xFF1F1F25);
   static const border = Color(0xFF2A2A31);
-  static const primary = Color(0xFFE10600);
-  static const primaryDark = Color(0xFF9E0400);
-  static const gold = Color(0xFFF5B301);
+  // фирменные цвета зала приходят из админки (`/config`) и подменяются на старте — см. applyBrand
+  static Color primary = _defaultPrimary;
+  static Color primaryDark = _defaultPrimaryDark;
+  static Color gold = _defaultGold;
+  static const _defaultPrimary = Color(0xFFE10600);
+  static const _defaultPrimaryDark = Color(0xFF9E0400);
+  static const _defaultGold = Color(0xFFF5B301);
   static const text = Color(0xFFFFFFFF);
   static const textSecondary = Color(0xFF9A9AA5);
   static const success = Color(0xFF22C55E);
@@ -30,11 +34,25 @@ class AppColors {
   };
 
   /// Цвет секции приходит с сервера в виде «#RRGGBB».
-  static Color parse(String? hex, [Color fallback = primary]) {
+  static Color parse(String? hex, [Color? fallback]) {
+    fallback ??= primary;
     if (hex == null || hex.isEmpty) return fallback;
     var h = hex.replaceAll('#', '');
     if (h.length == 6) h = 'FF$h';
     final v = int.tryParse(h, radix: 16);
     return v == null ? fallback : Color(v);
   }
+
+  /// Подставляет цвета из настроек зала (#RRGGBB). Пустое/битое значение — цвета по ТЗ.
+  /// Тёмный оттенок кнопок считаем сами, чтобы админу хватало одного поля.
+  static void applyBrand({String? primaryHex, String? accentHex}) {
+    primary = _valid(primaryHex) ? parse(primaryHex) : _defaultPrimary;
+    gold = _valid(accentHex) ? parse(accentHex) : _defaultGold;
+    final hsl = HSLColor.fromColor(primary);
+    primaryDark = primary == _defaultPrimary
+        ? _defaultPrimaryDark
+        : hsl.withLightness((hsl.lightness * 0.62).clamp(0.0, 1.0)).toColor();
+  }
+
+  static bool _valid(String? hex) => hex != null && RegExp(r'^#?[0-9a-fA-F]{6}$').hasMatch(hex);
 }

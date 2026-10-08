@@ -187,7 +187,7 @@ class _ChartCard extends StatelessWidget {
         ),
         extraLinesData: target == null
             ? null
-            : ExtraLinesData(horizontalLines: [HorizontalLine(y: target, color: AppColors.gold, strokeWidth: 1.6, dashArray: [6, 5], label: HorizontalLineLabel(show: true, alignment: Alignment.topRight, style: const TextStyle(color: AppColors.gold, fontSize: 11, fontWeight: FontWeight.w700), labelResolver: (_) => '${Fmt.weight(target)} $kg'))]),
+            : ExtraLinesData(horizontalLines: [HorizontalLine(y: target, color: AppColors.gold, strokeWidth: 1.6, dashArray: [6, 5], label: HorizontalLineLabel(show: true, alignment: Alignment.topRight, style: TextStyle(color: AppColors.gold, fontSize: 11, fontWeight: FontWeight.w700), labelResolver: (_) => '${Fmt.weight(target)} $kg'))]),
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
             getTooltipColor: (_) => AppColors.cardHigh,
@@ -227,7 +227,7 @@ class _GoalCard extends StatelessWidget {
       return AppCard(
         onTap: onEdit,
         child: Row(children: [
-          Container(width: 48, height: 48, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.gold.withValues(alpha: 0.15)), child: const Icon(Icons.flag_rounded, color: AppColors.gold)),
+          Container(width: 48, height: 48, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.gold.withValues(alpha: 0.15)), child: Icon(Icons.flag_rounded, color: AppColors.gold)),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(s.goalTitle, style: AppTheme.head(16)), const SizedBox(height: 3), Text(s.noGoal, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.35))])),
           const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
@@ -245,10 +245,10 @@ class _GoalCard extends StatelessWidget {
       borderColor: AppColors.gold.withValues(alpha: 0.4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.flag_rounded, color: AppColors.gold),
+          Icon(Icons.flag_rounded, color: AppColors.gold),
           const SizedBox(width: 10),
           Expanded(child: Text(s.goalTitle, style: AppTheme.head(17))),
-          GestureDetector(onTap: onEdit, child: Text(s.editGoal, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700))),
+          GestureDetector(onTap: onEdit, child: Text(s.editGoal, style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700))),
         ]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [

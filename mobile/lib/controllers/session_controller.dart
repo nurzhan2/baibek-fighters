@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/theme/app_colors.dart';
 import '../data/repositories.dart';
 import '../models/models.dart';
 
@@ -39,6 +40,7 @@ class SessionController extends ChangeNotifier {
     lang = prefs.getString('lang') ?? 'ru';
     try {
       config = await repo.config();
+      AppColors.applyBrand(primaryHex: config.colorPrimary, accentHex: config.colorAccent);
     } catch (_) {
       // конфиг необязателен — работаем с брендом по умолчанию
     }
