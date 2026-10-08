@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/round_timer.dart';
@@ -10,6 +11,7 @@ import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/forms.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
 import 'timer_sounds.dart';
 
@@ -30,11 +32,11 @@ class _TimerView extends StatelessWidget {
   const _TimerView();
 
   Color _phaseColor(TimerPhase p) => switch (p) {
-        TimerPhase.work => AppColors.primary,
-        TimerPhase.rest => AppColors.success,
-        TimerPhase.prepare => AppColors.gold,
-        TimerPhase.done => AppColors.gold,
-        TimerPhase.idle => AppColors.textSecondary,
+        TimerPhase.work => AppColors.lime,
+        TimerPhase.rest => AppColors.warm,
+        TimerPhase.prepare => AppColors.warm,
+        TimerPhase.done => AppColors.lime,
+        TimerPhase.idle => AppColors.text2,
       };
 
   String _phaseLabel(S s, TimerPhase p) => switch (p) {
@@ -64,109 +66,89 @@ class _TimerView extends StatelessWidget {
     final presets = [...TimerConfig.presets, t.custom];
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(title: Text(s.timerTitle), backgroundColor: Colors.transparent),
-      body: AnimatedContainer(
-        duration: const Duration(milliseconds: 500),
-        decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(0, -0.35), radius: 1.0, colors: [color.withValues(alpha: e.running ? 0.28 : 0.12), AppColors.bg])),
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, 30),
-            children: [
-              SizedBox(
-                height: 42,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: presets.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (_, i) {
-                    final p = presets[i];
-                    final sel = t.config.name == p.name;
-                    return Pressable(
-                      onTap: () => t.select(p),
-                      scale: 0.94,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                        decoration: BoxDecoration(color: sel ? AppColors.primary : AppColors.card, borderRadius: BorderRadius.circular(24), border: Border.all(color: sel ? AppColors.primary : AppColors.border)),
-                        child: Text(_presetLabel(s, p.name), style: TextStyle(fontWeight: FontWeight.w700, color: sel ? Colors.white : AppColors.textSecondary)),
-                      ),
-                    );
-                  },
+      body: SafeArea(
+        child: Column(children: [
+          AppHeader(s.timerTitle),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(0, 4, 0, 30),
+              children: [
+                FilterChips<String>(
+                  items: [for (final p in presets) (p.name, _presetLabel(s, p.name))],
+                  selected: t.config.name,
+                  onChanged: (name) => t.select(presets.firstWhere((p) => p.name == name)),
                 ),
-              ),
-              const SizedBox(height: 26),
-              Center(
-                child: SizedBox(
-                  width: 300,
-                  height: 300,
-                  child: Stack(alignment: Alignment.center, children: [
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: (idle || e.phase == TimerPhase.done) ? 0 : e.phaseProgress),
-                      duration: const Duration(milliseconds: 950),
-                      curve: Curves.linear,
-                      builder: (_, v, _) => CustomPaint(size: const Size(300, 300), painter: _TimerRingPainter(v, color)),
-                    ),
-                    Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(_phaseLabel(s, e.phase).toUpperCase(), style: TextStyle(color: color, fontWeight: FontWeight.w900, letterSpacing: 2.5, fontSize: 14)),
-                      const SizedBox(height: 4),
-                      Text(Fmt.mmss(e.phase == TimerPhase.done ? 0 : shown), style: AppTheme.head(66).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-                      const SizedBox(height: 4),
-                      Text(
-                        idle ? s.timerTotal(Fmt.mmss(t.config.totalSeconds)) : (e.phase == TimerPhase.done ? '' : s.roundOfTotal(e.round.toString(), t.config.rounds.toString())),
-                        style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600),
+                const SizedBox(height: 22),
+                Center(
+                  child: SizedBox(
+                    width: 320,
+                    height: 320,
+                    child: Stack(alignment: Alignment.center, children: [
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: (idle || e.phase == TimerPhase.done) ? 0 : e.phaseProgress),
+                        duration: const Duration(milliseconds: 950),
+                        curve: Curves.linear,
+                        builder: (_, v, _) => CustomPaint(size: const Size(320, 320), painter: _TimerRingPainter(v, color)),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 36),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(_phaseLabel(s, e.phase), textAlign: TextAlign.center, style: AppTheme.title(16, color: color, w: FontWeight.w600)),
+                          const SizedBox(height: 4),
+                          // огромные цифры; FittedBox страхует узкие экраны и «00:00» не переносится
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(Fmt.mmss(e.phase == TimerPhase.done ? 0 : shown), style: AppTheme.display(96, height: 1).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            idle ? s.timerTotal(Fmt.mmss(t.config.totalSeconds)) : (e.phase == TimerPhase.done ? '' : s.roundOfTotal(e.round.toString(), t.config.rounds.toString())),
+                            style: AppTheme.caption.copyWith(fontSize: 14),
+                          ),
+                        ]),
                       ),
                     ]),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  for (var i = 1; i <= t.config.rounds && t.config.rounds <= 14; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: e.round == i && e.phase == TimerPhase.work ? 24 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), color: i < e.round || e.phase == TimerPhase.done ? AppColors.lime : (i == e.round && e.phase != TimerPhase.idle ? color : AppColors.text3)),
+                    ),
+                ]),
+                const SizedBox(height: 28),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Opacity(opacity: idle ? 0.4 : 1, child: RoundButton(icon: Iconsax.refresh_2, size: 72, color: AppColors.surface2, onTap: idle ? null : t.reset, tooltip: s.timerReset)),
+                  const SizedBox(width: 24),
+                  RoundButton(icon: e.running ? Iconsax.pause : Iconsax.play, size: 72, color: AppColors.lime, glow: true, onTap: t.toggle),
+                  const SizedBox(width: 24),
+                  Opacity(opacity: (idle || e.phase == TimerPhase.done) ? 0.4 : 1, child: RoundButton(icon: Iconsax.next, size: 72, color: AppColors.surface2, onTap: (idle || e.phase == TimerPhase.done) ? null : t.skip)),
+                ]),
+                const SizedBox(height: 30),
+                if (t.config.name == 'custom' && idle) Padding(padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad), child: _CustomEditor(t: t)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad),
+                  child: Column(children: [
+                    ListRow(height: 64, icon: Iconsax.volume_high, title: s.timerSound, onTap: () => t.setFlags(sound: !t.soundOn), trailing: Switch(value: t.soundOn, onChanged: (v) => t.setFlags(sound: v))),
+                    const SizedBox(height: 8),
+                    ListRow(height: 64, icon: Iconsax.mobile, title: s.timerVibration, onTap: () => t.setFlags(vibrate: !t.vibration), trailing: Switch(value: t.vibration, onChanged: (v) => t.setFlags(vibrate: v))),
                   ]),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                for (var i = 1; i <= t.config.rounds && t.config.rounds <= 14; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: e.round == i && e.phase == TimerPhase.work ? 26 : 10,
-                    height: 10,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), color: i < e.round || e.phase == TimerPhase.done ? AppColors.primary : (i == e.round && e.phase != TimerPhase.idle ? color : AppColors.border)),
-                  ),
-              ]),
-              const SizedBox(height: 28),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                RoundButton(icon: Icons.restart_alt_rounded, size: 58, onTap: idle ? null : t.reset, tooltip: s.timerReset),
-                const SizedBox(width: 26),
-                Pressable(
-                  onTap: t.toggle,
-                  scale: 0.9,
-                  child: Container(
-                    width: 96,
-                    height: 96,
-                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight), boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.5), blurRadius: 30, spreadRadius: 1)]),
-                    child: Icon(e.running ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 54),
-                  ),
-                ),
-                const SizedBox(width: 26),
-                RoundButton(icon: Icons.skip_next_rounded, size: 58, onTap: (idle || e.phase == TimerPhase.done) ? null : t.skip),
-              ]),
-              const SizedBox(height: 30),
-              if (t.config.name == 'custom' && idle) _CustomEditor(t: t),
-              AppCard(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Column(children: [
-                  SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(s.timerSound, style: const TextStyle(fontWeight: FontWeight.w700)), value: t.soundOn, onChanged: (v) => t.setFlags(sound: v)),
-                  const Divider(height: 1),
-                  SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(s.timerVibration, style: const TextStyle(fontWeight: FontWeight.w700)), value: t.vibration, onChanged: (v) => t.setFlags(vibrate: v)),
+                const SizedBox(height: 14),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  const Icon(Iconsax.mobile, size: 14, color: AppColors.text3),
+                  const SizedBox(width: 6),
+                  Text(s.timerKeepScreen, style: AppTheme.caption.copyWith(fontSize: 12, color: AppColors.text3)),
                 ]),
-              ),
-              const SizedBox(height: 10),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Icon(Icons.screen_lock_portrait_rounded, size: 14, color: AppColors.textSecondary),
-                const SizedBox(width: 6),
-                Text(s.timerKeepScreen, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-              ]),
-            ],
+              ],
+            ),
           ),
-        ),
+        ]),
       ),
     );
   }
@@ -199,23 +181,17 @@ class _TimerRingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const stroke = 16.0;
+    const stroke = 14.0;
     final rect = Offset(stroke, stroke) & Size(size.width - stroke * 2, size.height - stroke * 2);
-    canvas.drawArc(rect, 0, math.pi * 2, false, Paint()..style = PaintingStyle.stroke..strokeWidth = stroke..color = AppColors.border.withValues(alpha: 0.6));
+    canvas.drawArc(rect, 0, math.pi * 2, false, Paint()..style = PaintingStyle.stroke..strokeWidth = stroke..color = AppColors.surface2);
     // кольцо «убывает» по ходу фазы: остаток времени = незакрашенная часть
     final remaining = 1 - progress;
     if (remaining <= 0) return;
-    final glow = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke + 8
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12)
-      ..color = color.withValues(alpha: 0.4);
     final arc = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
       ..color = color;
-    canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * remaining, false, glow);
     canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * remaining, false, arc);
   }
 

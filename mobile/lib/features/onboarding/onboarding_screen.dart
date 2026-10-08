@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -13,7 +14,9 @@ import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/forms.dart';
+import '../../core/widgets/photo.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/sport.dart';
 import '../../data/repositories.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
@@ -116,98 +119,134 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  /// Фото шага: имя/тело — onb_welcome, опыт/цель — onb_goal, секции и финал — onb_sections.
+  String get _photoName => _step <= 3 ? 'onb_welcome' : (_step <= 5 ? 'onb_goal' : 'onb_sections');
+
+  String _title(S s) => switch (_step) {
+        0 => s.onbWelcomeTitle,
+        1 => s.onbNameTitle,
+        2 => s.onbBirthTitle,
+        3 => s.onbBodyTitle,
+        4 => s.onbExpTitle,
+        5 => s.onbGoalTitle,
+        6 => s.onbSectionsTitle,
+        _ => s.onbFinishTitle,
+      };
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final last = _step == _steps - 1;
+    final media = MediaQuery.of(context);
+    final keyboard = media.viewInsets.bottom > 0;
+    // с клавиатурой фото-шапку ужимаем, чтобы шит с полем не вылез за экран
+    final photoH = keyboard ? 190.0 : (media.size.height * 0.38).clamp(250.0, 380.0);
     return Scaffold(
-      body: GlowBackground(
-        child: Stack(children: [
-          SafeArea(
-            child: Column(children: [
-              Padding(
+      backgroundColor: AppColors.bg,
+      body: Stack(children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            child: PhotoHero(_photoName, key: ValueKey(_photoName), height: photoH + 24, icon: Iconsax.gallery, bottomFade: 0.8),
+          ),
+        ),
+        Column(children: [
+          // шапка поверх фото: назад / «Пропустить», заголовок шага и индикатор страниц
+          SizedBox(
+            height: photoH - 24,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
                 padding: const EdgeInsets.fromLTRB(AppSizes.pad, 12, AppSizes.pad, 0),
-                child: Row(children: [
-                  if (_step > 0 && !last)
-                    RoundButton(icon: Icons.arrow_back_rounded, size: 42, onTap: () => _go(-1))
-                  else
-                    const SizedBox(width: 42),
-                  const SizedBox(width: 14),
-                  Expanded(child: _Progress(step: _step, total: _steps)),
-                  const SizedBox(width: 14),
-                  if (!last)
-                    GestureDetector(
-                      onTap: () => _finish(skip: true),
-                      child: Padding(padding: const EdgeInsets.all(8), child: Text(s.skip, style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w700))),
-                    )
-                  else
-                    const SizedBox(width: 42),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    if (_step > 0 && !last)
+                      RoundButton(icon: Iconsax.arrow_left_2, size: 42, onTap: () => _go(-1), tooltip: MaterialLocalizations.of(context).backButtonTooltip)
+                    else
+                      const SizedBox(height: 42),
+                    const Spacer(),
+                    if (!last) SkipPill(label: s.skip, onTap: () => _finish(skip: true)),
+                  ]),
+                  const Spacer(),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    child: Text(
+                      _title(s).toUpperCase(),
+                      key: ValueKey(_step),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.display(40, color: last ? AppColors.lime : AppColors.text),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Align(alignment: Alignment.centerLeft, child: PageDots(count: _steps, index: _step)),
+                  const SizedBox(height: 4),
                 ]),
               ),
-              Expanded(
-                child: PageView(
-                  controller: _page,
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [_welcome(s), _nameStep(s), _birthStep(s), _bodyStep(s), _expStep(s), _goalStep(s), _sectionsStep(s), _finishStep(s)],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSizes.pad, 8, AppSizes.pad, 20),
-                child: PrimaryButton(
-                  label: last ? s.letsGo : s.next,
-                  loading: _busy,
-                  onTap: last ? () => _finish() : () => _go(1),
-                ),
-              ),
-            ]),
+            ),
           ),
-          ConfettiBurst(controller: _confetti),
+          // шит surface1 наезжает на фото на 24px (photoH - 24 выше)
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(color: AppColors.surface1, borderRadius: BorderRadius.vertical(top: Radius.circular(AppSizes.rSheet))),
+              child: Column(children: [
+                Expanded(
+                  child: PageView(
+                    controller: _page,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [_welcome(s), _nameStep(s), _birthStep(s), _bodyStep(s), _expStep(s), _goalStep(s), _sectionsStep(s), _finishStep(s)],
+                  ),
+                ),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSizes.pad, 8, AppSizes.pad, 16),
+                    child: PrimaryButton(
+                      label: last ? s.letsGo : s.next,
+                      loading: _busy,
+                      onTap: last ? () => _finish() : () => _go(1),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
         ]),
-      ),
+        ConfettiBurst(controller: _confetti),
+      ]),
     );
   }
 
-  Widget _stepBox(String title, {String? sub, required Widget child, bool scroll = true}) {
-    final content = Padding(
-      padding: const EdgeInsets.fromLTRB(AppSizes.pad, 28, AppSizes.pad, 12),
+  /// Содержимое шита шага: необязательная подпись (Section 18) и тело, прокручиваемое при нехватке места.
+  Widget _stepBox({String? sub, required Widget child}) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(AppSizes.pad, 24, AppSizes.pad, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: AppTheme.head(28)),
-        if (sub != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(sub, style: const TextStyle(color: AppColors.textSecondary, height: 1.4))),
-        const SizedBox(height: 24),
+        if (sub != null) Padding(padding: const EdgeInsets.only(bottom: 16), child: Text(sub, style: AppTheme.title(18, w: FontWeight.w600))),
         child,
       ]),
     );
-    return scroll ? SingleChildScrollView(child: content) : content;
   }
 
-  Widget _welcome(S s) => Padding(
-        padding: const EdgeInsets.all(AppSizes.pad),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+  Widget _welcome(S s) => _stepBox(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0.6, end: 1),
             duration: const Duration(milliseconds: 900),
             curve: Curves.elasticOut,
             builder: (_, v, child) => Transform.scale(scale: v, child: child),
-            child: Container(
-              width: 150,
-              height: 150,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.5), blurRadius: 50, spreadRadius: 4)],
-              ),
-              child: const Icon(Icons.sports_mma, size: 74, color: Colors.white),
-            ),
+            child: const IconBadge(Iconsax.weight, size: 64, color: AppColors.onLime, bg: AppColors.lime),
           ),
-          const SizedBox(height: 40),
-          Text(s.onbWelcomeTitle, textAlign: TextAlign.center, style: AppTheme.head(30)),
-          const SizedBox(height: 14),
-          Text(s.onbWelcomeSub, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary, height: 1.45, fontSize: 16)),
+          const SizedBox(width: 16),
+          Expanded(child: Text(s.onbWelcomeSub, style: AppTheme.title(16, color: AppColors.text2, w: FontWeight.w400).copyWith(height: 1.45))),
         ]),
       );
 
   Widget _nameStep(S s) => _stepBox(
-        s.onbNameTitle,
         child: Column(children: [
           Center(
             child: Pressable(
@@ -215,26 +254,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               scale: 0.93,
               child: Stack(children: [
                 Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.card, border: Border.all(color: AppColors.border, width: 2), image: _avatar == null ? null : DecorationImage(image: MemoryImage(_avatar!), fit: BoxFit.cover)),
-                  child: _avatar == null ? const Icon(Icons.person_rounded, size: 56, color: AppColors.textSecondary) : null,
+                  width: 104,
+                  height: 104,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.surface2, border: Border.all(color: AppColors.stroke), image: _avatar == null ? null : DecorationImage(image: MemoryImage(_avatar!), fit: BoxFit.cover)),
+                  child: _avatar == null ? const Icon(Iconsax.user, size: 44, color: AppColors.text3) : null,
                 ),
-                Positioned(right: 0, bottom: 0, child: Container(width: 38, height: 38, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.primary), child: const Icon(Icons.camera_alt_rounded, size: 20))),
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(width: 36, height: 36, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: AppColors.limeGrad), child: const Icon(Iconsax.camera, size: 18, color: AppColors.onLime)),
+                ),
               ]),
             ),
           ),
           const SizedBox(height: 8),
-          Text(s.onbPhoto, style: const TextStyle(color: AppColors.textSecondary)),
-          const SizedBox(height: 24),
-          TextField(controller: _name, textCapitalization: TextCapitalization.words, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700), decoration: InputDecoration(hintText: s.onbNameHint)),
+          Text(s.onbPhoto, style: AppTheme.caption),
+          const SizedBox(height: 20),
+          TextField(
+            controller: _name,
+            textCapitalization: TextCapitalization.words,
+            style: AppTheme.title(18),
+            decoration: InputDecoration(hintText: s.onbNameHint, prefixIcon: const Icon(Iconsax.user, size: 20)),
+          ),
         ]),
       );
 
   Widget _birthStep(S s) {
     final lang = context.read<SessionController>().lang;
     return _stepBox(
-      s.onbBirthTitle,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         DateField(
           label: s.birthDate,
@@ -246,19 +293,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           onPicked: (d) => setState(() => _birth = d),
         ),
         const SizedBox(height: 24),
-        Text(s.onbGender, style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+        Text(s.onbGender, style: AppTheme.title(18, w: FontWeight.w600)),
+        const SizedBox(height: 12),
+        ChoiceCard(icon: Iconsax.man, label: s.genderM, selected: _gender == 'm', onTap: () => setState(() => _gender = 'm')),
         const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: ChoiceCard(icon: Icons.male_rounded, label: s.genderM, selected: _gender == 'm', onTap: () => setState(() => _gender = 'm'))),
-          const SizedBox(width: 12),
-          Expanded(child: ChoiceCard(icon: Icons.female_rounded, label: s.genderF, selected: _gender == 'f', onTap: () => setState(() => _gender = 'f'))),
-        ]),
+        ChoiceCard(icon: Iconsax.woman, label: s.genderF, selected: _gender == 'f', onTap: () => setState(() => _gender = 'f')),
       ]),
     );
   }
 
   Widget _bodyStep(S s) => _stepBox(
-        s.onbBodyTitle,
         child: Column(children: [
           NumberStepper(label: s.height, value: _height, min: 100, max: 230, onChanged: (v) => setState(() {
                 _height = v.toInt();
@@ -273,36 +317,33 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
 
   Widget _expStep(S s) {
-    final opts = [('newbie', s.expNewbie, Icons.emoji_nature_rounded), ('1_3', s.exp1_3, Icons.trending_up_rounded), ('3_plus', s.exp3plus, Icons.military_tech_rounded), ('pro', s.expPro, Icons.emoji_events_rounded)];
+    final opts = [('newbie', s.expNewbie, Iconsax.happyemoji), ('1_3', s.exp1_3, Iconsax.status_up), ('3_plus', s.exp3plus, Iconsax.medal), ('pro', s.expPro, Iconsax.cup)];
     return _stepBox(
-      s.onbExpTitle,
       child: Column(children: [
-        for (final o in opts) Padding(padding: const EdgeInsets.only(bottom: 12), child: ChoiceCard(icon: o.$3, label: o.$2, selected: _experience == o.$1, onTap: () => setState(() => _experience = o.$1))),
+        for (final o in opts) Padding(padding: const EdgeInsets.only(bottom: 10), child: ChoiceCard(icon: o.$3, label: o.$2, selected: _experience == o.$1, onTap: () => setState(() => _experience = o.$1))),
       ]),
     );
   }
 
   Widget _goalStep(S s) {
-    final opts = [('lose_weight', s.goalLose, Icons.monitor_weight_rounded), ('get_fit', s.goalFit, Icons.fitness_center_rounded), ('learn', s.goalLearn, Icons.sports_mma), ('compete', s.goalCompete, Icons.emoji_events_rounded)];
+    final opts = [('lose_weight', s.goalLose, Iconsax.weight_1), ('get_fit', s.goalFit, Iconsax.weight), ('learn', s.goalLearn, Iconsax.award), ('compete', s.goalCompete, Iconsax.cup)];
     return _stepBox(
-      s.onbGoalTitle,
       child: Column(children: [
-        for (final o in opts) Padding(padding: const EdgeInsets.only(bottom: 12), child: ChoiceCard(icon: o.$3, label: o.$2, selected: _goal == o.$1, onTap: () => setState(() => _goal = o.$1))),
+        for (final o in opts) Padding(padding: const EdgeInsets.only(bottom: 10), child: ChoiceCard(icon: o.$3, label: o.$2, selected: _goal == o.$1, onTap: () => setState(() => _goal = o.$1))),
       ]),
     );
   }
 
   Widget _sectionsStep(S s) => _stepBox(
-        s.onbSectionsTitle,
         sub: s.onbSectionsSub,
         child: Column(children: [
           for (final sec in _allSections)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: 10),
+              // цвет секции с сервера не используем — секция обозначается иконкой в круге surface3
               child: ChoiceCard(
                 icon: iconByName(sec.icon),
                 label: sec.name,
-                accent: AppColors.parse(sec.color),
                 selected: _sections.contains(sec.id),
                 onTap: () => setState(() => _sections.contains(sec.id) ? _sections.remove(sec.id) : _sections.add(sec.id)),
               ),
@@ -312,44 +353,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _finishStep(S s) => Padding(
         padding: const EdgeInsets.all(AppSizes.pad),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
             duration: const Duration(milliseconds: 800),
             curve: Curves.elasticOut,
             builder: (_, v, child) => Transform.scale(scale: v, child: child),
-            child: Container(
-              width: 130,
-              height: 130,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.gold.withValues(alpha: 0.18), border: Border.all(color: AppColors.gold, width: 3)),
-              child: Icon(Icons.emoji_events_rounded, size: 66, color: AppColors.gold),
-            ),
+            child: const IconBadge(Iconsax.cup, size: 72, color: AppColors.onLime, bg: AppColors.lime),
           ),
-          const SizedBox(height: 36),
-          Text(s.onbFinishTitle, style: AppTheme.head(30)),
-          const SizedBox(height: 12),
-          Text(s.onbFinishSub, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary, height: 1.45, fontSize: 16)),
+          const SizedBox(width: 16),
+          Expanded(child: Text(s.onbFinishSub, style: AppTheme.title(16, color: AppColors.text2, w: FontWeight.w400).copyWith(height: 1.45))),
         ]),
       );
-}
-
-class _Progress extends StatelessWidget {
-  final int step;
-  final int total;
-  const _Progress({required this.step, required this.total});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(children: [
-      for (var i = 0; i < total; i++)
-        Expanded(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            height: 5,
-            margin: const EdgeInsets.symmetric(horizontal: 2),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), color: i <= step ? AppColors.primary : AppColors.border),
-          ),
-        ),
-    ]);
-  }
 }

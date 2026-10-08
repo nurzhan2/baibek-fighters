@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../../controllers/home_controller.dart';
 import '../../core/errors.dart';
@@ -66,9 +67,9 @@ class _RatingFormState extends State<RatingForm> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 24),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(s.rateClass, style: AppTheme.head(22)),
+        Text(s.rateClass, style: AppTheme.title(22)),
         const SizedBox(height: 6),
-        Text(widget.title.isEmpty ? s.rateSub : '${widget.title} · ${s.rateSub}', textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+        Text(widget.title.isEmpty ? s.rateSub : '${widget.title} · ${s.rateSub}', textAlign: TextAlign.center, style: AppTheme.caption.copyWith(fontSize: 14)),
         const SizedBox(height: 22),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           for (var i = 1; i <= 5; i++)
@@ -84,7 +85,7 @@ class _RatingFormState extends State<RatingForm> {
                   scale: i <= _stars ? 1.15 : 1,
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutBack,
-                  child: Icon(i <= _stars ? Icons.star_rounded : Icons.star_outline_rounded, size: 46, color: i <= _stars ? AppColors.gold : AppColors.textSecondary),
+                  child: Icon(i <= _stars ? Iconsax.star_1 : Iconsax.star, size: 44, color: i <= _stars ? AppColors.lime : AppColors.text3),
                 ),
               ),
             ),
@@ -94,7 +95,7 @@ class _RatingFormState extends State<RatingForm> {
         const SizedBox(height: 18),
         PrimaryButton(label: s.send, loading: _busy, onTap: _stars == 0 ? null : _send),
         const SizedBox(height: 6),
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s.rateLater, style: const TextStyle(color: AppColors.textSecondary))),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s.rateLater, style: AppTheme.title(14, color: AppColors.text2))),
       ]),
     );
   }

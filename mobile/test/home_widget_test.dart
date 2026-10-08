@@ -24,14 +24,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    expect(find.text('Привет, Ерлан!'), findsOneWidget);
-    expect(find.text('Бокс + ММА · 12 занятий'), findsOneWidget);
-    expect(find.text('из 12'), findsOneWidget);
-    expect(find.text('Мой QR'), findsOneWidget);
+    // герой: приветствие капсом в две строки, плитки абонемента и стрика
+    expect(find.textContaining('ПРИВЕТ,', findRichText: true), findsOneWidget);
+    expect(find.text('Абонемент'), findsOneWidget);
+    expect(find.textContaining(' / 12'), findsOneWidget);
+    expect(find.text('Стрик'), findsOneWidget);
     expect(find.text('9'), findsWidgets); // стрик
+    expect(find.text('Мой QR'), findsWidgets);
     expect(find.text('Главная'), findsOneWidget);
     expect(find.text('Расписание'), findsOneWidget);
-    expect(find.text('Профиль'), findsOneWidget);
 
     // уходим с экрана, чтобы остановить анимации и таймеры
     await tester.pumpWidget(const SizedBox());
@@ -48,7 +49,7 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 300));
     }
-    expect(find.text('Вход в зал'), findsOneWidget);
+    expect(find.text('ВХОД'), findsOneWidget);
     expect(find.text('Получить код'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, '7001234567');
@@ -57,14 +58,14 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 300));
     }
-    expect(find.text('Введите код'), findsOneWidget);
+    expect(find.text('ВВЕДИТЕ КОД'), findsOneWidget);
 
     // код 0000 из демо → новый номер попадает на онбординг
     await tester.enterText(find.byType(TextField).first, '0000');
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 300));
     }
-    expect(find.text('Добро пожаловать в зал!'), findsOneWidget);
+    expect(find.text('ДОБРО ПОЖАЛОВАТЬ В ЗАЛ!'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump();

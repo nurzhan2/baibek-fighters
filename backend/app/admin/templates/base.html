@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}Админка{% endblock %} · {{ cfg.get('gym_name', 'Baibek Fighters') }}</title>
 <link rel="stylesheet" href="/admin/static/admin.css">
-{% if cfg.get('color_primary') %}<style>:root{--red:{{ cfg.color_primary }};--gold:{{ cfg.color_accent }};--bg:{{ cfg.color_bg }}}</style>{% endif %}
 </head>
 <body>
 {% macro csrf_field() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}

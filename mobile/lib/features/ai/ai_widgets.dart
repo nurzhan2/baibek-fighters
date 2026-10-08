@@ -1,10 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/pressable.dart';
 import '../../l10n/app_localizations.dart';
 
 String mealLabel(S s, String meal) => switch (meal) {
@@ -15,22 +18,22 @@ String mealLabel(S s, String meal) => switch (meal) {
     };
 
 IconData mealIcon(String meal) => switch (meal) {
-      'breakfast' => Icons.free_breakfast_rounded,
-      'lunch' => Icons.lunch_dining_rounded,
-      'dinner' => Icons.dinner_dining_rounded,
-      _ => Icons.cookie_rounded,
+      'breakfast' => Iconsax.coffee,
+      'lunch' => Iconsax.menu_board,
+      'dinner' => Iconsax.cup,
+      _ => Iconsax.cake,
     };
 
-/// Цвет кольца: до нормы — красный бренд, у нормы — зелёный, с перебором — оранжевый.
+/// Цвет кольца: до нормы — лайм, у нормы — зелёный, с перебором — тёплый.
 Color ringColor(int eaten, int norm) {
-  if (norm <= 0) return AppColors.primary;
+  if (norm <= 0) return AppColors.lime;
   final r = eaten / norm;
-  if (r > 1.05) return AppColors.warning;
+  if (r > 1.05) return AppColors.warm;
   if (r >= 0.9) return AppColors.success;
-  return AppColors.primary;
+  return AppColors.lime;
 }
 
-/// Кольцо калорий: заливка = съедено / норма, внутри — число и подпись.
+/// Кольцо калорий (используется компактной карточкой на главной): заливка = съедено / норма.
 class CalorieRing extends StatelessWidget {
   final int eaten;
   final int norm;
@@ -55,10 +58,10 @@ class CalorieRing extends StatelessWidget {
           painter: _CaloriePainter(progress: v, stroke: stroke, color: color),
           child: Center(
             child: compact
-                ? Text(formatNum(eaten), style: AppTheme.head(size * 0.26))
+                ? Text(formatNum(eaten), style: AppTheme.display(size * 0.3))
                 : Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(formatNum(eaten), style: AppTheme.head(size * 0.22)),
-                    Text(norm > 0 ? '/ ${formatNum(norm)} ${s.aiKcalUnit}' : s.aiKcalUnit, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+                    Text(formatNum(eaten), style: AppTheme.display(size * 0.26)),
+                    Text(norm > 0 ? '/ ${formatNum(norm)} ${s.aiKcalUnit}' : s.aiKcalUnit, style: AppTheme.caption),
                   ]),
           ),
         ),
@@ -80,24 +83,14 @@ class _CaloriePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
-      ..color = AppColors.border.withValues(alpha: 0.7);
+      ..color = AppColors.surface3;
     canvas.drawArc(rect, 0, math.pi * 2, false, track);
     if (progress <= 0) return;
-    final glow = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke + 6
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10)
-      ..color = color.withValues(alpha: 0.35);
     final fill = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
-      ..shader = SweepGradient(
-        startAngle: -math.pi / 2,
-        endAngle: 3 * math.pi / 2,
-        colors: [Color.lerp(color, Colors.black, 0.35)!, color],
-      ).createShader(rect);
-    canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * progress, false, glow);
+      ..color = color;
     canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * progress, false, fill);
   }
 
@@ -105,35 +98,39 @@ class _CaloriePainter extends CustomPainter {
   bool shouldRepaint(_CaloriePainter old) => old.progress != progress || old.color != color;
 }
 
-/// Полоска БЖУ: «Белки 83 / 144 г».
-class MacroBar extends StatelessWidget {
+/// Мини-карточка макронутриента (жиры / углеводы): подпись, «съедено / норма».
+class MacroMini extends StatelessWidget {
   final String label;
   final double value;
   final int target;
-  final Color color;
-  const MacroBar({super.key, required this.label, required this.value, required this.target, required this.color});
+  final String unit;
+  const MacroMini({super.key, required this.label, required this.value, required this.target, required this.unit});
 
   @override
   Widget build(BuildContext context) {
     final f = target <= 0 ? 0.0 : (value / target).clamp(0.0, 1.0);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 6),
-      TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: f),
-        duration: const Duration(milliseconds: 800),
-        curve: Curves.easeOutCubic,
-        builder: (_, v, _) => ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: Stack(children: [
-            Container(height: 6, color: AppColors.border),
-            FractionallySizedBox(widthFactor: v, child: Container(height: 6, color: color)),
-          ]),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(AppSizes.rCard)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: AppTheme.caption.copyWith(fontSize: 14)),
+        const SizedBox(height: 4),
+        Text(target > 0 ? '${value.round()} / $target $unit' : '${value.round()} $unit', style: AppTheme.title(16, w: FontWeight.w600)),
+        const SizedBox(height: 10),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: f),
+          duration: const Duration(milliseconds: 800),
+          curve: Curves.easeOutCubic,
+          builder: (_, v, _) => ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: Stack(children: [
+              Container(height: 4, color: AppColors.surface3),
+              FractionallySizedBox(widthFactor: v, child: Container(height: 4, color: AppColors.lime)),
+            ]),
+          ),
         ),
-      ),
-      const SizedBox(height: 6),
-      Text(target > 0 ? '${value.round()} / $target' : '${value.round()}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-    ]);
+      ]),
+    );
   }
 }
 
@@ -145,14 +142,14 @@ class AiDisclaimer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.info_outline_rounded, size: 14, color: AppColors.textSecondary)),
+      const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Iconsax.info_circle, size: 14, color: AppColors.text3)),
       const SizedBox(width: 6),
-      Expanded(child: Text(text, style: const TextStyle(color: AppColors.textSecondary, fontSize: 11.5, height: 1.35))),
+      Expanded(child: Text(text, style: AppTheme.caption.copyWith(color: AppColors.text3, fontSize: 12))),
     ]);
   }
 }
 
-/// Чип-«таблетка» выбора (приём пищи, день плана). Подпись выбранного — белая: на красной подложке иначе не читается.
+/// Чип выбора (приём пищи): выбран — лайм-градиент и чёрный текст, иначе surface3.
 class PickChip extends StatelessWidget {
   final String label;
   final bool selected;
@@ -162,16 +159,25 @@ class PickChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
-      labelStyle: TextStyle(color: selected ? Colors.white : AppColors.text, fontWeight: FontWeight.w700),
-      selectedColor: AppColors.primary.withValues(alpha: 0.45),
-      backgroundColor: AppColors.cardHigh,
-      side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
-      showCheckmark: false,
-      avatar: icon == null ? null : Icon(icon, size: 16, color: selected ? Colors.white : AppColors.textSecondary),
+    final fg = selected ? AppColors.onLime : AppColors.text;
+    return Pressable(
+      onTap: onTap,
+      scale: 0.95,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        height: AppSizes.chip,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          gradient: selected ? AppColors.limeGrad : null,
+          color: selected ? null : AppColors.surface3,
+          borderRadius: BorderRadius.circular(AppSizes.rField),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[Icon(icon, size: 16, color: fg), const SizedBox(width: 6)],
+          Text(label, style: AppTheme.title(15, color: fg)),
+        ]),
+      ),
     );
   }
 }

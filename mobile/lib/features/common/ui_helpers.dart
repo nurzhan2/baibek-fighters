@@ -16,9 +16,9 @@ String statusLabel(S s, Membership m) => switch (m.status) {
 Color statusColor(Membership m) => switch (m.status) {
       'active' => AppColors.success,
       'frozen' => AppColors.frozen,
-      'exhausted' => AppColors.warning,
+      'exhausted' => AppColors.warm,
       'expired' => AppColors.danger,
-      _ => AppColors.textSecondary,
+      _ => AppColors.text2,
     };
 
 /// «Сегодня» / «Завтра» / «пн, 12 окт».

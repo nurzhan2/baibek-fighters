@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
@@ -11,7 +12,8 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import 'ui_helpers.dart';
 
-/// Цифровая карта абонемента с кольцом (ТЗ 4.2).
+/// Цифровая карта абонемента с кольцом (ТЗ 4.2). По стайлгайду v2 — плотная плитка surface2 без градиента:
+/// кольцо лайм (заморожен — голубой), статус — пилюля.
 class MembershipCardView extends StatelessWidget {
   final Membership membership;
   final String lang;
@@ -32,10 +34,8 @@ class MembershipCardView extends StatelessWidget {
 
     return AppCard(
       onTap: onTap,
-      padding: const EdgeInsets.all(20),
-      gradient: const LinearGradient(colors: [Color(0xFF2A1013), AppColors.card], begin: Alignment.topLeft, end: Alignment.bottomRight),
-      borderColor: AppColors.primary.withValues(alpha: 0.25),
-      radius: 26,
+      padding: const EdgeInsets.all(18),
+      radius: AppSizes.rPhoto,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -45,20 +45,20 @@ class MembershipCardView extends StatelessWidget {
                 used: m.visitsUsed,
                 total: m.visitsTotal,
                 size: ringSize,
-                stroke: 11,
-                color: m.status == 'frozen' ? AppColors.frozen : AppColors.primary,
+                stroke: 10,
+                color: m.status == 'frozen' ? AppColors.frozen : AppColors.lime,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (m.unlimited)
-                      Text('∞', style: AppTheme.head(46))
+                      Text('∞', style: AppTheme.display(44))
                     else
                       TweenAnimationBuilder<int>(
                         tween: IntTween(begin: 0, end: m.visitsUsed),
                         duration: const Duration(milliseconds: 1000),
-                        builder: (_, v, _) => Text('$v', style: AppTheme.head(40)),
+                        builder: (_, v, _) => Text('$v', style: AppTheme.display(38)),
                       ),
-                    Text(m.unlimited ? s.unlimited : s.visitsOfTotal(m.visitsTotal.toString()), style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600, fontSize: 13)),
+                    Text(m.unlimited ? s.unlimited : s.visitsOfTotal(m.visitsTotal.toString()), style: AppTheme.caption.copyWith(fontSize: 13)),
                   ],
                 ),
               ),
@@ -67,24 +67,24 @@ class MembershipCardView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.membershipCard.toUpperCase(), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w700)),
+                    Text(s.membershipCard, style: AppTheme.caption.copyWith(fontSize: 13)),
                     const SizedBox(height: 4),
-                    Text(m.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.head(17)),
+                    Text(m.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(18)),
                     const SizedBox(height: 10),
                     StatusPill(statusLabel(s, m), color: color),
                     const SizedBox(height: 10),
                     if (m.status == 'frozen' && m.frozenUntil != null)
-                      Text(s.frozenUntilDate(Fmt.dayMonthShort(parseDate(m.frozenUntil!), lang)), style: const TextStyle(color: AppColors.frozen, fontWeight: FontWeight.w600))
+                      Text(s.frozenUntilDate(Fmt.dayMonthShort(parseDate(m.frozenUntil!), lang)), style: AppTheme.title(14, color: AppColors.frozen))
                     else if (ends != null)
                       Text(
                         '${s.validUntil(ends)}${m.daysLeft != null && m.isActive ? ' · ${s.daysLeftN(m.daysLeft!)}' : ''}',
-                        style: const TextStyle(color: AppColors.textSecondary, height: 1.35),
+                        style: AppTheme.caption.copyWith(fontSize: 14, height: 1.35),
                       )
                     else
-                      Text(s.afterFirstVisit, style: const TextStyle(color: AppColors.textSecondary)),
+                      Text(s.afterFirstVisit, style: AppTheme.caption.copyWith(fontSize: 14)),
                     if (!m.unlimited && m.isActive) ...[
                       const SizedBox(height: 4),
-                      Text(s.visitsLeftN(m.visitsLeft ?? 0), style: TextStyle(color: (m.visitsLeft ?? 0) <= 2 ? AppColors.warning : AppColors.textSecondary, fontWeight: FontWeight.w600)),
+                      Text(s.visitsLeftN(m.visitsLeft ?? 0), style: AppTheme.title(14, color: (m.visitsLeft ?? 0) <= 2 ? AppColors.warm : AppColors.text2)),
                     ],
                   ],
                 ),
@@ -95,40 +95,9 @@ class MembershipCardView extends StatelessWidget {
             const SizedBox(height: 18),
             Row(
               children: [
-                if (onQr != null)
-                  Expanded(
-                    child: Pressable(
-                      onTap: onQr,
-                      scale: 0.96,
-                      child: Container(
-                        height: 52,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]),
-                          borderRadius: BorderRadius.circular(26),
-                          boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.4), blurRadius: 18, offset: const Offset(0, 6))],
-                        ),
-                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          const Icon(Icons.qr_code_2_rounded, size: 24),
-                          const SizedBox(width: 8),
-                          Text(s.myQr, style: AppTheme.head(15, w: FontWeight.w700)),
-                        ]),
-                      ),
-                    ),
-                  ),
+                if (onQr != null) Expanded(child: PrimaryButton(label: s.myQr, icon: Iconsax.scan_barcode, onTap: onQr)),
                 if (onQr != null && onRenew != null && needRenew) const SizedBox(width: 10),
-                if (onRenew != null && needRenew)
-                  Expanded(
-                    child: Pressable(
-                      onTap: onRenew,
-                      scale: 0.96,
-                      child: Container(
-                        height: 52,
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(26), border: Border.all(color: AppColors.gold, width: 1.5)),
-                        alignment: Alignment.center,
-                        child: Text(s.renew, style: AppTheme.head(15, color: AppColors.gold, w: FontWeight.w700)),
-                      ),
-                    ),
-                  ),
+                if (onRenew != null && needRenew) Expanded(child: PrimaryButton(label: s.renew, outlined: true, onTap: onRenew)),
               ],
             ),
           ],
@@ -147,17 +116,16 @@ class NoMembershipCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return AppCard(
-      padding: EdgeInsets.all(24),
-      radius: 26,
-      gradient: LinearGradient(colors: [Color(0xFF2A1013), AppColors.card], begin: Alignment.topLeft, end: Alignment.bottomRight),
+      padding: const EdgeInsets.all(24),
+      radius: AppSizes.rPhoto,
       child: Column(children: [
-        MembershipRing(used: 0, total: 12, size: 110, stroke: 10, child: Icon(Icons.confirmation_number_rounded, size: 36, color: AppColors.textSecondary)),
+        MembershipRing(used: 0, total: 12, size: 110, stroke: 10, child: const Icon(Iconsax.ticket, size: 36, color: AppColors.text3)),
         const SizedBox(height: 16),
-        Text(s.noMembership, style: AppTheme.head(20)),
+        Text(s.noMembership, style: AppTheme.title(20)),
         const SizedBox(height: 6),
-        Text(s.noMembershipSub, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+        Text(s.noMembershipSub, textAlign: TextAlign.center, style: AppTheme.caption.copyWith(fontSize: 14)),
         const SizedBox(height: 18),
-        PrimaryButton(label: s.buyMembership, onTap: onBuy, icon: Icons.shopping_bag_rounded),
+        PrimaryButton(label: s.buyMembership, onTap: onBuy, icon: Iconsax.shopping_bag),
       ]),
     );
   }

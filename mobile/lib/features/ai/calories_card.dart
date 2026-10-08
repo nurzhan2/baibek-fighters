@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/ai_controller.dart';
@@ -39,29 +40,29 @@ class _CaloriesCardState extends State<CaloriesCard> {
     final ready = norm?.ready == true;
     return AppCard(
       onTap: () => context.go('/assistant'),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       child: Row(children: [
-        CalorieRing(eaten: eaten, norm: ready ? norm!.kcal : 0, size: 84, stroke: 9, compact: true),
-        const SizedBox(width: 16),
+        CalorieRing(eaten: eaten, norm: ready ? norm!.kcal : 0, size: 72, stroke: 8, compact: true),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.aiCalToday.toUpperCase(), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
+            Text(s.aiCalToday, style: AppTheme.title(18)),
+            const SizedBox(height: 2),
             if (day == null)
-              Text(s.assistantTitle, style: AppTheme.head(18))
+              Text(s.assistantTitle, style: AppTheme.caption.copyWith(fontSize: 14))
             else if (ready)
-              Text(s.aiKcalOf(formatNum(eaten), formatNum(norm!.kcal)), style: AppTheme.head(17))
+              Text(s.aiKcalOf(formatNum(eaten), formatNum(norm!.kcal)), style: AppTheme.caption.copyWith(fontSize: 14))
             else
-              Text(s.aiProfileIncomplete, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.3)),
-            const SizedBox(height: 6),
+              Text(s.aiProfileIncomplete, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.caption.copyWith(fontSize: 13)),
+            const SizedBox(height: 8),
             Row(children: [
-              Icon(Icons.photo_camera_rounded, size: 15, color: AppColors.primary),
+              const Icon(Iconsax.camera, size: 16, color: AppColors.lime),
               const SizedBox(width: 6),
-              Flexible(child: Text(s.aiSnap, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700, fontSize: 13))),
+              Flexible(child: Text(s.aiSnap, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(13, color: AppColors.lime))),
             ]),
           ]),
         ),
-        const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+        const Icon(Iconsax.arrow_right_3, size: 20, color: AppColors.text2),
       ]),
     );
   }

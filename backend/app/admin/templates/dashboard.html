@@ -35,7 +35,7 @@
     <tr><th></th>{% for h in d.heat_hours %}<th>{{ h }}</th>{% endfor %}</tr>
     {% for wd in range(7) %}<tr><th>{{ WEEKDAYS[wd] }}</th>
       {% for h in d.heat_hours %}{% set v = d.heat[wd][h] %}
-      <td><div class="c" title="{{ v }}" style="background:rgba(225,6,0,{{ (0.08 + 0.92 * v / d.heat_max) if v else 0.06 }})"></div></td>{% endfor %}
+      <td><div class="c" title="{{ v }}" style="background:rgba(198,244,50,{{ (0.08 + 0.92 * v / d.heat_max) if v else 0.06 }})"></div></td>{% endfor %}
     </tr>{% endfor %}
   </table></div></div>
 
@@ -58,16 +58,16 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <script>
 if (window.Chart) {
-  Chart.defaults.color = '#9A9AA5'; Chart.defaults.borderColor = '#2a2a31';
+  Chart.defaults.color = '#A3A3A3'; Chart.defaults.borderColor = 'rgba(255,255,255,.06)';
   const bar = (id, labels, data, color) => { const el = document.getElementById(id); if (!el) return;
     new Chart(el, {type: 'bar', data: {labels, datasets: [{data, backgroundColor: color, borderRadius: 6}]},
       options: {plugins: {legend: {display: false}}}}); };
   {% if d.revenue_total is defined %}
-  bar('revDays', {{ d.revenue_days|map(attribute='d')|list|tojson }}, {{ d.revenue_days|map(attribute='v')|list|tojson }}, '#E10600');
+  bar('revDays', {{ d.revenue_days|map(attribute='d')|list|tojson }}, {{ d.revenue_days|map(attribute='v')|list|tojson }}, '#C6F432');
   new Chart(document.getElementById('revSec'), {type: 'doughnut', data: {labels: {{ d.revenue_sections|map(attribute='name')|list|tojson }},
-    datasets: [{data: {{ d.revenue_sections|map(attribute='v')|list|tojson }}, backgroundColor: ['#E10600','#F5B301','#3b82f6','#10b981','#a855f7','#f97316','#64748b'], borderWidth: 0}]}});
+    datasets: [{data: {{ d.revenue_sections|map(attribute='v')|list|tojson }}, backgroundColor: ['#C6F432','#F39431','#E8492F','#22C55E','#A3A3A3','#6B6B6B','#2A2A2A'], borderWidth: 0}]}});
   {% endif %}
-  bar('attDays', {{ d.attendance_days|map(attribute='d')|list|tojson }}, {{ d.attendance_days|map(attribute='v')|list|tojson }}, '#F5B301');
+  bar('attDays', {{ d.attendance_days|map(attribute='d')|list|tojson }}, {{ d.attendance_days|map(attribute='v')|list|tojson }}, '#F39431');
 }
 </script>
 {% endblock %}

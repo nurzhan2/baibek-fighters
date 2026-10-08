@@ -1,6 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -14,6 +14,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/forms.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/ai_models.dart';
 import 'ai_widgets.dart';
@@ -106,36 +107,40 @@ class _CaptureFlowState extends State<_CaptureFlow> {
     final s = S.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 24),
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-        alignment: Alignment.topCenter,
-        child: switch (_step) {
-          _Step.pick => _pickView(s),
-          _Step.analyzing => _analyzingView(s),
-          _Step.result => _resultView(s),
-        },
+      // скролл: длинный список блюд не должен вылезать за шит
+      child: SingleChildScrollView(
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: switch (_step) {
+            _Step.pick => _pickView(s),
+            _Step.analyzing => _analyzingView(s),
+            _Step.result => _resultView(s),
+          },
+        ),
       ),
     );
   }
 
   Widget _pickView(S s) {
+    final disclaimer = context.read<AiController>().status.disclaimer;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(s.aiCapTitle, style: AppTheme.head(22)),
+      Text(s.aiCapTitle, style: AppTheme.title(22, w: FontWeight.w600)),
       const SizedBox(height: 6),
-      Text(s.aiCapSub, style: const TextStyle(color: AppColors.textSecondary, height: 1.35)),
+      Text(s.aiCapSub, style: AppTheme.caption.copyWith(fontSize: 14, height: 1.35)),
       const SizedBox(height: 18),
       Row(children: [
-        Expanded(child: _SourceTile(icon: Icons.photo_camera_rounded, label: s.aiCamera, onTap: () => _pick(ImageSource.camera))),
+        Expanded(child: _SourceTile(icon: Iconsax.camera, label: s.aiCamera, onTap: () => _pick(ImageSource.camera))),
         const SizedBox(width: 12),
-        Expanded(child: _SourceTile(icon: Icons.photo_library_rounded, label: s.aiGallery, onTap: () => _pick(ImageSource.gallery))),
+        Expanded(child: _SourceTile(icon: Iconsax.gallery, label: s.aiGallery, onTap: () => _pick(ImageSource.gallery))),
       ]),
       if (kDemoMode) ...[
         const SizedBox(height: 12),
-        PrimaryButton(label: s.aiDemoSample, icon: Icons.auto_awesome_rounded, outlined: true, height: 50, onTap: () => _pick(null)),
+        SecondaryButton(label: s.aiDemoSample, icon: Iconsax.magicpen, height: 50, onTap: () => _pick(null)),
       ],
       const SizedBox(height: 14),
-      AiDisclaimer(text: context.read<AiController>().status.disclaimer.isEmpty ? s.aiDisclaimerDefault : context.read<AiController>().status.disclaimer),
+      AiDisclaimer(text: disclaimer.isEmpty ? s.aiDisclaimerDefault : disclaimer),
     ]);
   }
 
@@ -144,18 +149,18 @@ class _CaptureFlowState extends State<_CaptureFlow> {
       padding: const EdgeInsets.symmetric(vertical: 34),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (_photo != null)
-          ClipRRect(borderRadius: BorderRadius.circular(AppSizes.radius), child: Image.memory(_photo!, height: 160, width: double.infinity, fit: BoxFit.cover))
+          ClipRRect(borderRadius: BorderRadius.circular(AppSizes.rCard), child: Image.memory(_photo!, height: 160, width: double.infinity, fit: BoxFit.cover))
         else
           Container(
             height: 120,
             width: double.infinity,
-            decoration: BoxDecoration(color: AppColors.cardHigh, borderRadius: BorderRadius.circular(AppSizes.radius)),
-            child: const Icon(Icons.restaurant_rounded, size: 48, color: AppColors.textSecondary),
+            decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(AppSizes.rCard)),
+            child: const Icon(Iconsax.camera, size: 44, color: AppColors.text3),
           ),
         const SizedBox(height: 22),
-        SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.primary)),
+        const SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.lime)),
         const SizedBox(height: 14),
-        Text(s.aiAnalyzing, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        Text(s.aiAnalyzing, style: AppTheme.title(16, w: FontWeight.w600)),
       ]),
     );
   }
@@ -165,17 +170,13 @@ class _CaptureFlowState extends State<_CaptureFlow> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.no_food_rounded, size: 46, color: AppColors.textSecondary),
-          const SizedBox(height: 12),
-          Text(s.aiNothingFound, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary, height: 1.4)),
+          const IconBadge(Iconsax.search_status, size: 72),
+          const SizedBox(height: 14),
+          Text(s.aiNothingFound, textAlign: TextAlign.center, style: AppTheme.caption.copyWith(fontSize: 14, height: 1.4)),
           const SizedBox(height: 18),
           PrimaryButton(label: s.retry, onTap: () => setState(() => _step = _Step.pick)),
           const SizedBox(height: 10),
-          PrimaryButton(
-            label: s.aiAddManual,
-            outlined: true,
-            onTap: () => Navigator.pop(context, 'manual'),
-          ),
+          SecondaryButton(label: s.aiAddManual, onTap: () => Navigator.pop(context, 'manual')),
         ]),
       );
     }
@@ -186,9 +187,9 @@ class _CaptureFlowState extends State<_CaptureFlow> {
       carbs: _items.fold(0.0, (a, b) => a + b.carbs),
     );
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(s.aiResultTitle, style: AppTheme.head(22)),
+      Text(s.aiResultTitle, style: AppTheme.title(22, w: FontWeight.w600)),
       const SizedBox(height: 6),
-      Text(_comment.isNotEmpty ? '$_comment ${s.aiCheckHint}' : s.aiCheckHint, style: const TextStyle(color: AppColors.textSecondary, height: 1.35, fontSize: 13)),
+      Text(_comment.isNotEmpty ? '$_comment ${s.aiCheckHint}' : s.aiCheckHint, style: AppTheme.caption.copyWith(height: 1.35)),
       const SizedBox(height: 14),
       for (var i = 0; i < _items.length; i++)
         Padding(
@@ -204,16 +205,16 @@ class _CaptureFlowState extends State<_CaptureFlow> {
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final m in kMeals) PickChip(label: mealLabel(s, m), icon: mealIcon(m), selected: _meal == m, onTap: () => setState(() => _meal = m)),
       ]),
-      const SizedBox(height: 14),
+      const SizedBox(height: 16),
       Row(children: [
-        Text(s.aiTotal, style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+        Text(s.aiTotal, style: AppTheme.caption.copyWith(fontSize: 14)),
         const Spacer(),
-        Text('${formatNum(total.kcal)} ${s.aiKcalUnit}', style: AppTheme.head(18)),
+        Text('${formatNum(total.kcal)} ${s.aiKcalUnit}', style: AppTheme.display(26)),
       ]),
       const SizedBox(height: 4),
-      Text('${s.aiProteinShort} ${total.protein.round()} · ${s.aiFatShort} ${total.fat.round()} · ${s.aiCarbsShort} ${total.carbs.round()}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+      Text('${s.aiProteinShort} ${total.protein.round()} · ${s.aiFatShort} ${total.fat.round()} · ${s.aiCarbsShort} ${total.carbs.round()}', style: AppTheme.caption),
       const SizedBox(height: 16),
-      PrimaryButton(label: s.aiSaveDiary, icon: Icons.check_rounded, loading: _saving, onTap: _items.isEmpty ? null : _save),
+      PrimaryButton(label: s.aiSaveDiary, icon: Iconsax.tick_circle, loading: _saving, onTap: _items.isEmpty ? null : _save),
     ]);
   }
 }
@@ -229,11 +230,10 @@ class _SourceTile extends StatelessWidget {
     return AppCard(
       onTap: onTap,
       padding: const EdgeInsets.symmetric(vertical: 22),
-      color: AppColors.cardHigh,
       child: Column(children: [
-        Container(width: 52, height: 52, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.primary.withValues(alpha: 0.16)), child: Icon(icon, color: AppColors.primary)),
+        IconBadge(icon, size: 56, bg: AppColors.surface3),
         const SizedBox(height: 10),
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(label, style: AppTheme.title(16)),
       ]),
     );
   }
@@ -267,48 +267,44 @@ class _ItemEditorState extends State<_ItemEditor> {
     final it = widget.item;
     final low = it.confidence < 0.6;
     return AppCard(
-      color: AppColors.cardHigh,
-      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+      padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
-            child: TextField(
-              controller: _name,
-              onChanged: (v) => widget.onChanged(it.copyWith(name: v)),
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-              decoration: const InputDecoration(isDense: true, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false, contentPadding: EdgeInsets.zero),
-            ),
+            child: AppField(label: s.aiFoodName, controller: _name, capitalization: TextCapitalization.sentences, onChanged: (v) => widget.onChanged(it.copyWith(name: v))),
           ),
-          IconButton(onPressed: widget.onRemove, icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textSecondary)),
+          const SizedBox(width: 8),
+          RoundButton(icon: Iconsax.close_circle, size: 44, color: AppColors.surface3, onTap: widget.onRemove),
         ]),
-        const SizedBox(height: 6),
-        Row(children: [
+        const SizedBox(height: 12),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           SizedBox(
-            width: 92,
-            child: TextField(
+            width: 110,
+            child: AppField(
+              label: s.aiGrams,
               controller: _grams,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+              keyboard: TextInputType.number,
+              formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
               onChanged: (v) {
                 final g = int.tryParse(v);
                 if (g != null && g > 0) widget.onChanged(it.withGrams(g));
               },
-              decoration: InputDecoration(isDense: true, labelText: s.aiGrams, suffixText: s.gramsShort, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
             ),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${formatNum(it.kcal)} ${s.aiKcalUnit}', style: AppTheme.head(17)),
-              Text('${s.aiProteinShort} ${it.protein.round()} · ${s.aiFatShort} ${it.fat.round()} · ${s.aiCarbsShort} ${it.carbs.round()}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5)),
+              Text('${formatNum(it.kcal)} ${s.aiKcalUnit}', style: AppTheme.display(24)),
+              const SizedBox(height: 2),
+              Text('${s.aiProteinShort} ${it.protein.round()} · ${s.aiFatShort} ${it.fat.round()} · ${s.aiCarbsShort} ${it.carbs.round()}', style: AppTheme.caption.copyWith(fontSize: 12.5)),
             ]),
           ),
         ]),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Row(children: [
-          Icon(low ? Icons.help_outline_rounded : Icons.verified_rounded, size: 14, color: low ? AppColors.warning : AppColors.success),
+          Icon(low ? Iconsax.info_circle : Iconsax.verify, size: 14, color: low ? AppColors.warm : AppColors.success),
           const SizedBox(width: 6),
-          Text(low ? s.aiLowConfidence : s.aiConfidence((it.confidence * 100).round().toString()), style: TextStyle(fontSize: 12, color: low ? AppColors.warning : AppColors.textSecondary)),
+          Text(low ? s.aiLowConfidence : s.aiConfidence((it.confidence * 100).round().toString()), style: AppTheme.caption.copyWith(fontSize: 12, color: low ? AppColors.warm : AppColors.text2)),
         ]),
       ]),
     );
@@ -367,16 +363,16 @@ class _ManualFormState extends State<_ManualForm> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 24),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(widget.edit == null ? s.aiManualTitle : s.aiEditEntry, style: AppTheme.head(22)),
+        Text(widget.edit == null ? s.aiManualTitle : s.aiEditEntry, style: AppTheme.title(22, w: FontWeight.w600)),
         const SizedBox(height: 16),
-        LabeledField(label: s.aiFoodName, controller: _name, capitalization: TextCapitalization.sentences, onChanged: (_) => setState(() {})),
+        AppField(label: s.aiFoodName, controller: _name, capitalization: TextCapitalization.sentences, onChanged: (_) => setState(() {})),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(
-            child: LabeledField(
+            child: AppField(
               label: s.aiFoodKcal,
               controller: _kcal,
               keyboard: TextInputType.number,
@@ -386,7 +382,7 @@ class _ManualFormState extends State<_ManualForm> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: LabeledField(label: s.aiGrams, controller: _grams, keyboard: TextInputType.number, formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)]),
+            child: AppField(label: s.aiGrams, controller: _grams, keyboard: TextInputType.number, formatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)]),
           ),
         ]),
         const SizedBox(height: 14),

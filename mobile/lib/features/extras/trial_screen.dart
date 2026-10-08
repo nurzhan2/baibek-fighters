@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/extras_controller.dart';
@@ -10,6 +11,7 @@ import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/forms.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Заявка на пробное занятие → лид в админке (ТЗ 4.9).
@@ -21,7 +23,9 @@ class TrialScreen extends StatefulWidget {
 }
 
 class _TrialScreenState extends State<TrialScreen> {
-  late final TextEditingController _name = TextEditingController(text: context.read<SessionController>().profile.name);
+  late final TextEditingController _name = TextEditingController(
+    text: context.read<SessionController>().profile.name,
+  );
   final _phone = TextEditingController();
   final _comment = TextEditingController();
   int? _section;
@@ -45,7 +49,12 @@ class _TrialScreenState extends State<TrialScreen> {
   Future<void> _send() async {
     setState(() => _busy = true);
     try {
-      await context.read<ExtrasController>().sendTrial(name: _name.text.trim(), phone: _phone.text.trim(), sectionId: _section, comment: _comment.text.trim());
+      await context.read<ExtrasController>().sendTrial(
+        name: _name.text.trim(),
+        phone: _phone.text.trim(),
+        sectionId: _section,
+        comment: _comment.text.trim(),
+      );
       if (mounted) setState(() => _sent = true);
     } catch (e) {
       if (mounted) {
@@ -61,57 +70,138 @@ class _TrialScreenState extends State<TrialScreen> {
     final c = context.watch<ExtrasController>();
     if (_sent) {
       return Scaffold(
-        appBar: AppBar(),
-        body: Padding(
-          padding: const EdgeInsets.all(AppSizes.pad),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Spacer(),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 800),
-              curve: Curves.elasticOut,
-              builder: (_, v, child) => Transform.scale(scale: v, child: child),
-              child: Container(width: 120, height: 120, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.success), child: const Icon(Icons.check_rounded, size: 78)),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSizes.pad),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Spacer(),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 800),
+                  curve: Curves.elasticOut,
+                  builder: (_, v, child) =>
+                      Transform.scale(scale: v, child: child),
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: AppColors.limeGrad,
+                    ),
+                    child: const Icon(
+                      Iconsax.tick_circle,
+                      size: 64,
+                      color: AppColors.onLime,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  s.trialSent.toUpperCase(),
+                  textAlign: TextAlign.center,
+                  style: AppTheme.display(36),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  s.trialSentSub,
+                  textAlign: TextAlign.center,
+                  style: AppTheme.caption.copyWith(fontSize: 16),
+                ),
+                const Spacer(),
+                PrimaryButton(
+                  label: s.done,
+                  onTap: () =>
+                      context.canPop() ? context.pop() : context.go('/home'),
+                ),
+              ],
             ),
-            const SizedBox(height: 28),
-            Text(s.trialSent, style: AppTheme.head(26)),
-            const SizedBox(height: 10),
-            Text(s.trialSentSub, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary, fontSize: 16)),
-            const Spacer(),
-            PrimaryButton(label: s.done, onTap: () => context.pop()),
-          ]),
+          ),
         ),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(s.trialTitle)),
-      body: ListView(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, 40), children: [
-        Text(s.trialSub, style: const TextStyle(color: AppColors.textSecondary, height: 1.45)),
-        const SizedBox(height: 22),
-        LabeledField(label: s.trialName, controller: _name, capitalization: TextCapitalization.words, onChanged: (_) => setState(() {})),
-        const SizedBox(height: 16),
-        LabeledField(label: s.phoneLabel, controller: _phone, keyboard: TextInputType.phone, hint: '+7 700 123 45 67'),
-        const SizedBox(height: 18),
-        Text(s.trialSection, style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 10),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final sec in c.sections)
-            Pressable(
-              onTap: () => setState(() => _section = _section == sec.id ? null : sec.id),
-              scale: 0.94,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(color: _section == sec.id ? AppColors.parse(sec.color) : AppColors.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: _section == sec.id ? AppColors.parse(sec.color) : AppColors.border)),
-                child: Text(sec.name, style: TextStyle(fontWeight: FontWeight.w700, color: _section == sec.id ? Colors.white : AppColors.textSecondary)),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            AppHeader(s.trialTitle),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSizes.pad,
+                  4,
+                  AppSizes.pad,
+                  40,
+                ),
+                children: [
+                  Text(
+                    s.trialSub,
+                    style: AppTheme.caption.copyWith(
+                      fontSize: 15,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  AppField(
+                    label: s.trialName,
+                    controller: _name,
+                    prefix: const Icon(
+                      Iconsax.user,
+                      size: 20,
+                      color: AppColors.text3,
+                    ),
+                    capitalization: TextCapitalization.words,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 16),
+                  AppField(
+                    label: s.phoneLabel,
+                    controller: _phone,
+                    prefix: const Icon(
+                      Iconsax.call,
+                      size: 20,
+                      color: AppColors.text3,
+                    ),
+                    keyboard: TextInputType.phone,
+                    hint: '+7 700 123 45 67',
+                  ),
+                  const SizedBox(height: 18),
+                  Text(s.trialSection, style: AppTheme.title(14)),
+                  const SizedBox(height: 10),
+                  // повторный тап по выбранной секции снимает выбор, как и раньше
+                  if (c.sections.isNotEmpty)
+                    FilterChips<int?>(
+                      padding: EdgeInsets.zero,
+                      items: [for (final sec in c.sections) (sec.id, sec.name)],
+                      selected: _section,
+                      onChanged: (v) =>
+                          setState(() => _section = _section == v ? null : v),
+                    ),
+                  const SizedBox(height: 18),
+                  AppField(
+                    label: s.trialComment,
+                    controller: _comment,
+                    prefix: const Icon(
+                      Iconsax.message_text,
+                      size: 20,
+                      color: AppColors.text3,
+                    ),
+                    maxLines: 3,
+                  ),
+                  const SizedBox(height: 24),
+                  PrimaryButton(
+                    label: s.send,
+                    loading: _busy,
+                    onTap: _name.text.trim().isEmpty ? null : _send,
+                  ),
+                ],
               ),
             ),
-        ]),
-        const SizedBox(height: 18),
-        LabeledField(label: s.trialComment, controller: _comment, maxLines: 3),
-        const SizedBox(height: 24),
-        PrimaryButton(label: s.send, loading: _busy, onTap: _name.text.trim().isEmpty ? null : _send),
-      ]),
+          ],
+        ),
+      ),
     );
   }
 }

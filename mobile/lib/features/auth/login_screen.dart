@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/session_controller.dart';
@@ -11,6 +12,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/photo.dart';
 import '../../core/widgets/pressable.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -107,14 +109,20 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Короткие строки, которых нет в l10n (ru/kk) — чтобы не трогать tool/strings.py.
+  String _t(String ru, String kk) => Localizations.localeOf(context).languageCode == 'kk' ? kk : ru;
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final gym = context.watch<SessionController>().config.gymName;
+    final config = context.watch<SessionController>().config;
+    final photoH = MediaQuery.of(context).size.height * 0.55;
     return Scaffold(
-      body: GlowBackground(
-        height: 420,
-        child: SafeArea(
+      backgroundColor: AppColors.bg,
+      body: Stack(children: [
+        // Фото-герой на верхние ~55% с затемнением к bg (без стекла).
+        Positioned(top: 0, left: 0, right: 0, child: PhotoHero('login_hero', height: photoH, icon: Iconsax.user)),
+        SafeArea(
           child: LayoutBuilder(
             builder: (context, c) => SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad),
@@ -123,71 +131,90 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 36),
-                    Center(
-                      child: BrandEmblem(logoUrl: context.watch<SessionController>().config.logoUrl, size: 96),
-                    ),
-                    const SizedBox(height: 18),
-                    Center(child: BrandLogo(gym.toUpperCase(), size: 20)),
-                    const SizedBox(height: 44),
+                    const SizedBox(height: 16),
+                    BrandLogo(config.gymName, size: 22, logoUrl: config.logoUrl),
+                    SizedBox(height: (photoH * 0.45).clamp(100, 320)),
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 350),
                       transitionBuilder: (child, a) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(0.08, 0), end: Offset.zero).animate(a), child: child)),
                       child: _codeStep ? _codeView(s) : _phoneView(s),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                   ],
                 ),
               ),
             ),
           ),
         ),
-      ),
+      ]),
     );
   }
 
+  Widget _heading(String title, String sub) => Column(children: [
+        Text(title.toUpperCase(), textAlign: TextAlign.center, style: AppTheme.display(64)),
+        const SizedBox(height: 8),
+        Text(sub, textAlign: TextAlign.center, style: AppTheme.title(15, color: AppColors.text2, w: FontWeight.w400).copyWith(height: 1.4)),
+        const SizedBox(height: 28),
+      ]);
+
   Widget _phoneView(S s) {
     final valid = _digits.length == 10;
-    return Column(key: const ValueKey('phone'), crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(s.loginTitle, style: AppTheme.head(30)),
-      const SizedBox(height: 8),
-      Text(s.loginSub, style: const TextStyle(color: AppColors.textSecondary, height: 1.4)),
-      const SizedBox(height: 26),
+    return Column(key: const ValueKey('phone'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _heading(_t('Вход', 'Кіру'), s.loginSub),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(s.phoneLabel, style: AppTheme.title(14))),
       TextField(
         controller: _phone,
         keyboardType: TextInputType.phone,
         inputFormatters: [PhoneFormatter()],
         onChanged: (_) => setState(() {}),
-        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 1),
+        style: AppTheme.title(18),
         decoration: InputDecoration(
           hintText: '700 123 45 67',
-          labelText: s.phoneLabel,
-          prefixIcon: const Padding(padding: EdgeInsets.only(left: 18, right: 8), child: Center(widthFactor: 1, child: Text('+7', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)))),
+          prefixIcon: Padding(
+            padding: const EdgeInsets.only(left: 16, right: 10),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Iconsax.call, size: 20),
+              const SizedBox(width: 10),
+              Text('+7', style: AppTheme.title(18)),
+            ]),
+          ),
         ),
       ),
       const SizedBox(height: 14),
       if (_showRef)
-        TextField(controller: _ref, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(labelText: s.referralOptional))
+        TextField(controller: _ref, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(hintText: s.referralOptional))
       else
         GestureDetector(
           onTap: () => setState(() => _showRef = true),
-          child: Text(s.referralOptional, style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+          child: Text(s.referralOptional, style: AppTheme.title(14, color: AppColors.lime)),
         ),
-      const SizedBox(height: 24),
+      const SizedBox(height: 20),
       PrimaryButton(label: s.getCode, loading: _busy, onTap: valid ? _requestCode : null),
+      const SizedBox(height: 22),
+      Row(children: [
+        const Expanded(child: _Dashes()),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(_t('или', 'немесе'), style: AppTheme.title(14, color: AppColors.text3, w: FontWeight.w400))),
+        const Expanded(child: _Dashes()),
+      ]),
+      const SizedBox(height: 18),
+      // пробное занятие на сервере доступно только после входа, поэтому здесь — подсказка, что аккаунт создастся сам
+      Center(
+        child: Text(
+          _t('Нет аккаунта? Просто введи номер — мы создадим его сами', 'Аккаунт жоқ па? Нөмірді енгізіңіз — өзіміз ашамыз'),
+          textAlign: TextAlign.center,
+          style: AppTheme.title(14, color: AppColors.text2, w: FontWeight.w400),
+        ),
+      ),
       const SizedBox(height: 16),
-      if (kDemoMode) Center(child: Text(s.demoLoginHint, style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w600))),
+      if (kDemoMode) Center(child: Text(s.demoLoginHint, style: AppTheme.title(14, color: AppColors.warm))),
       const SizedBox(height: 10),
-      Center(child: Text(s.loginAgreement, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12))),
+      Center(child: Text(s.loginAgreement, textAlign: TextAlign.center, style: AppTheme.caption)),
     ]);
   }
 
   Widget _codeView(S s) {
-    return Column(key: const ValueKey('code'), crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(s.codeTitle, style: AppTheme.head(30)),
-      const SizedBox(height: 8),
-      Text(s.codeSentTo('+7 ${_phone.text}'), style: const TextStyle(color: AppColors.textSecondary, height: 1.4)),
-      const SizedBox(height: 28),
+    return Column(key: const ValueKey('code'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _heading(s.codeTitle, s.codeSentTo('+7 ${_phone.text}')),
       _CodeBoxes(controller: _code, focus: _codeFocus, onChanged: (v) {
         setState(() {});
         if (v.length == 4) _verify();
@@ -197,23 +224,38 @@ class _LoginScreenState extends State<LoginScreen> {
       const SizedBox(height: 18),
       Center(
         child: _resend > 0
-            ? Text(s.resendIn(_resend.toString()), style: const TextStyle(color: AppColors.textSecondary))
-            : GestureDetector(onTap: _requestCode, child: Text(s.resend, style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700))),
+            ? Text(s.resendIn(_resend.toString()), style: AppTheme.title(14, color: AppColors.text2, w: FontWeight.w400))
+            : GestureDetector(onTap: _requestCode, child: Text(s.resend, style: AppTheme.title(14, color: AppColors.lime))),
       ),
       const SizedBox(height: 10),
       Center(
         child: GestureDetector(
           onTap: () => setState(() => _codeStep = false),
-          child: Text(s.changeNumber, style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+          child: Text(s.changeNumber, style: AppTheme.title(14, color: AppColors.text2)),
         ),
       ),
-      if (kDemoMode) ...[const SizedBox(height: 14), Center(child: Text(s.demoLoginHint, style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w600)))],
+      if (kDemoMode) ...[const SizedBox(height: 14), Center(child: Text(s.demoLoginHint, style: AppTheme.title(14, color: AppColors.warm)))],
     ]);
   }
 }
 
-/// Поле кода: одно крупное поле с широким разрядом — надёжно работает на мобильных и в вебе
-/// (ячейки поверх невидимого поля в браузере теряли ввод).
+/// Пунктирная линия разделителя «или».
+class _Dashes extends StatelessWidget {
+  const _Dashes();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (_, c) {
+          final n = (c.maxWidth / 8).floor();
+          return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            for (var i = 0; i < n; i++) Container(width: 4, height: 1, color: AppColors.text3.withValues(alpha: 0.6)),
+          ]);
+        },
+      );
+}
+
+/// Поле кода: 4 квадратные ячейки r12 surface2 (активная — лаймовая обводка 1.5), а ввод идёт в прозрачное
+/// настоящее поле поверх них — так надёжно работает и на мобильных, и в вебе.
 class _CodeBoxes extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focus;
@@ -222,22 +264,49 @@ class _CodeBoxes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      focusNode: focus,
-      autofocus: true,
-      textAlign: TextAlign.center,
-      keyboardType: TextInputType.number,
-      maxLength: 4,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      onChanged: onChanged,
-      style: AppTheme.head(40).copyWith(letterSpacing: 22),
-      decoration: InputDecoration(
-        counterText: '',
-        hintText: '••••',
-        hintStyle: AppTheme.head(40, color: AppColors.border).copyWith(letterSpacing: 22),
-        contentPadding: const EdgeInsets.symmetric(vertical: 22),
-      ),
+    return ListenableBuilder(
+      listenable: Listenable.merge([controller, focus]),
+      builder: (context, _) {
+        final text = controller.text;
+        final active = focus.hasFocus ? text.length.clamp(0, 3) : -1;
+        return SizedBox(
+          height: 68,
+          child: Stack(children: [
+            Row(children: [
+              for (var i = 0; i < 4; i++) ...[
+                if (i > 0) const SizedBox(width: 12),
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface2,
+                      borderRadius: BorderRadius.circular(AppSizes.rField),
+                      border: Border.all(color: i == active ? AppColors.lime : AppColors.stroke, width: i == active ? 1.5 : 1),
+                    ),
+                    child: Text(i < text.length ? text[i] : '', style: AppTheme.display(34)),
+                  ),
+                ),
+              ],
+            ]),
+            Positioned.fill(
+              child: TextField(
+                controller: controller,
+                focusNode: focus,
+                autofocus: true,
+                showCursor: false,
+                enableInteractiveSelection: false,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                onChanged: onChanged,
+                style: const TextStyle(color: Colors.transparent, fontSize: 40),
+                decoration: const InputDecoration(counterText: '', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none),
+              ),
+            ),
+          ]),
+        );
+      },
     );
   }
 }

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/ai_controller.dart';
 import '../../core/errors.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/ai_models.dart';
 
@@ -57,10 +60,13 @@ class _ChatTabState extends State<ChatTab> {
     final c = context.watch<AiController>();
     final s = S.of(context);
     final msgs = c.messages;
+    final empty = msgs.isEmpty && !c.sending;
+    // Таб-бар плавает над контентом: 72 (плитки) + 12 (отступ) + safe-area. viewPadding не зависит от extendBody.
+    final navInset = AppSizes.navHeight + 12 + MediaQuery.viewPaddingOf(context).bottom;
     return Column(children: [
       Expanded(
-        child: msgs.isEmpty && !c.sending
-            ? _Empty(onPick: _send)
+        child: empty
+            ? _Empty(text: s.aiChatEmpty)
             : ListView.builder(
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(AppSizes.pad, 12, AppSizes.pad, 12),
@@ -68,12 +74,18 @@ class _ChatTabState extends State<ChatTab> {
                 itemBuilder: (_, i) => i == msgs.length ? const _Typing() : _Bubble(m: msgs[i]),
               ),
       ),
-      SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(
+      // Чипы-подсказки: пока диалог пуст, один тап = готовый вопрос.
+      if (empty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: FilterChips<String>(items: [for (final q in [s.aiSuggest1, s.aiSuggest2, s.aiSuggest3]) (q, q)], selected: '', onChanged: _send),
+        ),
+      Padding(
+        padding: EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, navInset + 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(AppSizes.rField), border: Border.all(color: AppColors.stroke)),
               child: TextField(
                 controller: _input,
                 minLines: 1,
@@ -82,50 +94,46 @@ class _ChatTabState extends State<ChatTab> {
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _send(),
-                decoration: InputDecoration(hintText: s.aiChatHint, counterText: '', contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14)),
+                style: AppTheme.title(16, w: FontWeight.w400),
+                cursorColor: AppColors.lime,
+                decoration: InputDecoration(
+                  hintText: s.aiChatHint,
+                  counterText: '',
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                ),
               ),
             ),
-            const SizedBox(width: 10),
-            RoundButton(icon: Icons.arrow_upward_rounded, color: AppColors.primary, glow: true, size: 50, onTap: c.sending || c.limitReached ? null : _send),
-          ]),
-        ),
+          ),
+          const SizedBox(width: 10),
+          Opacity(
+            opacity: c.sending || c.limitReached ? 0.45 : 1,
+            child: RoundButton(icon: Iconsax.arrow_up_1, color: AppColors.lime, glow: true, size: 56, onTap: c.sending || c.limitReached ? null : _send),
+          ),
+        ]),
       ),
     ]);
   }
 }
 
 class _Empty extends StatelessWidget {
-  final ValueChanged<String> onPick;
-  const _Empty({required this.onPick});
+  final String text;
+  const _Empty({required this.text});
 
   @override
   Widget build(BuildContext context) {
-    final s = S.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(AppSizes.pad),
-      children: [
-        const SizedBox(height: 30),
-        Center(child: Container(width: 72, height: 72, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.primary.withValues(alpha: 0.16)), child: Icon(Icons.sports_mma_rounded, size: 36, color: AppColors.primary))),
-        const SizedBox(height: 16),
-        Text(s.aiChatEmpty, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary, height: 1.4)),
-        const SizedBox(height: 22),
-        for (final q in [s.aiSuggest1, s.aiSuggest2, s.aiSuggest3])
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Pressable(
-              onTap: () => onPick(q),
-              scale: 0.98,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppSizes.radiusSmall + 4), border: Border.all(color: AppColors.border)),
-                child: Row(children: [
-                  Expanded(child: Text(q, style: const TextStyle(fontWeight: FontWeight.w600))),
-                  const Icon(Icons.north_east_rounded, size: 16, color: AppColors.textSecondary),
-                ]),
-              ),
-            ),
-          ),
-      ],
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const IconBadge(Iconsax.magicpen, size: 84, color: AppColors.lime),
+          const SizedBox(height: 18),
+          Text(text, textAlign: TextAlign.center, style: AppTheme.caption.copyWith(fontSize: 15, height: 1.4)),
+        ]),
+      ),
     );
   }
 }
@@ -144,16 +152,16 @@ class _Bubble extends StatelessWidget {
         constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.8),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: me ? AppColors.primary : AppColors.card,
+          color: me ? AppColors.lime : AppColors.surface2,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(20),
             topRight: const Radius.circular(20),
-            bottomLeft: Radius.circular(me ? 20 : 5),
-            bottomRight: Radius.circular(me ? 5 : 20),
+            bottomLeft: Radius.circular(me ? 20 : 6),
+            bottomRight: Radius.circular(me ? 6 : 20),
           ),
-          border: me ? null : Border.all(color: AppColors.border.withValues(alpha: 0.6)),
         ),
-        child: SelectableText(m.content, style: const TextStyle(height: 1.4, fontSize: 15)),
+        // у пользователя лайм — текст всегда чёрный (onLime), у бота белый
+        child: SelectableText(m.content, style: AppTheme.title(15, color: me ? AppColors.onLime : AppColors.text, w: FontWeight.w400).copyWith(height: 1.4)),
       ),
     );
   }
@@ -188,7 +196,10 @@ class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.border.withValues(alpha: 0.6))),
+        decoration: const BoxDecoration(
+          color: AppColors.surface2,
+          borderRadius: BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20), bottomRight: Radius.circular(20), bottomLeft: Radius.circular(6)),
+        ),
         child: AnimatedBuilder(
           animation: _a,
           builder: (_, _) => Row(mainAxisSize: MainAxisSize.min, children: [
@@ -197,7 +208,7 @@ class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
                 width: 7,
                 height: 7,
                 margin: const EdgeInsets.symmetric(horizontal: 3),
-                decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.textSecondary.withValues(alpha: 0.3 + 0.7 * _pulse(i))),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.text2.withValues(alpha: 0.3 + 0.7 * _pulse(i))),
               ),
           ]),
         ),

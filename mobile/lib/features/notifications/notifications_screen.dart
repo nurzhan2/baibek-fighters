@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/home_controller.dart';
@@ -12,7 +13,10 @@ import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/pressable.dart';
+import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/models.dart';
+import '../common/ui_helpers.dart';
 
 /// Лента уведомлений (ТЗ 4.5).
 class NotificationsScreen extends StatefulWidget {
@@ -29,98 +33,114 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     context.read<NotificationsController>().load();
   }
 
+  /// Иконка по типу уведомления; цвет — только смысловой (тревога/успех/лёд), остальное лайм.
   (IconData, Color) _style(String kind) => switch (kind) {
-        'low_visits' => (Icons.battery_2_bar_rounded, AppColors.warning),
-        'ending' => (Icons.hourglass_bottom_rounded, AppColors.warning),
-        'expired' => (Icons.event_busy_rounded, AppColors.danger),
-        'class' => (Icons.alarm_rounded, AppColors.primary),
-        'inactive' => (Icons.local_fire_department_rounded, AppColors.flame),
-        'schedule' => (Icons.edit_calendar_rounded, AppColors.frozen),
-        'cancellation' => (Icons.event_busy_rounded, AppColors.danger),
-        'waitlist' => (Icons.how_to_reg_rounded, AppColors.success),
-        'freeze' => (Icons.ac_unit_rounded, AppColors.frozen),
-        'achievement' => (Icons.emoji_events_rounded, AppColors.gold),
-        'referral' => (Icons.group_add_rounded, AppColors.gold),
-        'membership' => (Icons.check_circle_rounded, AppColors.success),
-        _ => (Icons.campaign_rounded, AppColors.primary),
+        'low_visits' => (Iconsax.battery_empty, AppColors.warm),
+        'ending' => (Iconsax.timer_1, AppColors.warm),
+        'expired' => (Iconsax.calendar_remove, AppColors.danger),
+        'class' => (Iconsax.alarm, AppColors.lime),
+        'inactive' => (Iconsax.flash, AppColors.warm),
+        'schedule' => (Iconsax.calendar_edit, AppColors.frozen),
+        'cancellation' => (Iconsax.calendar_remove, AppColors.danger),
+        'waitlist' => (Iconsax.user_tick, AppColors.success),
+        'freeze' => (Iconsax.cloud_snow, AppColors.frozen),
+        'achievement' => (Iconsax.cup, AppColors.warm),
+        'referral' => (Iconsax.user_add, AppColors.warm),
+        'membership' => (Iconsax.tick_circle, AppColors.success),
+        _ => (Iconsax.notification_bing, AppColors.lime),
       };
+
+  String _time(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
     final c = context.watch<NotificationsController>();
     final lang = context.watch<SessionController>().lang;
     final s = S.of(context);
+
+    // Плоский список: заголовок дня → его уведомления (items приходят от новых к старым).
+    final rows = <Object>[];
+    String? lastDay;
+    for (final n in c.items) {
+      final iso = isoDate(toAlmaty(n.createdAt));
+      if (iso != lastDay) {
+        rows.add(dayLabel(s, iso, lang));
+        lastDay = iso;
+      }
+      rows.add(n);
+    }
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(s.notifTitle),
-        actions: [
-          if (c.unread > 0)
-            TextButton(
-              onPressed: () {
-                c.readAll();
-                context.read<HomeController>().reload(silent: true);
-              },
-              child: Text(s.markAllRead, style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
-            ),
-        ],
-      ),
-      body: c.loading && c.items.isEmpty
-          ? const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Column(children: [Skeleton(height: 84), SizedBox(height: 10), Skeleton(height: 84)]))
-          : c.error != null && c.items.isEmpty
-              ? ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.load)
-              : c.items.isEmpty
-                  ? EmptyState(icon: Icons.notifications_none_rounded, text: s.noNotifs, sub: s.noNotifsSub)
-                  : RefreshIndicator(
-                      color: AppColors.primary,
-                      onRefresh: () => c.load(silent: true),
-                      child: ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, 40),
-                        itemCount: c.items.length,
-                        itemBuilder: (_, i) {
-                          final n = c.items[i];
-                          final (icon, color) = _style(n.kind);
-                          final renew = n.data['action'] == 'renew' || n.kind == 'expired';
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: AppCard(
-                              onTap: () {
-                                c.markRead(n);
-                                context.read<HomeController>().reload(silent: true);
-                              },
-                              padding: const EdgeInsets.all(14),
-                              borderColor: n.read ? null : color.withValues(alpha: 0.6),
-                              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Container(width: 44, height: 44, decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: 0.15)), child: Icon(icon, color: color)),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                    Row(children: [
-                                      Expanded(child: Text(n.title, style: TextStyle(fontWeight: n.read ? FontWeight.w600 : FontWeight.w800, fontSize: 15))),
-                                      if (!n.read) Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: color)),
-                                    ]),
-                                    if (n.body.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(n.body, style: const TextStyle(color: AppColors.textSecondary, height: 1.35))),
-                                    const SizedBox(height: 6),
-                                    Text(Fmt.dateTime(toAlmaty(n.createdAt), lang), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                                    if (renew) ...[
-                                      const SizedBox(height: 10),
-                                      Pressable(
-                                        onTap: () => context.push('/plans'),
-                                        scale: 0.95,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-                                          decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(20)),
-                                          child: Text(s.renew, style: AppTheme.head(13, w: FontWeight.w700)),
-                                        ),
+      body: SafeArea(
+        bottom: false,
+        child: Column(children: [
+          AppHeader(
+            s.notifTitle,
+            trailing: c.unread > 0
+                ? RoundButton(
+                    icon: Iconsax.tick_circle,
+                    tooltip: s.markAllRead,
+                    onTap: () {
+                      c.readAll();
+                      context.read<HomeController>().reload(silent: true);
+                    },
+                  )
+                : null,
+          ),
+          Expanded(
+            child: c.loading && c.items.isEmpty
+                ? const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Column(children: [Skeleton(height: 84), SizedBox(height: 10), Skeleton(height: 84)]))
+                : c.error != null && c.items.isEmpty
+                    ? ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.load)
+                    : c.items.isEmpty
+                        ? EmptyState(icon: Iconsax.notification, text: s.noNotifs, sub: s.noNotifsSub)
+                        : RefreshIndicator(
+                            color: AppColors.lime,
+                            backgroundColor: AppColors.surface2,
+                            onRefresh: () => c.load(silent: true),
+                            child: ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40),
+                              itemCount: rows.length,
+                              itemBuilder: (_, i) {
+                                final r = rows[i];
+                                if (r is String) return SectionTitle(r, padding: const EdgeInsets.fromLTRB(0, 14, 0, 10));
+                                final n = r as AppNotification;
+                                final (icon, color) = _style(n.kind);
+                                final renew = n.data['action'] == 'renew' || n.kind == 'expired';
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: AppCard(
+                                    onTap: () {
+                                      c.markRead(n);
+                                      context.read<HomeController>().reload(silent: true);
+                                    },
+                                    padding: const EdgeInsets.all(14),
+                                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      IconBadge(icon, size: 48, color: color),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                          Text(n.title, style: AppTheme.title(16, w: n.read ? FontWeight.w400 : FontWeight.w600, color: n.read ? AppColors.text2 : AppColors.text)),
+                                          if (n.body.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(n.body, style: AppTheme.caption.copyWith(fontSize: 14, height: 1.35))),
+                                          const SizedBox(height: 6),
+                                          Text(_time(toAlmaty(n.createdAt)), style: AppTheme.title(12, color: AppColors.text3, w: FontWeight.w400)),
+                                          if (renew) ...[
+                                            const SizedBox(height: 12),
+                                            PrimaryButton(label: s.renew, height: 44, onTap: () => context.push('/plans')),
+                                          ],
+                                        ]),
                                       ),
-                                    ],
-                                  ]),
-                                ),
-                              ]),
+                                      // лаймовая точка — непрочитанное
+                                      if (!n.read) Padding(padding: const EdgeInsets.only(left: 10, top: 6), child: Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.lime))),
+                                    ]),
+                                  ),
+                                );
+                              },
                             ),
-                          );
-                        },
-                      ),
-                    ),
+                          ),
+          ),
+        ]),
+      ),
     );
   }
 }

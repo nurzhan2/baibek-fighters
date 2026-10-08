@@ -2,9 +2,13 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../controllers/gamification_controller.dart';
+import '../../controllers/home_controller.dart';
 import '../../controllers/progress_controller.dart';
 import '../../controllers/session_controller.dart';
 import '../../core/errors.dart';
@@ -16,12 +20,14 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/forms.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/ring.dart';
+import '../../core/widgets/sport.dart';
 import '../../data/local_photos.dart';
+import '../achievements/achievements_screen.dart';
 import '../ai/calories_card.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 
-/// Прогресс (ТЗ 4.7): вес и замеры с графиком, цель к турниру, фото до/после.
+/// Прогресс (ТЗ 4.7): пояс, неделя, ачивки, вес и замеры с графиком, цель к турниру, фото до/после, рейтинг.
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
 
@@ -35,6 +41,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
     super.initState();
     final c = context.read<ProgressController>();
     c.reload(silent: c.weight.items.isNotEmpty);
+    // Пояс, неделя и стрик раньше жили на главной — подтягиваем их, если главная ещё не грузилась.
+    final home = context.read<HomeController>();
+    if (home.data == null) home.reload();
+    final g = context.read<GamificationController>();
+    g.reload(silent: g.achievements.isNotEmpty);
   }
 
   @override
@@ -42,37 +53,48 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final c = context.watch<ProgressController>();
     final s = S.of(context);
     final lang = context.watch<SessionController>().lang;
+    final home = context.watch<HomeController>().data;
+    const pad = EdgeInsets.symmetric(horizontal: AppSizes.pad);
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(
-        color: AppColors.primary,
-        backgroundColor: AppColors.card,
+        color: AppColors.lime,
+        backgroundColor: AppColors.surface2,
         onRefresh: () => c.reload(silent: true),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 120),
+          padding: const EdgeInsets.only(bottom: 140), // таб-бар плавает над контентом
           children: [
-            ScreenTitle(s.progressTitle, trailing: RoundButton(icon: Icons.add_rounded, color: AppColors.primary, glow: true, onTap: () => _addWeight(context, c), tooltip: s.addWeight)),
+            DisplayTitle(s.progressTitle, trailing: RoundButton(icon: Iconsax.add, color: AppColors.lime, glow: true, onTap: () => _addWeight(context, c), tooltip: s.addWeight)),
+            if (home != null) ...[
+              const SizedBox(height: 8),
+              Padding(padding: pad, child: _Tiles(data: home, lang: lang)),
+              const SizedBox(height: 12),
+              Padding(padding: pad, child: _BeltBlock(level: home.level, total: home.totalVisits, lang: lang)),
+              const SizedBox(height: 12),
+              Padding(padding: pad, child: _WeekBlock(data: home, lang: lang)),
+            ],
+            const _AchievementStories(),
             if (c.loading && c.weight.items.isEmpty && c.error == null)
               const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Column(children: [Skeleton(height: 240), SizedBox(height: 12), Skeleton(height: 150)]))
             else if (c.error != null && c.weight.items.isEmpty && c.photos.isEmpty)
               SizedBox(height: 360, child: ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload))
             else ...[
-              Padding(padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad), child: _Summary(c: c)),
-              const SizedBox(height: 14),
               if (context.watch<SessionController>().config.aiEnabled) ...[
-                const Padding(padding: EdgeInsets.symmetric(horizontal: AppSizes.pad), child: CaloriesCard()),
-                const SizedBox(height: 14),
+                const SizedBox(height: AppSizes.section),
+                const Padding(padding: pad, child: CaloriesCard()),
               ],
-              Padding(padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad), child: _ChartCard(c: c, lang: lang)),
-              const SizedBox(height: 14),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad), child: _GoalCard(c: c, lang: lang, onEdit: () => _editGoal(context, c))),
+              const SizedBox(height: AppSizes.section),
+              Padding(padding: pad, child: _ChartCard(c: c, lang: lang)),
+              SectionTitle(s.goalTitle),
+              Padding(padding: pad, child: _GoalCard(c: c, lang: lang, onEdit: () => _editGoal(context, c))),
               if (c.latestMeasurements.isNotEmpty) ...[
-                SectionHeader(s.bodyMeasurements),
-                Padding(padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad), child: _Measurements(m: c.latestMeasurements)),
+                SectionTitle(s.bodyMeasurements),
+                Padding(padding: pad, child: _Measurements(m: c.latestMeasurements)),
               ],
-              SectionHeader(s.photosTitle),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad), child: _Photos(c: c, lang: lang)),
+              SectionTitle(s.photosTitle),
+              Padding(padding: pad, child: _Photos(c: c, lang: lang)),
+              const _BoardPreview(),
             ],
           ],
         ),
@@ -89,44 +111,180 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 }
 
-class _Summary extends StatelessWidget {
-  final ProgressController c;
-  const _Summary({required this.c});
+/// Две плитки: hot — пояс, warm — стрик.
+class _Tiles extends StatelessWidget {
+  final HomeData data;
+  final String lang;
+  const _Tiles({required this.data, required this.lang});
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final cur = c.currentWeight;
-    final ch = c.change;
-    return IntrinsicHeight(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final st = data.streak;
+    return Row(children: [
       Expanded(
-        child: AppCard(
-          padding: const EdgeInsets.all(18),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.currentWeight.toUpperCase(), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            Text(cur == null ? '—' : '${Fmt.weight(cur)} ${s.kgShort}', style: AppTheme.head(30)),
-          ]),
+        child: StatTile(
+          color: AppColors.hot,
+          icon: Iconsax.medal_star,
+          label: s.beltLabel,
+          value: data.level.title(lang),
+          sub: data.level.next == null ? s.beltTop : s.beltToNext(data.level.next!.title(lang), (data.level.next!.visits - data.totalVisits).clamp(0, 9999).toString()),
+          height: 170,
+          onTap: () => context.push('/achievements'),
         ),
       ),
       const SizedBox(width: 12),
       Expanded(
-        child: AppCard(
-          padding: const EdgeInsets.all(18),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.weightChange.toUpperCase(), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            Row(children: [
-              if (ch != null && ch != 0) Icon(ch < 0 ? Icons.trending_down_rounded : Icons.trending_up_rounded, color: ch < 0 ? AppColors.success : AppColors.warning),
-              const SizedBox(width: 4),
-              Flexible(child: Text(ch == null ? '—' : '${ch > 0 ? '+' : ''}${ch.toStringAsFixed(1)} ${s.kgShort}', style: AppTheme.head(24, color: ch == null || ch == 0 ? AppColors.text : (ch < 0 ? AppColors.success : AppColors.warning)))),
-            ]),
-          ]),
+        child: StatTile(
+          color: AppColors.warm,
+          icon: Iconsax.flash_1,
+          label: st.weekCurrent > 0 ? s.weekStreak(st.weekCurrent.toString()) : s.streak,
+          value: '${st.current}',
+          sub: s.streakBest(st.best.toString()),
+          height: 170,
         ),
       ),
-    ]),
+    ]);
+  }
+}
+
+/// Пояс: маленький индикатор цвета пояса + лаймовый прогресс до следующего.
+class _BeltBlock extends StatelessWidget {
+  final Level level;
+  final int total;
+  final String lang;
+  const _BeltBlock({required this.level, required this.total, required this.lang});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final color = AppColors.beltColors[level.code] ?? AppColors.text2;
+    return AppCard(
+      onTap: () => context.push('/achievements'),
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          // цвет пояса — только крошечный индикатор
+          Container(width: 28, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
+          const SizedBox(width: 10),
+          Expanded(child: Text(level.title(lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18, w: FontWeight.w600))),
+          const Icon(Iconsax.arrow_right_3, size: 18, color: AppColors.text3),
+        ]),
+        const SizedBox(height: 14),
+        ThinProgress(value: level.progress, color: AppColors.lime),
+        const SizedBox(height: 10),
+        Text(
+          level.next == null ? s.beltTop : s.beltToNext(level.next!.title(lang), (level.next!.visits - total).clamp(0, 9999).toString()),
+          style: AppTheme.caption.copyWith(fontSize: 13),
+        ),
+      ]),
     );
+  }
+}
+
+/// Недельные кружки посещений (переехали с главной).
+class _WeekBlock extends StatelessWidget {
+  final HomeData data;
+  final String lang;
+  const _WeekBlock({required this.data, required this.lang});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final done = data.week.where((d) => d.trained).length;
+    final ok = done >= data.streak.weeklyNorm;
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(s.thisWeek, style: AppTheme.title(18, w: FontWeight.w600))),
+          Text('$done / ${data.streak.weeklyNorm}', style: AppTheme.display(26, color: ok ? AppColors.lime : AppColors.text2)),
+        ]),
+        const SizedBox(height: 14),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [for (final d in data.week) _DayDot(day: d, label: Fmt.weekdayShort(parseDate(d.date), lang))],
+        ),
+      ]),
+    );
+  }
+}
+
+class _DayDot extends StatelessWidget {
+  final WeekDay day;
+  final String label;
+  const _DayDot({required this.day, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final trained = day.trained;
+    return Column(children: [
+      Text(label, style: AppTheme.title(12, color: day.today ? AppColors.text : AppColors.text2)),
+      const SizedBox(height: 8),
+      AnimatedContainer(
+        duration: const Duration(milliseconds: 400),
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: trained ? AppColors.lime : AppColors.surface3,
+          border: day.today ? Border.all(color: AppColors.text, width: 2) : null,
+        ),
+        child: trained ? const Icon(Iconsax.tick_circle, size: 20, color: AppColors.onLime) : null,
+      ),
+    ]);
+  }
+}
+
+/// Сторис-ряд ачивок: лайм у свежих (за 7 дней), surface3 у полученных раньше и у закрытых.
+class _AchievementStories extends StatelessWidget {
+  const _AchievementStories();
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.watch<GamificationController>();
+    final s = S.of(context);
+    final lang = context.watch<SessionController>().lang;
+    if (g.achievements.isEmpty) return const SizedBox.shrink();
+    final earned = g.achievements.where((a) => a.earned).toList()
+      ..sort((a, b) => (b.earnedAt ?? DateTime(2000)).compareTo(a.earnedAt ?? DateTime(2000)));
+    final shown = earned.isNotEmpty ? earned : g.achievements.take(8).toList();
+    final fresh = DateTime.now().subtract(const Duration(days: 7));
+    void open() => context.push('/achievements');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SectionTitle(s.achTitle, action: s.all, onAction: open),
+      StoryRow(items: [
+        for (final a in shown.take(12))
+          StoryItem(
+            label: a.titleFor(lang),
+            icon: a.earned ? iconByName(a.icon, fallback: Iconsax.cup) : Iconsax.lock,
+            seen: !(a.earned && a.earnedAt != null && a.earnedAt!.isAfter(fresh)),
+            onTap: open,
+          ),
+      ]),
+    ]);
+  }
+}
+
+/// Топ-5 рейтинга месяца; полный список — на экране ачивок.
+class _BoardPreview extends StatelessWidget {
+  const _BoardPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.watch<GamificationController>();
+    final s = S.of(context);
+    final board = g.leaderboard;
+    if (board == null || board.items.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SectionTitle(s.leaderboardTitle, action: s.all, onAction: () => context.push('/achievements')),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad),
+        child: Column(children: [
+          for (final e in board.items.take(5)) Padding(padding: const EdgeInsets.only(bottom: 8), child: LeaderboardRow(entry: e)),
+        ]),
+      ),
+    ]);
   }
 }
 
@@ -139,15 +297,36 @@ class _ChartCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final items = c.weight.items;
-    return AppCard(
+    final cur = c.currentWeight;
+    final ch = c.change;
+    final chColor = ch == null || ch == 0 ? AppColors.text2 : (ch < 0 ? AppColors.lime : AppColors.warm);
+    return Container(
       padding: const EdgeInsets.fromLTRB(8, 18, 18, 14),
+      decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(AppSizes.rCard)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(padding: const EdgeInsets.only(left: 12), child: Text(s.weightTitle, style: AppTheme.head(17))),
+        Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.weightTitle, style: AppTheme.title(18, w: FontWeight.w600)),
+                const SizedBox(height: 4),
+                Text(cur == null ? '—' : '${Fmt.weight(cur)} ${s.kgShort}', style: AppTheme.display(34)),
+              ]),
+            ),
+            if (ch != null)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                if (ch != 0) Icon(ch < 0 ? Iconsax.trend_down : Iconsax.trend_up, size: 20, color: chColor),
+                const SizedBox(width: 4),
+                Text('${ch > 0 ? '+' : ''}${ch.toStringAsFixed(1)} ${s.kgShort}', style: AppTheme.display(20, color: chColor)),
+              ]),
+          ]),
+        ),
         const SizedBox(height: 14),
         if (items.isEmpty)
-          SizedBox(height: 150, child: Center(child: Text(s.chartEmpty, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary))))
+          SizedBox(height: 150, child: Center(child: Text(s.chartEmpty, textAlign: TextAlign.center, style: AppTheme.caption.copyWith(fontSize: 14))))
         else
-          SizedBox(height: 210, child: _chart(S.of(context).kgShort, items)),
+          SizedBox(height: 210, child: _chart(s.kgShort, items)),
       ]),
     );
   }
@@ -164,34 +343,35 @@ class _ChartCard extends StatelessWidget {
     final minY = (lo / step).floorToDouble() * step;
     final maxY = (hi / step).ceilToDouble() * step;
     final maxX = math.max(spots.last.x, 1).toDouble();
+    final axis = AppTheme.caption.copyWith(fontSize: 11);
     return LineChart(
       LineChartData(
         minX: 0,
         maxX: maxX,
         minY: minY,
         maxY: maxY,
-        gridData: FlGridData(show: true, drawVerticalLine: false, horizontalInterval: step, getDrawingHorizontalLine: (_) => const FlLine(color: AppColors.border, strokeWidth: 0.8)),
+        gridData: FlGridData(show: true, drawVerticalLine: false, horizontalInterval: step, getDrawingHorizontalLine: (_) => const FlLine(color: AppColors.stroke, strokeWidth: 1)),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 38, interval: step, getTitlesWidget: (v, m) => Text(v.toStringAsFixed(0), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)))),
+          leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 38, interval: step, getTitlesWidget: (v, m) => Text(v.toStringAsFixed(0), style: axis))),
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 26,
               interval: math.max(1.0, (maxX / 3).ceilToDouble()),
-              getTitlesWidget: (v, m) => (v != m.max && m.max - v < m.appliedInterval * 0.6) ? const SizedBox() : Padding(padding: const EdgeInsets.only(top: 6), child: Text(Fmt.dayMonthShort(first.add(Duration(days: v.toInt())), lang), style: const TextStyle(color: AppColors.textSecondary, fontSize: 10.5))),
+              getTitlesWidget: (v, m) => (v != m.max && m.max - v < m.appliedInterval * 0.6) ? const SizedBox() : Padding(padding: const EdgeInsets.only(top: 6), child: Text(Fmt.dayMonthShort(first.add(Duration(days: v.toInt())), lang), style: axis.copyWith(fontSize: 10.5))),
             ),
           ),
         ),
         extraLinesData: target == null
             ? null
-            : ExtraLinesData(horizontalLines: [HorizontalLine(y: target, color: AppColors.gold, strokeWidth: 1.6, dashArray: [6, 5], label: HorizontalLineLabel(show: true, alignment: Alignment.topRight, style: TextStyle(color: AppColors.gold, fontSize: 11, fontWeight: FontWeight.w700), labelResolver: (_) => '${Fmt.weight(target)} $kg'))]),
+            : ExtraLinesData(horizontalLines: [HorizontalLine(y: target, color: AppColors.warm, strokeWidth: 1.6, dashArray: [6, 5], label: HorizontalLineLabel(show: true, alignment: Alignment.topRight, style: AppTheme.title(11, color: AppColors.warm, w: FontWeight.w600), labelResolver: (_) => '${Fmt.weight(target)} $kg'))]),
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => AppColors.cardHigh,
-            getTooltipItems: (spots) => [for (final sp in spots) LineTooltipItem('${Fmt.weight(sp.y)} kg\n${Fmt.dayMonthShort(first.add(Duration(days: sp.x.toInt())), lang)}', const TextStyle(fontWeight: FontWeight.w700, fontSize: 12))],
+            getTooltipColor: (_) => AppColors.surface3,
+            getTooltipItems: (spots) => [for (final sp in spots) LineTooltipItem('${Fmt.weight(sp.y)} kg\n${Fmt.dayMonthShort(first.add(Duration(days: sp.x.toInt())), lang)}', AppTheme.title(12, w: FontWeight.w600))],
           ),
         ),
         lineBarsData: [
@@ -199,10 +379,10 @@ class _ChartCard extends StatelessWidget {
             spots: spots,
             isCurved: true,
             curveSmoothness: 0.25,
-            barWidth: 3.5,
-            color: AppColors.primary,
-            dotData: FlDotData(show: true, getDotPainter: (_, _, _, _) => FlDotCirclePainter(radius: 4, color: AppColors.bg, strokeColor: AppColors.primary, strokeWidth: 2.5)),
-            belowBarData: BarAreaData(show: true, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.primary.withValues(alpha: 0.32), AppColors.primary.withValues(alpha: 0)])),
+            barWidth: 3,
+            color: AppColors.lime,
+            dotData: FlDotData(show: true, getDotPainter: (_, _, _, _) => FlDotCirclePainter(radius: 4, color: AppColors.surface2, strokeColor: AppColors.lime, strokeWidth: 2.5)),
+            belowBarData: BarAreaData(show: true, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [AppColors.lime.withValues(alpha: 0.30), AppColors.lime.withValues(alpha: 0)])),
           ),
         ],
       ),
@@ -224,14 +404,12 @@ class _GoalCard extends StatelessWidget {
     final target = w.targetWeightKg;
     final cur = c.currentWeight;
     if (target == null) {
-      return AppCard(
+      return ListRow(
+        icon: Iconsax.flag,
+        title: s.goalTitle,
+        subtitle: s.noGoal,
+        trailing: const Icon(Iconsax.arrow_right_3, size: 20, color: AppColors.text2),
         onTap: onEdit,
-        child: Row(children: [
-          Container(width: 48, height: 48, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.gold.withValues(alpha: 0.15)), child: Icon(Icons.flag_rounded, color: AppColors.gold)),
-          const SizedBox(width: 14),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(s.goalTitle, style: AppTheme.head(16)), const SizedBox(height: 3), Text(s.noGoal, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.35))])),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
-        ]),
       );
     }
     final start = c.startWeight ?? cur ?? target;
@@ -240,41 +418,42 @@ class _GoalCard extends StatelessWidget {
     final left = cur == null ? null : (cur - target);
     final reached = left != null && ((start >= target && left <= 0) || (start < target && left >= 0));
     final days = w.targetDate == null ? null : parseDate(w.targetDate!).difference(almatyToday()).inDays;
-    return AppCard(
-      padding: const EdgeInsets.all(18),
-      borderColor: AppColors.gold.withValues(alpha: 0.4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(Icons.flag_rounded, color: AppColors.gold),
-          const SizedBox(width: 10),
-          Expanded(child: Text(s.goalTitle, style: AppTheme.head(17))),
-          GestureDetector(onTap: onEdit, child: Text(s.editGoal, style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700))),
-        ]),
-        const SizedBox(height: 14),
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text('${Fmt.weight(target)} ${s.kgShort}', style: AppTheme.head(30, color: AppColors.gold)),
-          const SizedBox(width: 10),
-          if (w.weightClass != null && w.weightClass!.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 4), child: StatusPill(w.weightClass!, color: AppColors.gold)),
-        ]),
-        const SizedBox(height: 14),
-        ThinProgress(value: reached ? 1 : done),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: Text(reached ? s.goalReached : (left == null ? '' : s.goalLeft(left.abs().toStringAsFixed(1))), style: TextStyle(fontWeight: FontWeight.w800, color: reached ? AppColors.success : AppColors.text))),
-          if (days != null && days >= 0) Text(s.goalDaysLeft(days), style: const TextStyle(color: AppColors.textSecondary)),
-        ]),
-        if (c.warning != null) ...[
+    final hasClass = w.weightClass != null && w.weightClass!.isNotEmpty;
+    return Column(children: [
+      ListRow(
+        icon: Iconsax.flag,
+        title: '${Fmt.weight(target)} ${s.kgShort}',
+        subtitle: hasClass ? w.weightClass! : s.goalTitle,
+        pill: days != null && days >= 0 ? s.goalDaysLeft(days) : null,
+        onTap: onEdit,
+      ),
+      const SizedBox(height: 8),
+      AppCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ThinProgress(value: reached ? 1 : done, color: AppColors.lime),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: Text(reached ? s.goalReached : (left == null ? '' : s.goalLeft(left.abs().toStringAsFixed(1))), style: AppTheme.title(15, color: reached ? AppColors.lime : AppColors.text, w: FontWeight.w600))),
+            GestureDetector(onTap: onEdit, child: Text(s.editGoal, style: AppTheme.title(14, color: AppColors.lime))),
+          ]),
+          if (c.warning != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.surface3, borderRadius: BorderRadius.circular(AppSizes.rField)),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Iconsax.info_circle, size: 18, color: AppColors.warm),
+                const SizedBox(width: 8),
+                Expanded(child: Text(c.warning!, style: AppTheme.title(13, color: AppColors.warm, w: FontWeight.w400).copyWith(height: 1.35))),
+              ]),
+            ),
+          ],
           const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: AppColors.warning.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.warning), const SizedBox(width: 8), Expanded(child: Text(c.warning!, style: const TextStyle(color: AppColors.warning, fontSize: 13, height: 1.35)))]),
-          ),
-        ],
-        const SizedBox(height: 12),
-        Text(s.goalDisclaimer, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.4)),
-      ]),
-    );
+          Text(s.goalDisclaimer, style: AppTheme.caption.copyWith(height: 1.4)),
+        ]),
+      ),
+    ]);
   }
 }
 
@@ -286,21 +465,21 @@ class _Measurements extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final labels = {'chest': s.chest, 'waist': s.waist, 'hips': s.hips};
+    final keys = ['chest', 'waist', 'hips'];
     return Row(children: [
-      for (final k in ['chest', 'waist', 'hips'])
+      for (var i = 0; i < keys.length; i++) ...[
+        if (i > 0) const SizedBox(width: 8),
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: AppCard(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Column(children: [
-                Text(m[k] == null ? '—' : Fmt.weight(m[k]!), style: AppTheme.head(22)),
-                const SizedBox(height: 3),
-                Text(labels[k]!, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-              ]),
-            ),
+          child: AppCard(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Column(children: [
+              Text(m[keys[i]] == null ? '—' : Fmt.weight(m[keys[i]]!), style: AppTheme.display(26)),
+              const SizedBox(height: 3),
+              Text(labels[keys[i]]!, style: AppTheme.caption),
+            ]),
           ),
         ),
+      ],
     ]);
   }
 }
@@ -317,9 +496,9 @@ class _Photos extends StatelessWidget {
     final after = c.photos.where((p) => p.kind == 'after').toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        const Icon(Icons.lock_rounded, size: 14, color: AppColors.textSecondary),
+        const Icon(Iconsax.lock, size: 14, color: AppColors.text2),
         const SizedBox(width: 6),
-        Expanded(child: Text(s.photoPrivate, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5))),
+        Expanded(child: Text(s.photoPrivate, style: AppTheme.caption)),
       ]),
       const SizedBox(height: 12),
       Row(children: [
@@ -340,7 +519,7 @@ class _Photos extends StatelessWidget {
               return GestureDetector(
                 onLongPress: () => _confirmDelete(context, p),
                 onTap: () => _view(context, p),
-                child: ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.memory(p.bytes, width: 82, height: 82, fit: BoxFit.cover)),
+                child: ClipRRect(borderRadius: BorderRadius.circular(AppSizes.rCard), child: Image.memory(p.bytes, width: 82, height: 82, fit: BoxFit.cover)),
               );
             },
           ),
@@ -359,16 +538,16 @@ class _Photos extends StatelessWidget {
         aspectRatio: 0.78,
         child: Container(
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppSizes.radius), border: Border.all(color: AppColors.border)),
+          decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(AppSizes.rCard)),
           child: Stack(fit: StackFit.expand, children: [
             if (p != null) Image.memory(p.bytes, fit: BoxFit.cover)
             else Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Container(width: 52, height: 52, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.cardHigh), child: const Icon(Icons.add_a_photo_rounded, color: AppColors.textSecondary)),
+              const IconBadge(Iconsax.camera, size: 52, color: AppColors.text2),
               const SizedBox(height: 10),
-              Text(s.addPhoto, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+              Text(s.addPhoto, style: AppTheme.caption.copyWith(fontSize: 13)),
             ]),
-            Positioned(left: 10, top: 10, child: StatusPill(label, color: kind == 'before' ? AppColors.textSecondary : AppColors.success)),
-            if (p != null) Positioned(right: 8, bottom: 8, child: RoundButton(icon: Icons.add_a_photo_rounded, size: 36, color: Colors.black54, onTap: () => _add(context, kind))),
+            Positioned(left: 10, top: 10, child: TagPill(label, bg: kind == 'before' ? null : AppColors.lime, fg: kind == 'before' ? AppColors.text : AppColors.onLime)),
+            if (p != null) Positioned(right: 8, bottom: 8, child: RoundButton(icon: Iconsax.camera, size: 36, color: Colors.black54, onTap: () => _add(context, kind))),
           ]),
         ),
       ),
@@ -380,11 +559,14 @@ class _Photos extends StatelessWidget {
     final source = await showAppSheet<ImageSource>(
       context,
       builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.photo_camera_rounded), title: Text(s.fromCamera), onTap: () => Navigator.pop(ctx, ImageSource.camera)),
-          ListTile(leading: const Icon(Icons.photo_library_rounded), title: Text(s.fromGallery), onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
-          const SizedBox(height: 10),
-        ]),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListRow(icon: Iconsax.camera, title: s.fromCamera, onTap: () => Navigator.pop(ctx, ImageSource.camera)),
+            const SizedBox(height: 8),
+            ListRow(icon: Iconsax.gallery, title: s.fromGallery, onTap: () => Navigator.pop(ctx, ImageSource.gallery)),
+          ]),
+        ),
       ),
     );
     if (source == null) return;

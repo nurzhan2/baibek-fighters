@@ -10,6 +10,7 @@ import 'features/extras/referral_screen.dart';
 import 'features/extras/trainers_screen.dart';
 import 'features/extras/trial_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/home/news_screen.dart';
 import 'features/memberships/history_screen.dart';
 import 'features/memberships/memberships_screen.dart';
 import 'features/notifications/notifications_screen.dart';
@@ -76,6 +77,7 @@ GoRouter buildRouter(SessionController session) {
         ],
       ),
       GoRoute(path: '/qr', pageBuilder: (c, s) => _page(s, const QrScreen(), fromBottom: true)),
+      GoRoute(path: '/news', pageBuilder: (c, s) => _page(s, NewsScreen(args: s.extra as NewsViewArgs), fromBottom: true)),
       GoRoute(path: '/plans', pageBuilder: (c, s) => _page(s, const PlansScreen())),
       GoRoute(path: '/checkout/:planId', pageBuilder: (c, s) => _page(s, CheckoutScreen(planId: int.parse(s.pathParameters['planId']!)), fromBottom: true)),
       GoRoute(path: '/memberships', pageBuilder: (c, s) => _page(s, const MembershipsScreen())),

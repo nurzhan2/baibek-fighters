@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:screen_brightness/screen_brightness.dart';
@@ -17,13 +19,14 @@ import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/flame.dart';
+import '../../core/widgets/photo.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/ring.dart';
 import '../../data/repositories.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 
-/// Полноэкранный динамический QR (ТЗ 4.2): яркость на максимум, пульс, обновление каждые 30 с,
+/// Полноэкранный динамический QR (ТЗ 4.2): яркость на максимум, обновление каждые 30 с,
 /// опрос отметки раз в 3 с и анимация «Засчитано».
 class QrScreen extends StatefulWidget {
   const QrScreen({super.key});
@@ -32,8 +35,7 @@ class QrScreen extends StatefulWidget {
   State<QrScreen> createState() => _QrScreenState();
 }
 
-class _QrScreenState extends State<QrScreen> with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..repeat();
+class _QrScreenState extends State<QrScreen> {
   final _confetti = ConfettiController(duration: const Duration(seconds: 2));
   late final QrController _qr;
   Timer? _closeTimer;
@@ -85,7 +87,6 @@ class _QrScreenState extends State<QrScreen> with SingleTickerProviderStateMixin
     _closeTimer?.cancel();
     _qr.removeListener(_onQr);
     _qr.dispose();
-    _pulse.dispose();
     _confetti.dispose();
     _restoreBrightness();
     super.dispose();
@@ -99,151 +100,139 @@ class _QrScreenState extends State<QrScreen> with SingleTickerProviderStateMixin
     final profile = session.profile;
     final token = _qr.token;
     return Scaffold(
-      body: GlowBackground(
-        height: 520,
-        child: Stack(children: [
-          SafeArea(
-            child: Column(children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSizes.pad, 10, AppSizes.pad, 0),
-                child: Row(children: [
-                  RoundButton(icon: Icons.close_rounded, onTap: () => context.pop()),
-                  const SizedBox(width: 14),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s.qrTitle, style: AppTheme.head(20)),
-                    Text(profile.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textSecondary)),
-                  ])),
-                  Avatar(url: profile.avatarUrl, initials: profile.initials, size: 46, ring: true),
-                ]),
-              ),
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(s.qrSub, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary, fontSize: 16)),
-                      const SizedBox(height: 26),
-                      _qrBox(s, token),
-                      const SizedBox(height: 22),
-                      _countdown(s),
-                      const SizedBox(height: 14),
-                      Text(_qr.isDemo ? s.qrDemoHint : s.qrLive, textAlign: TextAlign.center, style: TextStyle(color: _qr.isDemo ? AppColors.gold : AppColors.textSecondary, fontSize: 13, fontWeight: _qr.isDemo ? FontWeight.w700 : FontWeight.w500)),
-                    ]),
-                  ),
+      backgroundColor: Colors.black,
+      body: Stack(children: [
+        // Фон — очень тёмное фото; пока файла нет, заглушка тоже тонет в чёрном.
+        Positioned.fill(child: Opacity(opacity: 0.22, child: const AppPhoto('qr_bg', icon: Iconsax.scan))),
+        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black.withValues(alpha: 0.55), Colors.black]))),),
+        SafeArea(
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSizes.pad, 10, AppSizes.pad, 0),
+              child: Row(children: [
+                RoundButton(icon: Iconsax.close_circle, onTap: () => context.pop()),
+                const Spacer(),
+                Avatar(url: profile.avatarUrl, initials: profile.initials, size: 44, ring: true),
+              ]),
+            ),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(s.qrSub.toUpperCase(), textAlign: TextAlign.center, maxLines: 3, style: AppTheme.display(32, height: 1)),
+                    const SizedBox(height: 24),
+                    _qrBox(s, token),
+                    const SizedBox(height: 22),
+                    _countdown(s),
+                    const SizedBox(height: 18),
+                    Text(profile.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(20)),
+                    if (home?.membership != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(home!.membership!.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.caption.copyWith(fontSize: 14))),
+                    const SizedBox(height: 10),
+                    Text(_qr.isDemo ? s.qrDemoHint : s.qrLive, textAlign: TextAlign.center, style: AppTheme.title(13, color: _qr.isDemo ? AppColors.warm : AppColors.text3, w: _qr.isDemo ? FontWeight.w600 : FontWeight.w400)),
+                  ]),
                 ),
               ),
-              if (home?.membership != null) _bottomInfo(s, home!),
-              const SizedBox(height: 14),
-            ]),
-          ),
-          if (_qr.checkedIn != null) _CheckedInOverlay(attendance: _qr.checkedIn!, after: _qr.afterScan ?? home, onClose: _dismissOverlay),
-          ConfettiBurst(controller: _confetti),
-        ]),
-      ),
+            ),
+            const SizedBox(height: 14),
+          ]),
+        ),
+        if (_qr.checkedIn != null) _CheckedInOverlay(attendance: _qr.checkedIn!, after: _qr.afterScan ?? home, onClose: _dismissOverlay),
+        ConfettiBurst(controller: _confetti),
+      ]),
     );
   }
 
   Widget _qrBox(S s, QrToken? token) {
-    const size = 268.0;
+    const size = 260.0;
     return GestureDetector(
       onLongPress: _qr.isDemo ? () => _qr.simulateScan().then((_) {
             if (_qr.error != null && mounted) showError(context, _qr.error!);
           }) : null,
-      child: SizedBox(
-        width: size + 90,
-        height: size + 90,
-        child: Stack(alignment: Alignment.center, children: [
-          AnimatedBuilder(
-            animation: _pulse,
-            builder: (_, _) => CustomPaint(painter: _PulsePainter(_pulse.value), size: const Size(size + 90, size + 90)),
-          ),
-          Container(
-            width: size + 36,
-            height: size + 36,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(28), boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.35), blurRadius: 40)]),
-            child: token == null
-                ? Center(
-                    child: _qr.error != null
-                        ? Column(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.qr_code_2_rounded, size: 60, color: Colors.black26),
-                            Text(s.qrUnavailable, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
-                            TextButton(onPressed: _qr.refreshToken, child: Text(s.retry)),
-                          ])
-                        : CircularProgressIndicator(color: AppColors.primary),
-                  )
-                : AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 400),
-                    child: QrImageView(
-                      key: ValueKey(token.token),
-                      data: token.token,
-                      size: size,
-                      backgroundColor: Colors.white,
-                      errorCorrectionLevel: QrErrorCorrectLevel.M,
-                      eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.black),
-                      dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Colors.black),
-                    ),
-                  ),
-          ),
-        ]),
+      // Белая плашка r24: QR должен считываться сканером даже при бликах, поэтому без тонировки.
+      child: Container(
+        width: size + 32,
+        height: size + 32,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+        child: token == null
+            ? Center(
+                child: _qr.error != null
+                    ? Column(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Iconsax.scan, size: 56, color: Colors.black26),
+                        const SizedBox(height: 6),
+                        Text(s.qrUnavailable, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+                        TextButton(onPressed: _qr.refreshToken, child: Text(s.retry, style: const TextStyle(color: Colors.black))),
+                      ])
+                    : const CircularProgressIndicator(color: Colors.black),
+              )
+            : AnimatedSwitcher(
+                duration: const Duration(milliseconds: 400),
+                child: QrImageView(
+                  key: ValueKey(token.token),
+                  data: token.token,
+                  size: size,
+                  backgroundColor: Colors.white,
+                  errorCorrectionLevel: QrErrorCorrectLevel.M,
+                  eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.black),
+                  dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Colors.black),
+                ),
+              ),
       ),
     );
   }
 
+  /// Тонкое лаймовое кольцо под плашкой: сколько осталось до смены кода.
   Widget _countdown(S s) {
     final left = _qr.secondsLeft.clamp(0, 60);
     // токен живёт 60 с, обновляется на 30-й: до обновления остаётся left − 30
     final untilRefresh = (left - 30).clamp(0, 30);
     return Column(children: [
-      SizedBox(width: 220, child: ThinProgress(value: untilRefresh / 30, color: AppColors.primary, height: 6)),
-      const SizedBox(height: 8),
-      Text(s.qrExpiresIn(untilRefresh.toString()), style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
-    ]);
-  }
-
-  Widget _bottomInfo(S s, HomeData d) {
-    final m = d.membership!;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad),
-      child: AppCard(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        child: Row(children: [
-          MembershipRing(used: m.visitsUsed, total: m.visitsTotal, size: 54, stroke: 6, child: Text(m.unlimited ? '∞' : '${m.visitsUsed}', style: AppTheme.head(15))),
-          const SizedBox(width: 14),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(m.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text(m.unlimited ? s.unlimited : s.visitsLeftN(m.visitsLeft ?? 0), style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-          ])),
-          StreakFlame(value: d.streak.current, size: 30),
-        ]),
+      SizedBox(
+        width: 64,
+        height: 64,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: untilRefresh / 30),
+          duration: const Duration(milliseconds: 900),
+          curve: Curves.linear,
+          builder: (_, v, child) => CustomPaint(painter: _TimerRingPainter(v), child: child),
+          child: Center(child: Text('$untilRefresh', style: AppTheme.display(22))),
+        ),
       ),
-    );
+      const SizedBox(height: 8),
+      Text(s.qrExpiresIn(untilRefresh.toString()), style: AppTheme.caption),
+    ]);
   }
 }
 
-class _PulsePainter extends CustomPainter {
-  final double t;
-  _PulsePainter(this.t);
+class _TimerRingPainter extends CustomPainter {
+  final double value; // 1 → код только что обновился, 0 → сейчас обновится
+  _TimerRingPainter(this.value);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final base = (size.width - 90) / 2 + 10;
-    for (var i = 0; i < 2; i++) {
-      final v = (t + i * 0.5) % 1.0;
-      final p = Paint()
+    const stroke = 3.0;
+    final rect = Offset(stroke, stroke) & Size(size.width - stroke * 2, size.height - stroke * 2);
+    canvas.drawArc(rect, 0, math.pi * 2, false, Paint()..style = PaintingStyle.stroke..strokeWidth = stroke..color = AppColors.surface3);
+    if (value <= 0) return;
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      math.pi * 2 * value,
+      false,
+      Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..color = AppColors.primary.withValues(alpha: (1 - v) * 0.55);
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: (base * 2) + v * 70, height: (base * 2) + v * 70), Radius.circular(30 + v * 30)), p);
-    }
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..color = AppColors.lime,
+    );
   }
 
   @override
-  bool shouldRepaint(_PulsePainter old) => old.t != t;
+  bool shouldRepaint(_TimerRingPainter old) => old.value != value;
 }
 
-/// Анимация «Засчитано»: зелёная галочка, кольцо абонемента −1, стрик +1.
+/// Анимация «Засчитано»: лаймовая вспышка, Display «ЗАСЧИТАНО», кольцо абонемента −1, стрик +1.
 class _CheckedInOverlay extends StatelessWidget {
   final Attendance attendance;
   final HomeData? after;
@@ -256,15 +245,22 @@ class _CheckedInOverlay extends StatelessWidget {
     final m = after?.membership;
     return GestureDetector(
       onTap: onClose,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 350),
-        builder: (_, v, child) => Opacity(opacity: v, child: child),
-        child: Container(
-          color: Colors.black.withValues(alpha: 0.92),
-          width: double.infinity,
-          height: double.infinity,
-          child: SafeArea(
+      child: Stack(children: [
+        Container(color: Colors.black.withValues(alpha: 0.94), width: double.infinity, height: double.infinity),
+        // вспышка: лайм на весь экран, быстро гаснет
+        Positioned.fill(
+          child: IgnorePointer(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 1, end: 0),
+              duration: const Duration(milliseconds: 650),
+              curve: Curves.easeOut,
+              builder: (_, v, _) => ColoredBox(color: AppColors.lime.withValues(alpha: v * 0.9)),
+            ),
+          ),
+        ),
+        SafeArea(
+          child: SizedBox(
+            width: double.infinity,
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: 1),
@@ -272,45 +268,45 @@ class _CheckedInOverlay extends StatelessWidget {
                 curve: Curves.elasticOut,
                 builder: (_, v, child) => Transform.scale(scale: v, child: child),
                 child: Container(
-                  width: 130,
-                  height: 130,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.success, boxShadow: [BoxShadow(color: AppColors.success.withValues(alpha: 0.6), blurRadius: 50, spreadRadius: 6)]),
-                  child: const Icon(Icons.check_rounded, size: 84, color: Colors.white),
+                  width: 112,
+                  height: 112,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.lime),
+                  child: const Icon(Iconsax.tick_circle, size: 64, color: AppColors.onLime),
                 ),
               ),
               const SizedBox(height: 28),
-              Text(s.checkedIn, style: AppTheme.head(34)),
+              Text(s.checkedIn.replaceAll('!', '').toUpperCase(), textAlign: TextAlign.center, style: AppTheme.display(56, color: AppColors.lime)),
               const SizedBox(height: 6),
-              Text(attendance.section?.name ?? s.checkedInSub, style: const TextStyle(color: AppColors.textSecondary, fontSize: 17)),
-              const SizedBox(height: 32),
+              Text(attendance.section?.name ?? s.checkedInSub, style: AppTheme.title(17, color: AppColors.text2, w: FontWeight.w400)),
+              const SizedBox(height: 28),
               if (m != null)
                 MembershipRing(
                   used: m.visitsUsed,
                   total: m.visitsTotal,
-                  size: 150,
-                  stroke: 13,
+                  size: 140,
+                  stroke: 10,
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(m.unlimited ? '∞' : '${m.visitsUsed}', style: AppTheme.head(44)),
-                    Text(m.unlimited ? s.unlimited : s.visitsOfTotal(m.visitsTotal.toString()), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                    Text(m.unlimited ? '∞' : '${m.visitsUsed}', style: AppTheme.display(44)),
+                    Text(m.unlimited ? s.unlimited : s.visitsOfTotal(m.visitsTotal.toString()), style: AppTheme.caption.copyWith(fontSize: 12)),
                   ]),
                 ),
-              const SizedBox(height: 22),
-              if (m != null && !m.unlimited) Text(s.ringLeft(m.visitsLeft.toString()), style: AppTheme.head(17, w: FontWeight.w700)),
               const SizedBox(height: 18),
+              if (m != null && !m.unlimited) Text(s.ringLeft(m.visitsLeft.toString()), style: AppTheme.title(17)),
+              const SizedBox(height: 16),
               if (after != null)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), color: AppColors.flame.withValues(alpha: 0.15)),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), color: AppColors.surface2),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     StreakFlame(value: after!.streak.current, size: 34),
                     const SizedBox(width: 10),
-                    Text('+1', style: AppTheme.head(22, color: AppColors.flame)),
+                    Text('+1', style: AppTheme.display(28, color: AppColors.lime)),
                   ]),
                 ),
             ]),
           ),
         ),
-      ),
+      ]),
     );
   }
 }

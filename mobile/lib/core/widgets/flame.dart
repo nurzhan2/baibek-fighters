@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
-/// Огонёк стрика: пульсирует, когда стрик живой.
+/// Огонёк стрика: пульсирует, когда стрик живой. Палитра warm → hot (без лайма: лайм — акцент интерфейса, не огня).
+/// В наборе Iconsax нет «огня», поэтому рисуем силуэт сами — так он ещё и не зависит от шрифта иконок.
 class StreakFlame extends StatefulWidget {
   final int value;
   final double size;
@@ -34,31 +35,63 @@ class _StreakFlameState extends State<StreakFlame> with SingleTickerProviderStat
           builder: (_, _) {
             final t = alive ? Curves.easeInOut.transform(_c.value) : 0.0;
             return Transform.scale(
-              scale: 1 + 0.12 * t,
+              scale: 1 + 0.1 * t,
+              alignment: Alignment.bottomCenter,
               child: Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  boxShadow: alive ? [BoxShadow(color: AppColors.flame.withValues(alpha: 0.25 + 0.3 * t), blurRadius: 18 + 10 * t)] : null,
+                  boxShadow: alive ? [BoxShadow(color: AppColors.hot.withValues(alpha: 0.18 + 0.22 * t), blurRadius: 16 + 8 * t)] : null,
                 ),
-                child: ShaderMask(
-                  shaderCallback: (r) => LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: alive ? [AppColors.primary, AppColors.flame, AppColors.gold] : [AppColors.textSecondary, AppColors.textSecondary],
-                  ).createShader(r),
-                  child: Icon(Icons.local_fire_department_rounded, size: widget.size, color: Colors.white),
-                ),
+                child: SizedBox(width: widget.size * 0.72, height: widget.size, child: CustomPaint(painter: _FlamePainter(alive))),
               ),
             );
           },
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: 6),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 400),
           transitionBuilder: (c, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: c)),
-          child: Text('${widget.value}', key: ValueKey(widget.value), style: AppTheme.head(widget.size * 0.62)),
+          child: Text('${widget.value}', key: ValueKey(widget.value), style: AppTheme.display(widget.size * 0.85)),
         ),
       ],
     );
   }
+}
+
+class _FlamePainter extends CustomPainter {
+  final bool alive;
+  _FlamePainter(this.alive);
+
+  Path _flame(Size s, double k) {
+    // k < 1 — внутренний язычок, прижатый к низу
+    final w = s.width * k, h = s.height * k;
+    final ox = (s.width - w) / 2, oy = s.height - h;
+    Offset p(double x, double y) => Offset(ox + x * w, oy + y * h);
+    return Path()
+      ..moveTo(p(0.5, 0).dx, p(0.5, 0).dy)
+      ..cubicTo(p(0.58, 0.22).dx, p(0.58, 0.22).dy, p(1.0, 0.4).dx, p(1.0, 0.4).dy, p(0.96, 0.68).dx, p(0.96, 0.68).dy)
+      ..cubicTo(p(0.92, 0.9).dx, p(0.92, 0.9).dy, p(0.72, 1.0).dx, p(0.72, 1.0).dy, p(0.5, 1.0).dx, p(0.5, 1.0).dy)
+      ..cubicTo(p(0.26, 1.0).dx, p(0.26, 1.0).dy, p(0.04, 0.9).dx, p(0.04, 0.9).dy, p(0.04, 0.64).dx, p(0.04, 0.64).dy)
+      ..cubicTo(p(0.04, 0.46).dx, p(0.04, 0.46).dy, p(0.2, 0.36).dx, p(0.2, 0.36).dy, p(0.26, 0.16).dx, p(0.26, 0.16).dy)
+      ..cubicTo(p(0.36, 0.22).dx, p(0.36, 0.22).dy, p(0.44, 0.1).dx, p(0.44, 0.1).dy, p(0.5, 0).dx, p(0.5, 0).dy)
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final outer = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.bottomCenter,
+        end: Alignment.topCenter,
+        colors: alive ? const [AppColors.hot, AppColors.warm] : const [AppColors.text3, AppColors.text3],
+      ).createShader(rect);
+    canvas.drawPath(_flame(size, 1), outer);
+    if (alive) {
+      canvas.drawPath(_flame(size, 0.5), Paint()..color = Colors.white.withValues(alpha: 0.85));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FlamePainter old) => old.alive != alive;
 }
