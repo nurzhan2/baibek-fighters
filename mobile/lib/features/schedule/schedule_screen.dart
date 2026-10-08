@@ -71,7 +71,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           onRefresh: () => c.reload(silent: true),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 120),
+            padding: EdgeInsets.only(bottom: tabBarInset(context)),
             children: [
               // как «Games» у Dunkra: компактный заголовок по центру, действие справа
               Padding(

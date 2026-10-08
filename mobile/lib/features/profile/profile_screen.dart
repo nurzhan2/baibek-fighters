@@ -37,7 +37,7 @@ class ProfileScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 120),
+        padding: EdgeInsets.only(bottom: tabBarInset(context)),
         children: [
           AppHeader(
             s.profileTitle,

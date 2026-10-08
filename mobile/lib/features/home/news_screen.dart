@@ -21,6 +21,21 @@ class NewsViewArgs {
 /// Фото-имя по умолчанию, пока у новости нет своей картинки: чередуем турнир / сборы.
 String newsPhotoName(int i) => i.isEven ? 'news_tournament' : 'news_camp';
 
+/// Фото новости: своя картинка из админки, иначе — фото зала по очереди (турнир / сборы).
+class NewsPhoto extends StatelessWidget {
+  final NewsItem item;
+  final int index;
+  final Alignment? alignment;
+  const NewsPhoto({super.key, required this.item, required this.index, this.alignment});
+
+  @override
+  Widget build(BuildContext context) {
+    final img = absoluteUrl(item.imageUrl);
+    final fallback = AppPhoto(newsPhotoName(index), icon: Iconsax.cup_copy, alignment: alignment);
+    return img == null ? fallback : Image.network(img, fit: BoxFit.cover, alignment: alignment ?? Alignment.center, errorBuilder: (_, _, _) => fallback);
+  }
+}
+
 /// Полноэкранный фото-экран новостей (STYLE_GUIDE §5, Dunkra #3): фото на весь экран, сверху пилюли-вкладки,
 /// снизу заголовок, текст и лаймовая CTA.
 class NewsScreen extends StatefulWidget {
@@ -66,18 +81,18 @@ class _NewsScreenState extends State<NewsScreen> {
             _index = i;
             _expanded = false;
           }),
-          itemBuilder: (_, i) {
-            final img = absoluteUrl(items[i].imageUrl);
-            return img == null
-                ? AppPhoto(newsPhotoName(i), icon: Iconsax.cup_copy)
-                : Image.network(img, fit: BoxFit.cover, errorBuilder: (_, _, _) => AppPhoto(newsPhotoName(i), icon: Iconsax.cup_copy));
-          },
+          itemBuilder: (_, i) => NewsPhoto(item: items[i], index: i),
         ),
-        // затемнение снизу под текстом: bg 0% → 90%
+        // STYLE_GUIDE §6: сверху лёгкий #000 40% под статус-бар и полоски, снизу под текстом bg → 85% → 100%
         IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, AppColors.bg.withValues(alpha: 0.9)], stops: const [0.4, 1]),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.black.withValues(alpha: 0.4), Colors.transparent, Colors.transparent, AppColors.bg.withValues(alpha: 0.85), AppColors.bg],
+                stops: const [0, 0.18, 0.5, 0.78, 1],
+              ),
             ),
           ),
         ),
@@ -86,30 +101,37 @@ class _NewsScreenState extends State<NewsScreen> {
             padding: const EdgeInsets.fromLTRB(AppSizes.pad, 8, AppSizes.pad, 24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
+                // полоски-сегменты вместо пилюль с заголовками: длинные заголовки в пилюлях резались «…»
                 Expanded(
-                  child: SizedBox(
-                    height: 38,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: items.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (_, i) {
-                        final on = i == _index;
-                        return Pressable(
-                          onTap: () => _page.animateToPage(i, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic),
-                          scale: 0.95,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            constraints: const BoxConstraints(maxWidth: 150),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: on ? AppColors.lime : Colors.black.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(20)),
-                            child: Text(items[i].title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(14, color: on ? AppColors.onLime : AppColors.text)),
+                  child: Row(children: [
+                    for (var i = 0; i < items.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 6),
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          label: items[i].title,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _page.animateToPage(i, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic),
+                            child: SizedBox(
+                              height: 44,
+                              child: Center(
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 220),
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    gradient: i == _index ? AppColors.limeGrad : null,
+                                    color: i == _index ? null : const Color(0x59FFFFFF),
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
+                        ),
+                      ),
+                    ],
+                  ]),
                 ),
                 const SizedBox(width: 12),
                 Pressable(

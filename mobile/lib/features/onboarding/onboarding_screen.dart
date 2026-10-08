@@ -140,7 +140,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final media = MediaQuery.of(context);
     final keyboard = media.viewInsets.bottom > 0;
     // с клавиатурой фото-шапку ужимаем, чтобы шит с полем не вылез за экран
-    final photoH = keyboard ? 190.0 : (media.size.height * 0.38).clamp(250.0, 380.0);
+    // ~42% экрана, как мячи у Sporty «Choose your teams»: на настоящих фото иначе режутся головы и руки
+    final photoH = keyboard ? 190.0 : (media.size.height * 0.42).clamp(260.0, 400.0);
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: Stack(children: [

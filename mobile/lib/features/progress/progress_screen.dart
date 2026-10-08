@@ -63,7 +63,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         onRefresh: () => c.reload(silent: true),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 140), // таб-бар плавает над контентом
+          padding: EdgeInsets.only(bottom: tabBarInset(context)), // таб-бар плавает над контентом
           children: [
             DisplayTitle(s.progressTitle, trailing: RoundButton(icon: Iconsax.add_copy, color: AppColors.lime, glow: true, onTap: () => _addWeight(context, c), tooltip: s.addWeight)),
             if (home != null) ...[

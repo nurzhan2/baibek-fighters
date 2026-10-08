@@ -33,6 +33,25 @@ class PhotoLibrary {
   static void reset() => _index = null;
 }
 
+/// Фокус каждого фото (куда смотрит `cover`, когда кадр обрезается): лица и действие не должны уходить за край.
+/// Подобрано по скринам всех мест использования (docs/REFMATCH.md, s7). Секции 3:2 — ещё и в круге 52,
+/// поэтому по X сдвигаем к лицу; по Y — чуть вверх, к головам (в широкой featured-карточке режется верх/низ).
+const Map<String, Alignment> kPhotoFocus = {
+  'login_hero': Alignment.topCenter,
+  'onb_welcome': Alignment(0, -0.75),
+  'onb_goal': Alignment.topCenter,
+  'onb_sections': Alignment(0, -0.85),
+  'news_tournament': Alignment(-0.1, 0),
+  'news_camp': Alignment(0, 0),
+  'qr_bg': Alignment.topCenter,
+  'sec_boxing': Alignment(-0.7, -0.5),
+  'sec_mma': Alignment(0, -0.5),
+  'sec_wrestling': Alignment(0, -0.4),
+  'sec_kickboxing': Alignment(-0.75, -0.4),
+  'sec_grappling': Alignment(-0.2, 0),
+  'sec_kids': Alignment(-0.35, -0.3),
+};
+
 /// Имя фото секции по названию (на сервере у секции нет кода).
 String sectionPhotoName(String name, {bool isKids = false}) {
   final n = name.toLowerCase();
@@ -47,14 +66,15 @@ String sectionPhotoName(String name, {bool isKids = false}) {
 class AppPhoto extends StatelessWidget {
   final String name;
   final BoxFit fit;
-  final Alignment alignment;
+  /// null → фокус из [kPhotoFocus]
+  final Alignment? alignment;
   final IconData icon;
   final double? width;
   final double? height;
   /// false — пока файла нет, ничего не рисуем (для вставки-пилюли в заголовке: под ней свой фон)
   final bool placeholder;
 
-  const AppPhoto(this.name, {super.key, this.fit = BoxFit.cover, this.alignment = Alignment.center, this.icon = Iconsax.gallery_copy, this.width, this.height, this.placeholder = true});
+  const AppPhoto(this.name, {super.key, this.fit = BoxFit.cover, this.alignment, this.icon = Iconsax.gallery_copy, this.width, this.height, this.placeholder = true});
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +87,7 @@ class AppPhoto extends StatelessWidget {
           final path = snap.data?[name];
           final empty = placeholder ? PhotoPlaceholder(icon: icon) : const SizedBox.shrink();
           if (path == null) return empty;
-          return Image.asset(path, fit: fit, alignment: alignment, width: width, height: height, errorBuilder: (_, _, _) => empty);
+          return Image.asset(path, fit: fit, alignment: alignment ?? kPhotoFocus[name] ?? Alignment.center, width: width, height: height, errorBuilder: (_, _, _) => empty);
         },
       ),
     );
@@ -94,10 +114,10 @@ class PhotoHero extends StatelessWidget {
   final double height;
   final IconData icon;
   final Widget? child;
-  final Alignment alignment;
+  final Alignment? alignment;
   final double bottomFade;
 
-  const PhotoHero(this.photo, {super.key, this.height = 460, this.icon = Iconsax.gallery_copy, this.child, this.alignment = Alignment.topCenter, this.bottomFade = 0.9});
+  const PhotoHero(this.photo, {super.key, this.height = 460, this.icon = Iconsax.gallery_copy, this.child, this.alignment, this.bottomFade = 0.9});
 
   @override
   Widget build(BuildContext context) {

@@ -150,8 +150,9 @@ class SecondaryButton extends StatelessWidget {
   final IconData? icon;
   final Color textColor;
   final double height;
+  final double radius;
 
-  const SecondaryButton({super.key, required this.label, this.onTap, this.icon, this.textColor = AppColors.text, this.height = AppSizes.cta});
+  const SecondaryButton({super.key, required this.label, this.onTap, this.icon, this.textColor = AppColors.text, this.height = AppSizes.cta, this.radius = AppSizes.rField});
 
   @override
   Widget build(BuildContext context) {
@@ -164,7 +165,7 @@ class SecondaryButton extends StatelessWidget {
         child: Container(
           height: height,
           width: double.infinity,
-          decoration: BoxDecoration(color: AppColors.secondaryBtn, borderRadius: BorderRadius.circular(AppSizes.rField)),
+          decoration: BoxDecoration(color: AppColors.secondaryBtn, borderRadius: BorderRadius.circular(radius), border: Border.all(color: const Color(0x14FFFFFF))),
           alignment: Alignment.center,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) ...[Icon(icon, size: 20, color: textColor), const SizedBox(width: 8)],

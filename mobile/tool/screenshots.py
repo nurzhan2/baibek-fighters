@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 WEB = os.path.join(ROOT, 'build', 'web')
-OUT = os.path.abspath(os.path.join(ROOT, '..', 'docs', 'screens', 'v3'))
+OUT = os.path.abspath(os.path.join(ROOT, '..', 'docs', 'screens', os.environ.get('SHOTS', 'v4')))
 PORT = 8077
 BASE = f'http://127.0.0.1:{PORT}/'
 os.makedirs(OUT, exist_ok=True)
@@ -123,6 +123,10 @@ def main():
         time.sleep(3)
         enable_semantics()
         shot('11-home', 1.5)
+        # чип секции переключает featured
+        click_text('Бокс', idx=0)
+        shot('11b-home-chip', 1.0)
+        click_text('Все', idx=0)
 
         # прокрутка главной
         page.mouse.move(195, 500)
@@ -130,6 +134,22 @@ def main():
         shot('12-home-scrolled', 1.0)
         page.mouse.wheel(0, 900)
         shot('13-home-news', 1.0)
+        page.mouse.wheel(0, -2500)
+        time.sleep(0.6)
+        # новости полноэкранно
+        goto('/home', 1.0)
+        page.mouse.move(195, 500)
+        page.mouse.wheel(0, 650)
+        time.sleep(0.8)
+        click_text('Открытый турнир Baibek Fighters', idx=0)
+        shot('13b-news', 1.5)
+        # листаем свайпом влево — так же, как пальцем
+        page.mouse.move(340, 420)
+        page.mouse.down()
+        page.mouse.move(40, 420, steps=12)
+        page.mouse.up()
+        shot('13c-news-camp', 1.5)
+        goto('/home', 1.2)
         page.mouse.wheel(0, -2500)
         time.sleep(0.6)
 

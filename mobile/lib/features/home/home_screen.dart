@@ -4,6 +4,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/home_controller.dart';
+import '../../controllers/schedule_controller.dart';
 import '../../controllers/session_controller.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
@@ -31,6 +32,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int? _ratingShownFor;
+  /// выбранный чип секции над featured; null — «Все» (ближайшая тренировка из /home)
+  int? _section;
 
   @override
   void initState() {
@@ -38,6 +41,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     final c = context.read<HomeController>();
     if (c.data == null) c.reload();
+    // чипам нужны секции, а featured по секции — неделя расписания; грузим заранее, вкладка «Занятия» покажет то же
+    final sc = context.read<ScheduleController>();
+    if (sc.sections.isEmpty && !sc.loading) sc.reload(silent: true);
   }
 
   @override
@@ -93,9 +99,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final line1 = kk ? 'Жекпеге дайынсың,' : 'Готов к бою,';
     final name = d.profile.firstName.isEmpty ? (kk ? 'чемпион' : 'боец') : d.profile.firstName;
     final line2 = '$name?';
+    final sc = context.watch<ScheduleController>();
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(bottom: 130),
+      padding: EdgeInsets.only(bottom: tabBarInset(context)),
       children: [
         _Header(data: d, session: session),
         const SizedBox(height: 20),
@@ -127,19 +134,50 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ]),
         ),
-        if (d.news.isNotEmpty) ...[
+        // как «Basketball / Baseball…» у Sporty: чипы секций переключают featured-карточку под ними
+        if (sc.sections.isNotEmpty) ...[
           const SizedBox(height: 16),
-          _NewsStories(news: d.news),
+          FilterChips<int?>(
+            items: [(null, s.all), for (final x in sc.sections) (x.id, x.name)],
+            selected: _section,
+            onChanged: (v) => setState(() => _section = v),
+          ),
         ],
-        SectionTitle(s.nextClass, action: s.all, onAction: () => context.go('/schedule')),
+        const SizedBox(height: 16),
         Padding(
           padding: kPagePadding,
-          child: _NextClassCard(item: d.nextClass, lang: lang, onQr: () => context.push('/qr').then((_) => c.reload(silent: true))),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: KeyedSubtree(key: ValueKey(_section), child: _featured(context, c, d, sc, lang)),
+          ),
         ),
+        if (d.news.isNotEmpty) ...[
+          SectionTitle(s.news),
+          _NewsRow(news: d.news),
+        ],
         if (session.config.aiEnabled) ...[const SizedBox(height: 22), const Padding(padding: kPagePadding, child: CaloriesCard())],
         SectionTitle(s.menuMore),
         Padding(padding: kPagePadding, child: _QuickActions()),
       ],
+    );
+  }
+
+  /// «Все» — ближайшая тренировка с сервера; секция — ближайшее будущее занятие этой секции из недели расписания.
+  Widget _featured(BuildContext context, HomeController c, HomeData d, ScheduleController sc, String lang) {
+    void onQr() => context.push('/qr').then((_) => c.reload(silent: true));
+    final id = _section;
+    if (id == null) return _NextClassCard(item: d.nextClass, lang: lang, onQr: onQr);
+    final now = DateTime.now();
+    final next = sc.items.where((i) => i.section.id == id && !i.cancelled && i.startsAt.isAfter(now)).toList()
+      ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    return _NextClassCard(
+      item: next.firstOrNull,
+      lang: lang,
+      onQr: onQr,
+      onEmpty: () {
+        sc.setSection(id);
+        context.go('/schedule');
+      },
     );
   }
 }
@@ -244,19 +282,21 @@ String _shortName(String full) {
   return '${parts.first} ${parts[1].substring(0, 1)}.';
 }
 
-/// Featured-карточка «Ближайшая тренировка»: фото секции, теги дня/тренера, метрики, лаймовая «Мой QR».
+/// Featured-карточка «Ближайшая тренировка» 1-в-1 с «Hawks Courtside Experience»: фото секции, теги время/тренер,
+/// 2 метрики на фото, заголовок 22, подзаголовок и серая secondaryBtn «Мой QR» (как «Enter Sweepstakes»).
 class _NextClassCard extends StatelessWidget {
   final ScheduleItem? item;
   final String lang;
   final VoidCallback onQr;
-  const _NextClassCard({required this.item, required this.lang, required this.onQr});
+  final VoidCallback? onEmpty;
+  const _NextClassCard({required this.item, required this.lang, required this.onQr, this.onEmpty});
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final i = item;
     if (i == null) {
-      return ListRow(icon: Iconsax.calendar_1_copy, title: s.noNextClass, onTap: () => context.go('/schedule'));
+      return ListRow(icon: Iconsax.calendar_1_copy, title: s.noNextClass, onTap: onEmpty ?? () => context.go('/schedule'));
     }
     final until = untilText(s, i.startsAt.difference(DateTime.now()));
     return FeaturedCard(
@@ -264,15 +304,15 @@ class _NextClassCard extends StatelessWidget {
       photoIcon: Iconsax.weight_1_copy,
       tagLeft: '${dayLabel(s, i.date, lang)} ${i.startTime}',
       tagRight: i.trainerName == null ? null : _shortName(i.trainerName!),
+      // у референса ровно 2 чипа-метрики — зал уходит в подзаголовок
       metrics: [
         (Iconsax.clock_1_copy, '${i.startTime}–${i.endTime}'),
         (Iconsax.timer_1_copy, until),
-        if (i.room.isNotEmpty) (Iconsax.home_2_copy, i.room),
       ],
       title: i.section.name,
-      subtitle: s.nextClass,
+      subtitle: i.room.isEmpty ? s.nextClass : '${s.nextClass} · ${i.room}',
       onTap: () => context.go('/schedule'),
-      action: SecondaryButton(label: s.myQr, icon: Iconsax.scan_barcode_copy, height: 44, onTap: onQr),
+      action: SecondaryButton(label: s.myQr, icon: Iconsax.scan_barcode_copy, height: 44, radius: 10, onTap: onQr),
     );
   }
 }
@@ -292,33 +332,50 @@ class _QuickActions extends StatelessWidget {
   }
 }
 
-/// Сторис-ряд новостей зала; тап открывает полноэкранный фото-экран. «Просмотрено» помним только пока жив экран.
-class _NewsStories extends StatefulWidget {
+/// Лента новостей зала: горизонтальные фото-карточки r18 с заголовком на тёмном низу; тап — полноэкранный фото-экран.
+/// Сторис-кружки убраны (s7): у референса их нет, а подписи в 64 px резались «…».
+class _NewsRow extends StatelessWidget {
   final List<NewsItem> news;
-  const _NewsStories({required this.news});
-
-  @override
-  State<_NewsStories> createState() => _NewsStoriesState();
-}
-
-class _NewsStoriesState extends State<_NewsStories> {
-  final Set<int> _seen = {};
+  const _NewsRow({required this.news});
 
   @override
   Widget build(BuildContext context) {
-    return StoryRow(items: [
-      for (var i = 0; i < widget.news.length; i++)
-        StoryItem(
-          label: widget.news[i].title,
-          photo: newsPhotoName(i),
-          icon: Iconsax.cup_copy,
-          seen: _seen.contains(widget.news[i].id),
-          onTap: () {
-            setState(() => _seen.add(widget.news[i].id));
-            context.push('/news', extra: NewsViewArgs(widget.news, i));
-          },
-        ),
-    ]);
+    return SizedBox(
+      height: 168,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: kPagePadding,
+        itemCount: news.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppSizes.gap),
+        itemBuilder: (_, i) {
+          final n = news[i];
+          return Pressable(
+            onTap: () => context.push('/news', extra: NewsViewArgs(news, i)),
+            scale: 0.97,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppSizes.rPhoto),
+              child: SizedBox(
+                width: 260,
+                child: Stack(fit: StackFit.expand, children: [
+                  NewsPhoto(item: n, index: i, alignment: const Alignment(0, -0.35)),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, AppColors.bg.withValues(alpha: 0.85)], stops: const [0.35, 1]),
+                    ),
+                  ),
+                  Positioned(
+                    left: 14,
+                    right: 14,
+                    bottom: 12,
+                    child: Text(n.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(16).copyWith(height: 1.25)),
+                  ),
+                ]),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 }
 

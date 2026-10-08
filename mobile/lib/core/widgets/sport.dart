@@ -135,14 +135,20 @@ class HeroTitle extends StatelessWidget {
         if (withInline)
           WidgetSpan(
             alignment: PlaceholderAlignment.middle,
+            // как у Sporty: боец стоит в пилюле и голова/перчатка выходят за её верх (без обрезки по контуру)
             child: Container(
               width: h * 1.9,
               height: h,
               margin: const EdgeInsets.only(bottom: 2),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(color: AppColors.heroPill, borderRadius: BorderRadius.circular(8)),
-              child: Stack(fit: StackFit.expand, children: [
-                Align(alignment: Alignment.bottomCenter, child: AppPhoto('hero_inline', fit: BoxFit.contain, icon: inlineIcon, height: h * 1.05, placeholder: false)),
+              child: Stack(clipBehavior: Clip.none, children: [
+                Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(color: AppColors.heroPill, borderRadius: BorderRadius.circular(8)))),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: h * 1.75,
+                  child: AppPhoto('hero_inline', fit: BoxFit.contain, icon: inlineIcon, alignment: Alignment.bottomCenter, placeholder: false),
+                ),
               ]),
             ),
           ),
@@ -676,6 +682,10 @@ class SkipPill extends StatelessWidget {
         ),
       );
 }
+
+/// Нижний отступ контента вкладок: таб-бар плавает над ним (плитки + рамка 20 + отступ 6 + safe-area) и ещё 16 воздуха.
+/// viewPadding — потому что extendBody у оболочки подмешивает высоту бара в обычный padding.
+double tabBarInset(BuildContext context) => AppSizes.navHeight + 20 + 6 + MediaQuery.viewPaddingOf(context).bottom + 16;
 
 class BottomTileItem {
   final IconData icon;

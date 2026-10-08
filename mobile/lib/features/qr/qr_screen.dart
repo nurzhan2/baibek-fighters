@@ -102,9 +102,16 @@ class _QrScreenState extends State<QrScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(children: [
-        // Фон — очень тёмное фото; пока файла нет, заглушка тоже тонет в чёрном.
-        Positioned.fill(child: Opacity(opacity: 0.22, child: const AppPhoto('qr_bg', icon: Iconsax.scan_copy))),
-        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black.withValues(alpha: 0.55), Colors.black]))),),
+        // Фон — тёмный ринг с зелёным светом сверху (qr_bg сам почти чёрный, поэтому почти без приглушения);
+        // к низу уходит в чистый чёрный, чтобы QR и подписи читались.
+        Positioned.fill(child: Opacity(opacity: 0.85, child: const AppPhoto('qr_bg', icon: Iconsax.scan_copy))),
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.black.withValues(alpha: 0.1), Colors.black.withValues(alpha: 0.6), Colors.black], stops: const [0, 0.45, 0.8]),
+            ),
+          ),
+        ),
         SafeArea(
           child: Column(children: [
             Padding(
