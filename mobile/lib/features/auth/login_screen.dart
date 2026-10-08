@@ -125,17 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     const SizedBox(height: 36),
                     Center(
-                      child: Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                          boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.5), blurRadius: 40, spreadRadius: 2)],
-                        ),
-                        alignment: Alignment.center,
-                        child: Text('BF', style: AppTheme.head(34, w: FontWeight.w900)),
-                      ),
+                      child: BrandEmblem(logoUrl: context.watch<SessionController>().config.logoUrl, size: 96),
                     ),
                     const SizedBox(height: 18),
                     Center(child: BrandLogo(gym.toUpperCase(), size: 20)),

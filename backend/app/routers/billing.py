@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.db import get_session
 from app.deps import api_error, current_user, domain_http, own_profile
 from app.models import Membership, MembershipFreeze, Payment, Plan, Profile, User
@@ -113,7 +114,8 @@ async def purchase(body: PurchaseBody, user: User = Depends(current_user),
     if plan is None or not plan.active:
         raise api_error(404, "plan_not_found", "Тариф не найден")
     try:
-        provider = get_provider(body.provider)
+        # провайдера выбирает сервер: иначе клиент в проде прислал бы provider=mock и получил абонемент бесплатно
+        provider = get_provider(body.provider if settings.is_dev else None)
     except ProviderUnavailable as e:
         raise api_error(400, "provider_unknown", str(e))
     # скидка по реферальному коду действует на первую покупку

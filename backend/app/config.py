@@ -41,9 +41,25 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
+    # лимиты OTP: в dev выключены (код 0000, тесты и сидинг дёргают вход часто), в проде включены
+    otp_rate_limit: bool | None = None
+
     @property
     def is_dev(self) -> bool:
         return self.app_env == "dev"
+
+    @property
+    def otp_limits_on(self) -> bool:
+        return (not self.is_dev) if self.otp_rate_limit is None else self.otp_rate_limit
+
+    def insecure_defaults(self) -> list[str]:
+        """Секреты, оставшиеся «change-me»: в проде с ними нельзя стартовать (токены подделываются тривиально)."""
+        bad = []
+        for name in ("jwt_secret", "qr_secret", "admin_session_secret"):
+            v = getattr(self, name)
+            if v.startswith("change-me") or len(v) < 24:
+                bad.append(name.upper())
+        return bad
 
 
 @lru_cache

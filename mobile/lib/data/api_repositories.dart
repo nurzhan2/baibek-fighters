@@ -141,7 +141,7 @@ class ApiGymRepository extends GymRepository {
 
   @override
   Future<PaymentResult> pay(int planId, int profileId) async {
-    final res = await api.post('/payments', body: {'plan_id': planId, 'profile_id': profileId, 'provider': 'mock'});
+    final res = await api.post('/payments', body: {'plan_id': planId, 'profile_id': profileId});
     return PaymentResult(
       Payment.fromJson(res['payment'] as Map<String, dynamic>),
       res['redirect_url'] as String?,

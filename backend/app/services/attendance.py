@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Attendance, Profile, ScheduleSlot, Section, User
-from app.security import parse_qr_token
+from app.security import mark_qr_used, parse_qr_token, qr_is_used
 from app.services import achievements, app_settings
 from app.services.memberships import effective_status, membership_dict, profile_memberships
 from app.services.notifications import notify
@@ -20,6 +20,7 @@ MESSAGES = {
     "ok": "Пропущен",
     "qr_invalid": "QR недействителен",
     "qr_expired": "QR просрочен — обновите QR в приложении",
+    "qr_used": "QR уже использован — обновите QR в приложении",
     "not_found": "Клиент не найден",
     "no_membership": "Нет абонемента на эту секцию",
     "expired": "Абонемент истёк",
@@ -113,6 +114,9 @@ async def check_in(
     if dup:
         return _result("already_checked_in", profile=brief, section=sec_brief)
 
+    if token is not None and qr_is_used(token):  # повтор того же QR (скриншот) не пускает снова
+        return _result("qr_used", profile=brief, section=sec_brief)
+
     chosen = sorted(candidates[section_id], key=lambda m: (m.ends_on is None, m.ends_on or today, m.id))[0]
     if chosen.starts_on is None:  # тариф «срок с первого посещения»
         chosen.starts_on = today
@@ -129,6 +133,8 @@ async def check_in(
     except IntegrityError:  # параллельная отметка успела раньше
         return _result("already_checked_in", profile=brief, section=sec_brief)
 
+    if token is not None:
+        mark_qr_used(token)
     cfg = await app_settings.get_all(session)
     state = await recalculate(session, profile.id, today)
     new_ach = await achievements.evaluate(session, profile.id, streak_best=state.best,

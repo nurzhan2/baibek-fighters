@@ -12,6 +12,7 @@ from app.admin.stats import dashboard_data
 from app.db import get_session
 from app.models import (Attendance, ClassRating, Membership, Profile, Section, Staff, StreakState, Trainer, User)
 from app.security import verify_password
+from app.services import ratelimit
 from app.services.attendance import check_in
 from app.services.audit import audit
 from app.services.memberships import effective_status, membership_query
@@ -32,9 +33,17 @@ async def login_page(request: Request):
 @router.post("/login")
 async def login_submit(request: Request, login: str = Form(...), password: str = Form(...),
                        session: AsyncSession = Depends(get_session)):
+    ip = request.client.host if request.client else "?"
+    keys = (f"login-ip:{ip}", f"login-user:{login.strip().lower()}")
+    # перебор пароля: 8 неудач за 15 минут блокируют и IP, и логин (даже при верном пароле — иначе перебор не остановить)
+    if any(ratelimit.blocked(k, 8, 900) for k in keys):
+        return await render(request, "login.html", None, error="Слишком много попыток, подождите 15 минут")
     staff = (await session.execute(select(Staff).where(Staff.login == login.strip()))).scalar_one_or_none()
     if staff is None or not staff.active or not verify_password(password, staff.password_hash):
+        for k in keys:
+            ratelimit.hit(k, 10**6, 900)
         return await render(request, "login.html", None, error="Неверный логин или пароль")
+    ratelimit.reset(keys[1])
     request.session.clear()  # новая сессия после входа — защита от фиксации
     request.session["staff_id"] = staff.id
     audit(session, staff.id, "login")

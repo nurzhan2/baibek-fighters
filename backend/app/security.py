@@ -84,3 +84,24 @@ def parse_qr_token(token: str, now: float | None = None) -> tuple[str, int | Non
     if (now if now is not None else time.time()) > exp:
         return "expired", profile_id
     return "ok", profile_id
+
+
+# ---------- одноразовость QR ----------
+# Токен живёт 60 с; без этого скриншот, пересланный другу, пускал бы на другую секцию, пока не истёк.
+# Хранится в памяти процесса (достаточно: TTL минута, перезапуск сервера редок и безвреден).
+_used_qr: dict[str, int] = {}
+
+
+def qr_is_used(token: str) -> bool:
+    return token.strip() in _used_qr
+
+
+def mark_qr_used(token: str) -> None:
+    now = int(time.time())
+    for t in [t for t, exp in _used_qr.items() if exp < now]:
+        del _used_qr[t]
+    try:
+        exp = int(token.split(".")[2])
+    except (IndexError, ValueError):
+        exp = now + QR_TTL_SECONDS
+    _used_qr[token.strip()] = exp

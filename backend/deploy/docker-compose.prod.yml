@@ -1,0 +1,54 @@
+# Прод на одном VPS: PostgreSQL + API + Caddy (сам получает и продлевает HTTPS-сертификат Let's Encrypt).
+# Запуск:  cd backend/deploy && cp env.prod.example .env && nano .env && docker compose -f docker-compose.prod.yml up -d --build
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: baibek
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в .env}
+      POSTGRES_DB: baibek
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U baibek"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ..
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      APP_ENV: prod
+      DATABASE_URL: postgresql+asyncpg://baibek:${DB_PASSWORD}@db:5432/baibek
+      PUBLIC_BASE_URL: https://${DOMAIN}
+      CORS_ORIGINS: https://${DOMAIN}
+    volumes:
+      - uploads:/app/uploads
+      - ./secrets:/app/secrets:ro   # сюда кладётся firebase-service-account.json
+    # порт наружу не публикуется: до API доходит только Caddy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  uploads:
+  caddy_data:
+  caddy_config:

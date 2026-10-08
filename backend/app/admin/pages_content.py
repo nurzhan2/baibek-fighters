@@ -165,6 +165,12 @@ async def staff_save(request: Request, id: int | None = Form(None), login: str =
         flash(request, "Такой логин уже занят", "err")
         return _redir("/admin/staff")
     s = await session.get(Staff, id) if id else Staff()
+    if id and s is None:
+        flash(request, "Сотрудник не найден", "err")
+        return _redir("/admin/staff")
+    if id == staff.id and role != "owner":  # иначе владелец случайно лишит систему владельца
+        flash(request, "Свою роль владельца менять нельзя", "err")
+        return _redir("/admin/staff")
     if not id and len(password) < 6:
         flash(request, "Пароль нового сотрудника — не короче 6 символов", "err")
         return _redir("/admin/staff")

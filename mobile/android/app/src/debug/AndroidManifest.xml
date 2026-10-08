@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- http к локальному бэкенду (10.0.2.2:8010) разрешён только в debug; release ходит по https -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

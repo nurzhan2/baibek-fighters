@@ -3,7 +3,7 @@ import re
 import secrets
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,7 +13,7 @@ from app.db import get_session
 from app.deps import api_error, current_user
 from app.models import OtpCode, Profile, User
 from app.security import create_token_pair, decode_token
-from app.services import referrals
+from app.services import ratelimit, referrals
 from app.services.sms import send_sms
 from app.timeutil import now_utc
 
@@ -53,12 +53,21 @@ class RefreshBody(BaseModel):
 
 
 @router.post("/otp/request")
-async def request_otp(body: OtpRequest, session: AsyncSession = Depends(get_session)):
+async def request_otp(body: OtpRequest, request: Request, session: AsyncSession = Depends(get_session)):
     phone = normalize_phone(body.phone)
-    recent = (await session.execute(select(func.count()).select_from(OtpCode).where(
-        OtpCode.phone == phone, OtpCode.created_at > now_utc() - timedelta(minutes=1)))).scalar_one()
-    if recent >= 1 and not settings.is_dev:
-        raise api_error(429, "otp_too_often", "Код уже отправлен, повторите через минуту")
+    if settings.otp_limits_on:
+        # SMS стоят денег и открывают перебор кода: 1/мин и 5/час на номер, 20/час с одного IP
+        ip = request.client.host if request.client else "?"
+        if not ratelimit.hit(f"otp-ip:{ip}", 20, 3600):
+            raise api_error(429, "otp_too_often", "Слишком много запросов, попробуйте позже")
+        recent = (await session.execute(select(func.count()).select_from(OtpCode).where(
+            OtpCode.phone == phone, OtpCode.created_at > now_utc() - timedelta(minutes=1)))).scalar_one()
+        hourly = (await session.execute(select(func.count()).select_from(OtpCode).where(
+            OtpCode.phone == phone, OtpCode.created_at > now_utc() - timedelta(hours=1)))).scalar_one()
+        if recent >= 1:
+            raise api_error(429, "otp_too_often", "Код уже отправлен, повторите через минуту")
+        if hourly >= 5:
+            raise api_error(429, "otp_too_often", "Слишком много запросов кода, попробуйте через час")
     code = settings.otp_dev_code if settings.is_dev else f"{secrets.randbelow(10000):04d}"
     session.add(OtpCode(phone=phone, code_hash=_hash(phone, code), expires_at=now_utc() + timedelta(minutes=5)))
     await session.commit()
@@ -74,6 +83,12 @@ def _user_payload(user: User) -> dict:
 @router.post("/otp/verify")
 async def verify_otp(body: OtpVerify, session: AsyncSession = Depends(get_session)):
     phone = normalize_phone(body.phone)
+    if settings.otp_limits_on:
+        # перебор 4-значного кода: считаем неудачи за час по ВСЕМ кодам номера (новый запрос кода счётчик не обнуляет)
+        fails = (await session.execute(select(func.coalesce(func.sum(OtpCode.attempts), 0)).where(
+            OtpCode.phone == phone, OtpCode.created_at > now_utc() - timedelta(hours=1)))).scalar_one()
+        if fails >= 10:
+            raise api_error(429, "otp_too_often", "Слишком много неверных кодов, попробуйте через час")
     row = (await session.execute(select(OtpCode).where(
         OtpCode.phone == phone, OtpCode.expires_at > now_utc()).order_by(OtpCode.id.desc()))).scalars().first()
     if row is None or row.attempts >= MAX_ATTEMPTS:

@@ -1,0 +1,8 @@
+{$DOMAIN} {
+	encode gzip
+	# фото до 5 МБ + запас
+	request_body {
+		max_size 8MB
+	}
+	reverse_proxy api:8000
+}

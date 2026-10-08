@@ -18,6 +18,17 @@ from app.services.uploads import upload_root
 
 logging.basicConfig(level=logging.INFO)
 
+# в проде не стартуем с дефолтными секретами и dev-кодом OTP
+if not settings.is_dev:
+    _bad = settings.insecure_defaults()
+    if _bad:
+        raise RuntimeError(f"APP_ENV={settings.app_env}: задайте надёжные секреты в .env: {', '.join(_bad)} (>= 24 символов)")
+
+
+if not settings.is_dev and settings.payment_provider == "mock":
+    logging.getLogger("startup").warning(
+        "PAYMENT_PROVIDER=mock в проде: онлайн-покупка в приложении будет БЕСПЛАТНОЙ. Задайте kaspi/freedompay")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -35,6 +46,16 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allo
                    allow_headers=["*"], allow_credentials=False)
 app.add_middleware(SessionMiddleware, secret_key=settings.admin_session_secret, session_cookie="bf_admin",
                    same_site="lax", https_only=not settings.is_dev, max_age=60 * 60 * 12)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    if request.url.path.startswith("/admin"):
+        resp.headers.setdefault("X-Frame-Options", "DENY")
+        resp.headers.setdefault("Referrer-Policy", "same-origin")
+    return resp
 
 
 def _err(status: int, code: str, message: str, extra: dict | None = None) -> JSONResponse:

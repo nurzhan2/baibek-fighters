@@ -3,19 +3,20 @@ from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, File, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.deps import api_error, current_user, own_profile
-from app.models import (Attendance, Booking, DeviceToken, News, Notification, Profile, StreakState, User)
+from app.models import (AiChatMessage, AiPlan, Attendance, Booking, ClassRating, DeviceToken, FoodEntry, News,
+                        Notification, Profile, StreakState, TrainerNote, TrialRequest, User, WeightLog)
 from app.routers.schedule import booked_counts, slot_item
 from app.security import QR_TTL_SECONDS, make_qr_token
 from app.services import achievements, app_settings
 from app.services.memberships import effective_status, membership_dict, profile_memberships
 from app.services.schedule import slot_start, slots_for_range
 from app.services.streaks import recalculate, streak_dict
-from app.services.uploads import save_image
+from app.services.uploads import remove_uploaded, save_image
 from app.timeutil import local_now, local_today, now_utc, week_start
 
 router = APIRouter(tags=["me"])
@@ -220,13 +221,24 @@ async def home(profile_id: int | None = None, user: User = Depends(current_user)
 
 @router.delete("/me")
 async def delete_account(user: User = Depends(current_user), session: AsyncSession = Depends(get_session)):
-    """Удаление аккаунта (требование App Store): персональные данные стираются,
-    платежи и посещения остаются обезличенными для отчётности зала."""
+    """Удаление аккаунта (требование App Store): персональные данные стираются целиком,
+    платежи и посещения остаются обезличенными для отчётности зала (см. docs/privacy-policy.md)."""
     profiles = (await session.execute(select(Profile).where(Profile.user_id == user.id))).scalars().all()
+    pids = [p.id for p in profiles]
     for p in profiles:
+        remove_uploaded(p.avatar_url)
         p.name, p.avatar_url, p.birth_date = "Удалён", None, None
         p.height_cm = p.weight_kg = p.target_weight_kg = None
+        p.gender = p.experience = p.goal = p.weight_class = p.target_date = None
+        p.section_ids = []
         p.deleted_at = now_utc()
+    if pids:  # всё, что клиент вносил сам: замеры, дневник, ИИ-планы и чат, заметки тренера, комментарии
+        for model in (WeightLog, FoodEntry, AiPlan, AiChatMessage, TrainerNote):
+            await session.execute(delete(model).where(model.profile_id.in_(pids)))
+        await session.execute(update(ClassRating).where(ClassRating.profile_id.in_(pids)).values(comment=""))
+    await session.execute(delete(Notification).where(Notification.user_id == user.id))
+    await session.execute(update(TrialRequest).where(TrialRequest.user_id == user.id).values(
+        name="Удалён", phone="", comment=""))
     for t in (await session.execute(select(DeviceToken).where(DeviceToken.user_id == user.id))).scalars():
         await session.delete(t)
     user.phone = f"deleted-{user.id}"

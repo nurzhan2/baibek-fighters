@@ -35,6 +35,8 @@ def pytest_sessionstart(session):
 
 @pytest_asyncio.fixture(autouse=True)
 async def _clean():
+    from app import security
+    security._used_qr.clear()  # id профилей в тестах повторяются, одинаковый токен в ту же секунду — не повтор
     yield
     async with engine.begin() as conn:
         tables = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)

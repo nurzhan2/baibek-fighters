@@ -210,6 +210,33 @@ class GlowBackground extends StatelessWidget {
   }
 }
 
+/// Круглая эмблема: логотип из админки (`logo_url`), а пока его нет или он не загрузился — «BF».
+class BrandEmblem extends StatelessWidget {
+  final String? logoUrl;
+  final double size;
+  const BrandEmblem({super.key, this.logoUrl, this.size = 96});
+
+  @override
+  Widget build(BuildContext context) {
+    final url = absoluteUrl(logoUrl);
+    final fallback = Text('BF', style: AppTheme.head(size * 0.36, w: FontWeight.w900));
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.5), blurRadius: size * 0.45, spreadRadius: 2)],
+      ),
+      alignment: Alignment.center,
+      child: url == null
+          ? fallback
+          : Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
+    );
+  }
+}
+
 /// Текстовый логотип зала.
 class BrandLogo extends StatelessWidget {
   final String name;
