@@ -91,7 +91,7 @@ class _NewsScreenState extends State<NewsScreen> {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [Colors.black.withValues(alpha: 0.4), Colors.transparent, Colors.transparent, AppColors.bg.withValues(alpha: 0.85), AppColors.bg],
-                stops: const [0, 0.18, 0.5, 0.78, 1],
+                stops: const [0, 0.18, 0.42, 0.68, 1],
               ),
             ),
           ),

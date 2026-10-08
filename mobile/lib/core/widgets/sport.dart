@@ -146,7 +146,7 @@ class HeroTitle extends StatelessWidget {
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  height: h * 1.75,
+                  height: h * 2.0,
                   child: AppPhoto('hero_inline', fit: BoxFit.contain, icon: inlineIcon, alignment: Alignment.bottomCenter, placeholder: false),
                 ),
               ]),

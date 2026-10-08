@@ -31,6 +31,9 @@ void main() {
     expect(find.text('Стрик'), findsOneWidget);
     expect(find.text('9'), findsWidgets); // стрик
     expect(find.text('Мой QR'), findsWidgets);
+    // чипы секций под плитками: «Все» + секции зала
+    expect(find.text('Все'), findsOneWidget);
+    expect(find.text('ММА'), findsWidgets);
     expect(find.text('Главная'), findsOneWidget);
     expect(find.text('Занятия'), findsOneWidget);
 

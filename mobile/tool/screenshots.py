@@ -144,10 +144,7 @@ def main():
         click_text('Открытый турнир Baibek Fighters', idx=0)
         shot('13b-news', 1.5)
         # листаем свайпом влево — так же, как пальцем
-        page.mouse.move(340, 420)
-        page.mouse.down()
-        page.mouse.move(40, 420, steps=12)
-        page.mouse.up()
+        tap(165, 30, 1.0)  # второй сегмент сверху
         shot('13c-news-camp', 1.5)
         goto('/home', 1.2)
         page.mouse.wheel(0, -2500)
