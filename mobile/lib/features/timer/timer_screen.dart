@@ -93,7 +93,7 @@ class _TimerView extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 36),
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text(_phaseLabel(s, e.phase), textAlign: TextAlign.center, style: AppTheme.title(16, color: color, w: FontWeight.w600)),
+                          Text(_phaseLabel(s, e.phase), textAlign: TextAlign.center, style: AppTheme.title(16, color: color, w: FontWeight.w500)),
                           const SizedBox(height: 4),
                           // огромные цифры; FittedBox страхует узкие экраны и «00:00» не переносится
                           FittedBox(

@@ -126,7 +126,7 @@ class _CaptureFlowState extends State<_CaptureFlow> {
   Widget _pickView(S s) {
     final disclaimer = context.read<AiController>().status.disclaimer;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(s.aiCapTitle, style: AppTheme.title(22, w: FontWeight.w600)),
+      Text(s.aiCapTitle, style: AppTheme.title(22, w: FontWeight.w500)),
       const SizedBox(height: 6),
       Text(s.aiCapSub, style: AppTheme.caption.copyWith(fontSize: 14, height: 1.35)),
       const SizedBox(height: 18),
@@ -160,7 +160,7 @@ class _CaptureFlowState extends State<_CaptureFlow> {
         const SizedBox(height: 22),
         const SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.lime)),
         const SizedBox(height: 14),
-        Text(s.aiAnalyzing, style: AppTheme.title(16, w: FontWeight.w600)),
+        Text(s.aiAnalyzing, style: AppTheme.title(16, w: FontWeight.w500)),
       ]),
     );
   }
@@ -187,7 +187,7 @@ class _CaptureFlowState extends State<_CaptureFlow> {
       carbs: _items.fold(0.0, (a, b) => a + b.carbs),
     );
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(s.aiResultTitle, style: AppTheme.title(22, w: FontWeight.w600)),
+      Text(s.aiResultTitle, style: AppTheme.title(22, w: FontWeight.w500)),
       const SizedBox(height: 6),
       Text(_comment.isNotEmpty ? '$_comment ${s.aiCheckHint}' : s.aiCheckHint, style: AppTheme.caption.copyWith(height: 1.35)),
       const SizedBox(height: 14),
@@ -366,7 +366,7 @@ class _ManualFormState extends State<_ManualForm> {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 24),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(widget.edit == null ? s.aiManualTitle : s.aiEditEntry, style: AppTheme.title(22, w: FontWeight.w600)),
+        Text(widget.edit == null ? s.aiManualTitle : s.aiEditEntry, style: AppTheme.title(22, w: FontWeight.w500)),
         const SizedBox(height: 16),
         AppField(label: s.aiFoodName, controller: _name, capitalization: TextCapitalization.sentences, onChanged: (_) => setState(() {})),
         const SizedBox(height: 12),

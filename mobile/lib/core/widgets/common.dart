@@ -70,7 +70,7 @@ class Avatar extends StatelessWidget {
   Widget _initials() => Container(
         color: AppColors.surface3,
         alignment: Alignment.center,
-        child: Text(initials, style: AppTheme.title(size * 0.36, w: FontWeight.w600)),
+        child: Text(initials, style: AppTheme.title(size * 0.36, w: FontWeight.w500)),
       );
 }
 
@@ -86,7 +86,7 @@ class SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, AppSizes.section, AppSizes.pad, 12),
       child: Row(
         children: [
-          Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18, w: FontWeight.w600))),
+          Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18, w: FontWeight.w500))),
           if (action != null)
             GestureDetector(
               onTap: onAction,
@@ -120,7 +120,7 @@ class EmptyState extends StatelessWidget {
               child: Icon(icon, size: 36, color: AppColors.text3),
             ),
             const SizedBox(height: 18),
-            Text(text, textAlign: TextAlign.center, style: AppTheme.title(18, w: FontWeight.w600)),
+            Text(text, textAlign: TextAlign.center, style: AppTheme.title(18, w: FontWeight.w500)),
             if (sub != null) ...[const SizedBox(height: 8), Text(sub!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary, height: 1.4))],
             if (action != null) ...[const SizedBox(height: 20), action!],
           ],
@@ -212,7 +212,7 @@ class BrandLogo extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       BrandEmblem(logoUrl: logoUrl, size: size * 1.5),
       const SizedBox(width: 10),
-      Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(size, w: FontWeight.w600))),
+      Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(size, w: FontWeight.w500))),
     ]);
   }
 }

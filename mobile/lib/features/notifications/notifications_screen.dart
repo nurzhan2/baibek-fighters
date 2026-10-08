@@ -120,7 +120,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                       const SizedBox(width: 14),
                                       Expanded(
                                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                          Text(n.title, style: AppTheme.title(16, w: n.read ? FontWeight.w400 : FontWeight.w600, color: n.read ? AppColors.text2 : AppColors.text)),
+                                          Text(n.title, style: AppTheme.title(16, w: n.read ? FontWeight.w400 : FontWeight.w500, color: n.read ? AppColors.text2 : AppColors.text)),
                                           if (n.body.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(n.body, style: AppTheme.caption.copyWith(fontSize: 14, height: 1.35))),
                                           const SizedBox(height: 6),
                                           Text(_time(toAlmaty(n.createdAt)), style: AppTheme.title(12, color: AppColors.text3, w: FontWeight.w400)),

@@ -115,7 +115,7 @@ class MacroMini extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: AppTheme.caption.copyWith(fontSize: 14)),
         const SizedBox(height: 4),
-        Text(target > 0 ? '${value.round()} / $target $unit' : '${value.round()} $unit', style: AppTheme.title(16, w: FontWeight.w600)),
+        Text(target > 0 ? '${value.round()} / $target $unit' : '${value.round()} $unit', style: AppTheme.title(16, w: FontWeight.w500)),
         const SizedBox(height: 10),
         TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: f),

@@ -226,7 +226,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, 24, AppSizes.pad, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (sub != null) Padding(padding: const EdgeInsets.only(bottom: 16), child: Text(sub, style: AppTheme.title(18, w: FontWeight.w600))),
+        if (sub != null) Padding(padding: const EdgeInsets.only(bottom: 16), child: Text(sub, style: AppTheme.title(18, w: FontWeight.w500))),
         child,
       ]),
     );
@@ -293,7 +293,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           onPicked: (d) => setState(() => _birth = d),
         ),
         const SizedBox(height: 24),
-        Text(s.onbGender, style: AppTheme.title(18, w: FontWeight.w600)),
+        Text(s.onbGender, style: AppTheme.title(18, w: FontWeight.w500)),
         const SizedBox(height: 12),
         ChoiceCard(icon: Iconsax.man, label: s.genderM, selected: _gender == 'm', onTap: () => setState(() => _gender = 'm')),
         const SizedBox(height: 10),

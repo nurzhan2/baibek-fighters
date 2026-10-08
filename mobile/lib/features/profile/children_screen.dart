@@ -197,7 +197,7 @@ class _AddChildSheetState extends State<AddChildSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s.addChild, style: AppTheme.title(22, w: FontWeight.w600)),
+          Text(s.addChild, style: AppTheme.title(22, w: FontWeight.w500)),
           const SizedBox(height: 18),
           AppField(
             label: s.childName,

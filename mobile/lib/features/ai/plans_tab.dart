@@ -62,7 +62,7 @@ class _PlansTabState extends State<PlansTab> {
 
   Widget _heading(String text) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Text(text, style: AppTheme.title(20, w: FontWeight.w600)),
+        child: Text(text, style: AppTheme.title(20, w: FontWeight.w500)),
       );
 
   Widget _intro(String text) => Padding(
@@ -261,7 +261,7 @@ class _Tips extends StatelessWidget {
         Row(children: [
           const Icon(Iconsax.lamp_on, size: 20, color: AppColors.lime),
           const SizedBox(width: 8),
-          Text(title, style: AppTheme.title(16, w: FontWeight.w600)),
+          Text(title, style: AppTheme.title(16, w: FontWeight.w500)),
         ]),
         const SizedBox(height: 10),
         for (final t in tips) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('• $t', style: AppTheme.caption.copyWith(fontSize: 14, height: 1.4))),

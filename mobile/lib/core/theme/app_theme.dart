@@ -21,18 +21,18 @@ class AppTheme {
         letterSpacing: letter,
       );
 
-  static TextStyle title(double size, {Color color = AppColors.text, FontWeight w = FontWeight.w500}) =>
+  static TextStyle title(double size, {Color color = AppColors.text, FontWeight w = FontWeight.w400}) =>
       TextStyle(fontFamily: bodyFont, fontSize: size, fontWeight: w, color: color, height: 1.25);
 
   /// Совместимость со старым кодом: заголовок-текст Inter SemiBold (капс и узкий гротеск — только у display()).
-  static TextStyle head(double size, {Color color = AppColors.text, FontWeight w = FontWeight.w600}) => TextStyle(
+  static TextStyle head(double size, {Color color = AppColors.text, FontWeight w = FontWeight.w500}) => TextStyle(
       fontFamily: bodyFont,
       fontSize: size,
-      fontWeight: (w == FontWeight.w800 || w == FontWeight.w900) ? FontWeight.w600 : w,
+      fontWeight: (w.value >= 600) ? FontWeight.w500 : w,
       color: color,
       height: 1.2);
 
-  static const caption = TextStyle(fontFamily: bodyFont, fontSize: 13, color: AppColors.text2, height: 1.3);
+  static const caption = TextStyle(fontFamily: bodyFont, fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.text2, height: 1.3);
 
   static ThemeData dark() {
     final base = ThemeData.dark(useMaterial3: true);
@@ -55,7 +55,7 @@ class AppTheme {
             headlineLarge: display(40),
             headlineMedium: display(32),
             headlineSmall: title(20),
-            titleLarge: title(18, w: FontWeight.w600),
+            titleLarge: title(18, w: FontWeight.w500),
             titleMedium: title(16),
           ),
       appBarTheme: AppBarTheme(
@@ -74,10 +74,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface2,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
-        hintStyle: const TextStyle(color: AppColors.text3),
-        prefixIconColor: AppColors.text3,
-        suffixIconColor: AppColors.text3,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        hintStyle: const TextStyle(color: AppColors.hint, fontSize: 15, fontWeight: FontWeight.w400),
+        prefixIconColor: AppColors.hint,
+        suffixIconColor: AppColors.hint,
         border: ob(AppColors.stroke),
         enabledBorder: ob(AppColors.stroke),
         focusedBorder: ob(AppColors.lime, 1.5),

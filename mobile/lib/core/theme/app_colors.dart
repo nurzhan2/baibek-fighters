@@ -4,27 +4,36 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  static const bg = Color(0xFF050505);
-  static const bgTintTop = Color(0xFF0E1A0A);
-  static const surface1 = Color(0xFF141414);
-  static const surface2 = Color(0xFF1C1C1C);
-  static const surface3 = Color(0xFF2A2A2A);
-  static const stroke = Color(0x0FFFFFFF); // белый 6%
+  static const bg = Color(0xFF000000);
+  static const bgTintTop = Color(0xFF061B09); // heroGreen: шапка главной
+  static const surface1 = Color(0xFF151515); // шит онбординга, featured-обёртка (#1D1E19 — featuredWrap)
+  static const surface2 = Color(0xFF1F1F1F); // card: строки списков, поля
+  static const surface3 = Color(0xFF242424); // chip
+  static const tabTile = Color(0xFF1A1A18);
+  static const secondaryBtn = Color(0xFF3D3D3B);
+  static const featuredWrap = Color(0xFF1D1E19);
+  static const stroke = Color(0x0DFFFFFF); // белый 5%
 
-  static const lime = Color(0xFFC6F432);
-  static const limeA = Color(0xFFB7EB34);
-  static const limeB = Color(0xFF22C55E);
-  static const limeStroke = Color(0xFF0F5F2A);
-  static const onLime = Color(0xFF0A0A0A);
-  static const limeGrad = LinearGradient(colors: [limeA, limeB]);
+  static const lime = Color(0xFF51D33A); // середина ctaGrad
+  static const limeA = Color(0xFF98DE1E);
+  static const limeB = Color(0xFF05C754);
+  static const limeStroke = Color(0xFF87A04D); // светлая оливковая внутренняя обводка CTA
+  static const onLime = Color(0xFF001D00);
+  static const limeGrad = LinearGradient(colors: [limeA, Color(0xFF51D33A), limeB]);
 
-  static const hot = Color(0xFFE8492F);
-  static const warm = Color(0xFFF39431);
-  static const warmGrad = LinearGradient(colors: [warm, hot], begin: Alignment.topLeft, end: Alignment.bottomRight);
+  static const tileRed = Color(0xFFD43F28);
+  static const tileOrange = Color(0xFFDA842D);
+  static const badge = Color(0xFFD15031);
+  static const hot = badge;
+  static const warm = tileOrange;
+  static const aiGrad = LinearGradient(colors: [Color(0xFFD35127), Color(0xFFA45227)], begin: Alignment.topCenter, end: Alignment.bottomCenter);
+  static const warmGrad = aiGrad;
 
   static const text = Color(0xFFFFFFFF);
-  static const text2 = Color(0xFFA3A3A3);
-  static const text3 = Color(0xFF6B6B6B);
+  static const text2 = Color(0xFFB9B9B9);
+  static const text3 = Color(0xFF6A6A6A);
+  static const hint = Color(0xFFACACAC);
+  static const divider = Color(0xFF585956);
 
   // статусные цвета — смысловые, не декор
   static const success = Color(0xFF22C55E);

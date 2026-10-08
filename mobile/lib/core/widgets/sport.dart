@@ -34,7 +34,7 @@ class InitialsCircle extends StatelessWidget {
         height: size,
         alignment: Alignment.center,
         decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.surface3),
-        child: Text(text, style: AppTheme.title(size * 0.34, w: FontWeight.w600)),
+        child: Text(text, style: AppTheme.title(size * 0.34, w: FontWeight.w500)),
       );
 }
 
@@ -510,7 +510,7 @@ class DateStrip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           RoundButton(icon: Iconsax.arrow_left_2, size: 36, tooltip: prevLabel, onTap: onPrev),
-          Expanded(child: Text(title, textAlign: TextAlign.center, style: AppTheme.title(18, w: FontWeight.w600))),
+          Expanded(child: Text(title, textAlign: TextAlign.center, style: AppTheme.title(18, w: FontWeight.w500))),
           RoundButton(icon: Iconsax.arrow_right_3, size: 36, tooltip: nextLabel, onTap: onNext),
         ]),
       ),
@@ -533,7 +533,7 @@ class DateStrip extends StatelessWidget {
                     height: 40,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(shape: BoxShape.circle, color: d == selected ? AppColors.lime : Colors.transparent),
-                    child: Text('${d.day}', style: AppTheme.title(16, color: d == selected ? AppColors.onLime : (d == today ? AppColors.lime : AppColors.text), w: d == selected ? FontWeight.w600 : FontWeight.w500)),
+                    child: Text('${d.day}', style: AppTheme.title(16, color: d == selected ? AppColors.onLime : (d == today ? AppColors.lime : AppColors.text), w: d == selected ? FontWeight.w500 : FontWeight.w500)),
                   ),
                   const SizedBox(height: 4),
                   Container(width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: marked.contains(d) ? AppColors.lime : Colors.transparent)),
@@ -608,7 +608,7 @@ class ClassCard extends StatelessWidget {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Container(width: 6, height: 6, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white)),
                       const SizedBox(width: 5),
-                      Text(liveLabel, style: AppTheme.title(11, w: FontWeight.w600)),
+                      Text(liveLabel, style: AppTheme.title(11, w: FontWeight.w500)),
                     ]),
                   ),
                 ),
@@ -741,7 +741,7 @@ class SectionTitle extends StatelessWidget {
     return Padding(
       padding: padding,
       child: Row(children: [
-        Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18, w: FontWeight.w600))),
+        Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18, w: FontWeight.w500))),
         if (action != null) GestureDetector(onTap: onAction, child: Text(action!, style: AppTheme.title(14, color: AppColors.lime))),
       ]),
     );

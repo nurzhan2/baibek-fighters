@@ -167,7 +167,7 @@ class _BeltBlock extends StatelessWidget {
           // цвет пояса — только крошечный индикатор
           Container(width: 28, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
           const SizedBox(width: 10),
-          Expanded(child: Text(level.title(lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18, w: FontWeight.w600))),
+          Expanded(child: Text(level.title(lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18, w: FontWeight.w500))),
           const Icon(Iconsax.arrow_right_3, size: 18, color: AppColors.text3),
         ]),
         const SizedBox(height: 14),
@@ -197,7 +197,7 @@ class _WeekBlock extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(s.thisWeek, style: AppTheme.title(18, w: FontWeight.w600))),
+          Expanded(child: Text(s.thisWeek, style: AppTheme.title(18, w: FontWeight.w500))),
           Text('$done / ${data.streak.weeklyNorm}', style: AppTheme.display(26, color: ok ? AppColors.lime : AppColors.text2)),
         ]),
         const SizedBox(height: 14),
@@ -309,7 +309,7 @@ class _ChartCard extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.weightTitle, style: AppTheme.title(18, w: FontWeight.w600)),
+                Text(s.weightTitle, style: AppTheme.title(18, w: FontWeight.w500)),
                 const SizedBox(height: 4),
                 Text(cur == null ? '—' : '${Fmt.weight(cur)} ${s.kgShort}', style: AppTheme.display(34)),
               ]),
@@ -367,11 +367,11 @@ class _ChartCard extends StatelessWidget {
         ),
         extraLinesData: target == null
             ? null
-            : ExtraLinesData(horizontalLines: [HorizontalLine(y: target, color: AppColors.warm, strokeWidth: 1.6, dashArray: [6, 5], label: HorizontalLineLabel(show: true, alignment: Alignment.topRight, style: AppTheme.title(11, color: AppColors.warm, w: FontWeight.w600), labelResolver: (_) => '${Fmt.weight(target)} $kg'))]),
+            : ExtraLinesData(horizontalLines: [HorizontalLine(y: target, color: AppColors.warm, strokeWidth: 1.6, dashArray: [6, 5], label: HorizontalLineLabel(show: true, alignment: Alignment.topRight, style: AppTheme.title(11, color: AppColors.warm, w: FontWeight.w500), labelResolver: (_) => '${Fmt.weight(target)} $kg'))]),
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
             getTooltipColor: (_) => AppColors.surface3,
-            getTooltipItems: (spots) => [for (final sp in spots) LineTooltipItem('${Fmt.weight(sp.y)} kg\n${Fmt.dayMonthShort(first.add(Duration(days: sp.x.toInt())), lang)}', AppTheme.title(12, w: FontWeight.w600))],
+            getTooltipItems: (spots) => [for (final sp in spots) LineTooltipItem('${Fmt.weight(sp.y)} kg\n${Fmt.dayMonthShort(first.add(Duration(days: sp.x.toInt())), lang)}', AppTheme.title(12, w: FontWeight.w500))],
           ),
         ),
         lineBarsData: [
@@ -434,7 +434,7 @@ class _GoalCard extends StatelessWidget {
           ThinProgress(value: reached ? 1 : done, color: AppColors.lime),
           const SizedBox(height: 10),
           Row(children: [
-            Expanded(child: Text(reached ? s.goalReached : (left == null ? '' : s.goalLeft(left.abs().toStringAsFixed(1))), style: AppTheme.title(15, color: reached ? AppColors.lime : AppColors.text, w: FontWeight.w600))),
+            Expanded(child: Text(reached ? s.goalReached : (left == null ? '' : s.goalLeft(left.abs().toStringAsFixed(1))), style: AppTheme.title(15, color: reached ? AppColors.lime : AppColors.text, w: FontWeight.w500))),
             GestureDetector(onTap: onEdit, child: Text(s.editGoal, style: AppTheme.title(14, color: AppColors.lime))),
           ]),
           if (c.warning != null) ...[
@@ -661,7 +661,7 @@ class _AddWeightSheetState extends State<AddWeightSheet> {
         const SizedBox(height: 16),
         NumberStepper(label: s.weightKgLabel, value: _weight, min: 20, max: 300, step: 0.1, decimals: 1, suffix: 'kg', onChanged: (v) => setState(() => _weight = double.parse(v.toStringAsFixed(1)))),
         const SizedBox(height: 16),
-        Text(s.measurements, style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+        Text(s.measurements, style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w500)),
         const SizedBox(height: 8),
         Row(children: [
           Expanded(child: TextField(controller: _chest, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: s.chest))),

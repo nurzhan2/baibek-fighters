@@ -229,7 +229,7 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
                       Row(children: [
                         const Icon(Iconsax.clock, color: AppColors.warm),
                         const SizedBox(width: 10),
-                        Expanded(child: Text(s.freezePendingNote, style: AppTheme.title(15, w: FontWeight.w600))),
+                        Expanded(child: Text(s.freezePendingNote, style: AppTheme.title(15, w: FontWeight.w500))),
                       ]),
                       const SizedBox(height: 8),
                       Text('${Fmt.dayMonthShort(parseDate(pending.startDate), lang)} – ${Fmt.dayMonthShort(parseDate(pending.endDate), lang)} · ${s.daysN(pending.days)}', style: AppTheme.caption.copyWith(fontSize: 14)),
@@ -279,7 +279,7 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
 
   Widget _row(String a, String b) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(children: [Expanded(child: Text(a, style: AppTheme.title(15, color: AppColors.text2))), Text(b, style: AppTheme.title(15, w: FontWeight.w600))]),
+        child: Row(children: [Expanded(child: Text(a, style: AppTheme.title(15, color: AppColors.text2))), Text(b, style: AppTheme.title(15, w: FontWeight.w500))]),
       );
 
   Future<void> _openFreeze(Membership m) async {
@@ -335,7 +335,7 @@ class _FreezeSheetState extends State<FreezeSheet> {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 24),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.freezeTitle, style: AppTheme.title(22, w: FontWeight.w600)),
+        Text(s.freezeTitle, style: AppTheme.title(22, w: FontWeight.w500)),
         const SizedBox(height: 8),
         Text(s.freezeSub, style: AppTheme.caption.copyWith(fontSize: 14, height: 1.4)),
         const SizedBox(height: 20),

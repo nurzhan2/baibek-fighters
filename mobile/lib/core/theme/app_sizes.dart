@@ -2,20 +2,20 @@
 class AppSizes {
   AppSizes._();
 
-  static const double pad = 20;
-  static const double gap = 12;
-  static const double section = 26;
+  static const double pad = 16;
+  static const double gap = 10;
+  static const double section = 18;
 
-  static const double rPhoto = 22; // карточка-фото 20–24
-  static const double rCard = 16; // карточка / строка списка
+  static const double rPhoto = 18; // карточка-фото 20–24
+  static const double rCard = 14; // карточка / строка списка
   static const double rField = 12; // поле / кнопка / чип
-  static const double rTile = 20; // плитка-статистика
-  static const double rNav = 14; // плитка таб-бара
+  static const double rTile = 18; // плитка-статистика
+  static const double rNav = 12; // плитка таб-бара
   static const double rSheet = 28;
 
-  static const double cta = 56;
+  static const double cta = 52;
   static const double chip = 38;
-  static const double navHeight = 72;
+  static const double navHeight = 64;
 
   // совместимость со старым кодом
   static const double radius = rCard;

@@ -60,7 +60,7 @@ class _PlansScreenState extends State<PlansScreen> {
                                 child: Row(children: [
                                   const Icon(Iconsax.discount_shape, color: AppColors.warm),
                                   const SizedBox(width: 12),
-                                  Expanded(child: Text(s.discountApplied(session.discountPercent.toString()), style: AppTheme.title(15, color: AppColors.warm, w: FontWeight.w600))),
+                                  Expanded(child: Text(s.discountApplied(session.discountPercent.toString()), style: AppTheme.title(15, color: AppColors.warm, w: FontWeight.w500))),
                                 ]),
                               ),
                             ),

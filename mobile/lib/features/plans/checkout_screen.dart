@@ -147,7 +147,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Widget _line(String a, String b, {Color? color}) => Row(children: [
         Expanded(child: Text(a, style: AppTheme.title(15, color: color ?? AppColors.text2))),
-        Text(b, style: AppTheme.title(15, color: color ?? AppColors.text, w: FontWeight.w600)),
+        Text(b, style: AppTheme.title(15, color: color ?? AppColors.text, w: FontWeight.w500)),
       ]);
 }
 
@@ -209,7 +209,7 @@ class _Success extends StatelessWidget {
         const SizedBox(height: 10),
         Text(sub, textAlign: TextAlign.center, style: AppTheme.caption.copyWith(fontSize: 16, height: 1.4)),
         const SizedBox(height: 18),
-        Text(plan.name, textAlign: TextAlign.center, style: AppTheme.title(18, color: AppColors.lime, w: FontWeight.w600)),
+        Text(plan.name, textAlign: TextAlign.center, style: AppTheme.title(18, color: AppColors.lime, w: FontWeight.w500)),
         const Spacer(),
         PrimaryButton(label: s.done, onTap: onDone),
       ]),

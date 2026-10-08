@@ -190,7 +190,7 @@ class _Header extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: AppColors.hot, borderRadius: BorderRadius.circular(9)),
-                    child: Text(unread > 99 ? '99+' : '$unread', style: AppTheme.title(11, w: FontWeight.w600)),
+                    child: Text(unread > 99 ? '99+' : '$unread', style: AppTheme.title(11, w: FontWeight.w500)),
                   ),
                 ),
             ]),

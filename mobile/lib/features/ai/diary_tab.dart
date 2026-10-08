@@ -141,7 +141,7 @@ class _DateBar extends StatelessWidget {
     final label = c.isToday ? s.today : '${Fmt.weekdayShort(d, lang)}, ${Fmt.dayMonthShort(d, lang)}';
     return Row(children: [
       RoundButton(icon: Iconsax.arrow_left_2, size: 40, onTap: () => c.shiftDay(-1)),
-      Expanded(child: Text(label, textAlign: TextAlign.center, style: AppTheme.title(18, w: FontWeight.w600))),
+      Expanded(child: Text(label, textAlign: TextAlign.center, style: AppTheme.title(18, w: FontWeight.w500))),
       Opacity(opacity: c.isToday ? 0.3 : 1, child: RoundButton(icon: Iconsax.arrow_right_3, size: 40, onTap: c.isToday ? null : () => c.shiftDay(1))),
     ]);
   }
@@ -183,7 +183,7 @@ class _MealSection extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.only(top: AppSizes.section, bottom: 12),
         child: Row(children: [
-          Expanded(child: Text(mealLabel(s, meal), style: AppTheme.title(18, w: FontWeight.w600))),
+          Expanded(child: Text(mealLabel(s, meal), style: AppTheme.title(18, w: FontWeight.w500))),
           if (entries.isNotEmpty) Text('${formatNum(sum)} ${s.aiKcalUnit}', style: AppTheme.title(14, color: AppColors.text2, w: FontWeight.w400)),
         ]),
       ),

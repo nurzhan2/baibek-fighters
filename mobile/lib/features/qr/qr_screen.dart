@@ -129,7 +129,7 @@ class _QrScreenState extends State<QrScreen> {
                     Text(profile.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(20)),
                     if (home?.membership != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(home!.membership!.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.caption.copyWith(fontSize: 14))),
                     const SizedBox(height: 10),
-                    Text(_qr.isDemo ? s.qrDemoHint : s.qrLive, textAlign: TextAlign.center, style: AppTheme.title(13, color: _qr.isDemo ? AppColors.warm : AppColors.text3, w: _qr.isDemo ? FontWeight.w600 : FontWeight.w400)),
+                    Text(_qr.isDemo ? s.qrDemoHint : s.qrLive, textAlign: TextAlign.center, style: AppTheme.title(13, color: _qr.isDemo ? AppColors.warm : AppColors.text3, w: _qr.isDemo ? FontWeight.w500 : FontWeight.w400)),
                   ]),
                 ),
               ),

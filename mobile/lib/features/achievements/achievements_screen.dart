@@ -78,7 +78,7 @@ class _AchievementsTab extends StatelessWidget {
         child: Row(children: [
           const IconBadge(Iconsax.cup, size: 48, color: AppColors.lime),
           const SizedBox(width: 14),
-          Expanded(child: Text(s.earnedOfTotal(c.earnedCount.toString(), c.achievements.length.toString()), style: AppTheme.title(18, w: FontWeight.w600))),
+          Expanded(child: Text(s.earnedOfTotal(c.earnedCount.toString(), c.achievements.length.toString()), style: AppTheme.title(18, w: FontWeight.w500))),
         ]),
       ),
       const SizedBox(height: 16),

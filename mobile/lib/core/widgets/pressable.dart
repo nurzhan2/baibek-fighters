@@ -84,7 +84,6 @@ class RoundButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           shape: BoxShape.circle,
-          boxShadow: glow ? [BoxShadow(color: bg.withValues(alpha: 0.25), blurRadius: 24)] : null,
         ),
         child: Stack(
           alignment: Alignment.center,
@@ -121,7 +120,7 @@ class PrimaryButton extends StatelessWidget {
       scale: 0.97,
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 150),
-        opacity: onTap == null && !loading ? 0.45 : 1,
+        opacity: onTap == null && !loading ? 0.5 : 1,
         child: Container(
           height: height,
           width: double.infinity,
@@ -129,15 +128,14 @@ class PrimaryButton extends StatelessWidget {
             gradient: solid == null ? AppColors.limeGrad : null,
             color: solid,
             borderRadius: BorderRadius.circular(AppSizes.rField),
-            border: solid == null ? Border.all(color: AppColors.limeStroke, width: 2) : null,
-            boxShadow: solid == null ? [BoxShadow(color: AppColors.lime.withValues(alpha: 0.25), blurRadius: 24)] : null,
+            border: solid == null ? Border.all(color: AppColors.limeStroke, width: 1.5) : null,
           ),
           alignment: Alignment.center,
           child: loading
               ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: fg))
               : Row(mainAxisSize: MainAxisSize.min, children: [
                   if (icon != null) ...[Icon(icon, size: 20, color: fg), const SizedBox(width: 8)],
-                  Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(17, color: fg))),
+                  Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(17, color: fg, w: FontWeight.w500))),
                 ]),
         ),
       ),
@@ -166,11 +164,11 @@ class SecondaryButton extends StatelessWidget {
         child: Container(
           height: height,
           width: double.infinity,
-          decoration: BoxDecoration(color: AppColors.surface3, borderRadius: BorderRadius.circular(AppSizes.rField)),
+          decoration: BoxDecoration(color: AppColors.secondaryBtn, borderRadius: BorderRadius.circular(AppSizes.rField)),
           alignment: Alignment.center,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) ...[Icon(icon, size: 20, color: textColor), const SizedBox(width: 8)],
-            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(16, color: textColor))),
+            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(16, color: textColor, w: FontWeight.w400))),
           ]),
         ),
       ),
