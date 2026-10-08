@@ -7,6 +7,8 @@
 Нужны: сид (`python -m app.seed`) и работающий uvicorn с тем же DATABASE_URL.
 """
 import asyncio
+import sys as _s
+_s.stdout.reconfigure(encoding="utf-8")
 import random
 import re
 import sys

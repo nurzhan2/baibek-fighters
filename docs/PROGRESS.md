@@ -97,3 +97,18 @@ python tool/screenshots.py                                             # пос�
 
 ### Как запустить
 Включить ИИ: в `backend/.env` задать `AI_API_KEY` (и при необходимости `AI_BASE_URL`, `AI_MODEL`, `AI_VISION_MODEL`), в админке включить «ИИ-помощник». Без ключа: `python scripts/fake_ai_server.py` и `AI_BASE_URL` на него.
+
+---
+
+## Этап s4 — проверка и подготовка к публикации ✅
+
+### Что сделано
+* Безопасность (одноразовый QR, лимиты OTP и входа в админку, права ролей, CSRF, стирание данных при удалении аккаунта, проверка секретов в проде) — тесты `test_security.py`; прод-деплой Docker + Caddy (`backend/deploy`), bootstrap владельца.
+* `docs/REVIEW.md` — ТЗ разделы 4–6 пункт за пунктом; «нет» не осталось, «частично» — только то, что требует внешних аккаунтов.
+* Сквозной сценарий на живом сервере `backend/scripts/e2e_scenario.py` — 10 шагов пройдены.
+* Android release-подпись (`upload-keystore.jks`, `key.properties`, пароль в `docs/SECRETS.local.md` — всё в .gitignore), `docs/PUBLISH.md` (подпись, iOS, Firebase, Data Safety, тексты ru/kk, скриншоты, деплой на VPS), `docs/privacy-policy.md`, `README.md`.
+* Сборки: `dist/BaibekFighters-release.aab` (API_URL — плейсхолдер `https://api.example.kz`) и `dist/BaibekFighters-demo.apk` (`dist/` не в git).
+* Проверки: pytest 94 зелёных, `flutter analyze` чисто, `flutter test` зелёные.
+
+### Не сделано (внешнее)
+Kaspi Pay / Freedom Pay, Mobizon, Firebase, ключ ИИ, iOS-сборка, аккаунты магазинов. AAB нужно пересобрать с настоящим адресом API.
