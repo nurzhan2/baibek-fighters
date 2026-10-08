@@ -1,27 +1,45 @@
 import 'package:flutter/material.dart';
 
-/// Все цвета приложения — только отсюда (ТЗ, раздел 2).
+/// Токены «Dark Sport» (docs/STYLE_GUIDE.md §2). Все цвета приложения — только отсюда.
 class AppColors {
   AppColors._();
 
-  static const bg = Color(0xFF0B0B0D);
-  static const card = Color(0xFF16161A);
-  static const cardHigh = Color(0xFF1F1F25);
-  static const border = Color(0xFF2A2A31);
-  // фирменные цвета зала приходят из админки (`/config`) и подменяются на старте — см. applyBrand
-  static Color primary = _defaultPrimary;
-  static Color primaryDark = _defaultPrimaryDark;
-  static Color gold = _defaultGold;
-  static const _defaultPrimary = Color(0xFFE10600);
-  static const _defaultPrimaryDark = Color(0xFF9E0400);
-  static const _defaultGold = Color(0xFFF5B301);
+  static const bg = Color(0xFF050505);
+  static const bgTintTop = Color(0xFF0E1A0A);
+  static const surface1 = Color(0xFF141414);
+  static const surface2 = Color(0xFF1C1C1C);
+  static const surface3 = Color(0xFF2A2A2A);
+  static const stroke = Color(0x0FFFFFFF); // белый 6%
+
+  static const lime = Color(0xFFC6F432);
+  static const limeA = Color(0xFFB7EB34);
+  static const limeB = Color(0xFF22C55E);
+  static const limeStroke = Color(0xFF0F5F2A);
+  static const onLime = Color(0xFF0A0A0A);
+  static const limeGrad = LinearGradient(colors: [limeA, limeB]);
+
+  static const hot = Color(0xFFE8492F);
+  static const warm = Color(0xFFF39431);
+  static const warmGrad = LinearGradient(colors: [warm, hot], begin: Alignment.topLeft, end: Alignment.bottomRight);
+
   static const text = Color(0xFFFFFFFF);
-  static const textSecondary = Color(0xFF9A9AA5);
+  static const text2 = Color(0xFFA3A3A3);
+  static const text3 = Color(0xFF6B6B6B);
+
+  // статусные цвета — смысловые, не декор
   static const success = Color(0xFF22C55E);
-  static const warning = Color(0xFFF59E0B);
   static const danger = Color(0xFFEF4444);
   static const frozen = Color(0xFF38BDF8);
-  static const flame = Color(0xFFFF7A18);
+
+  // Старые имена оставлены псевдонимами, чтобы не ломать места, где цвет нужен по смыслу.
+  static const primary = lime;
+  static const gold = warm;
+  static const flame = warm;
+  static const warning = warm;
+  static const card = surface2;
+  static const cardHigh = surface3;
+  static const border = stroke;
+  static const textSecondary = text2;
 
   static const beltColors = <String, Color>{
     'white': Color(0xFFF2F2F2),
@@ -33,9 +51,8 @@ class AppColors {
     'black': Color(0xFF3A3A42),
   };
 
-  /// Цвет секции приходит с сервера в виде «#RRGGBB».
-  static Color parse(String? hex, [Color? fallback]) {
-    fallback ??= primary;
+  /// Цвет из «#RRGGBB» (нужен там, где сервер присылает цвет, например пояс).
+  static Color parse(String? hex, [Color fallback = lime]) {
     if (hex == null || hex.isEmpty) return fallback;
     var h = hex.replaceAll('#', '');
     if (h.length == 6) h = 'FF$h';
@@ -43,16 +60,6 @@ class AppColors {
     return v == null ? fallback : Color(v);
   }
 
-  /// Подставляет цвета из настроек зала (#RRGGBB). Пустое/битое значение — цвета по ТЗ.
-  /// Тёмный оттенок кнопок считаем сами, чтобы админу хватало одного поля.
-  static void applyBrand({String? primaryHex, String? accentHex}) {
-    primary = _valid(primaryHex) ? parse(primaryHex) : _defaultPrimary;
-    gold = _valid(accentHex) ? parse(accentHex) : _defaultGold;
-    final hsl = HSLColor.fromColor(primary);
-    primaryDark = primary == _defaultPrimary
-        ? _defaultPrimaryDark
-        : hsl.withLightness((hsl.lightness * 0.62).clamp(0.0, 1.0)).toColor();
-  }
-
-  static bool _valid(String? hex) => hex != null && RegExp(r'^#?[0-9a-fA-F]{6}$').hasMatch(hex);
+  /// Раньше подменяла цвета из админки. По стайлгайду v2 акцент один (лайм) — вызов оставлен для совместимости.
+  static void applyBrand({String? primaryHex, String? accentHex}) {}
 }

@@ -57,48 +57,39 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// Круглая кнопка с иконкой.
+/// Круглая кнопка с иконкой (surface2, без обводки).
 class RoundButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
   final double size;
   final Color? color;
-  final Color iconColor;
+  final Color? iconColor;
   final bool glow;
   final String? tooltip;
   final Widget? badge;
 
-  const RoundButton({
-    super.key,
-    required this.icon,
-    this.onTap,
-    this.size = 48,
-    this.color,
-    this.iconColor = AppColors.text,
-    this.glow = false,
-    this.tooltip,
-    this.badge,
-  });
+  const RoundButton({super.key, required this.icon, this.onTap, this.size = 44, this.color, this.iconColor, this.glow = false, this.tooltip, this.badge});
 
   @override
   Widget build(BuildContext context) {
-    final bg = color ?? AppColors.card;
+    final bg = color ?? AppColors.surface2;
+    // на лайме иконка всегда чёрная
+    final fg = iconColor ?? (color == AppColors.lime ? AppColors.onLime : AppColors.text);
     final btn = Pressable(
       onTap: onTap,
-      scale: 0.88,
+      scale: 0.9,
       child: Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
           color: bg,
           shape: BoxShape.circle,
-          border: color == null ? Border.all(color: AppColors.border) : null,
-          boxShadow: glow ? [BoxShadow(color: bg.withValues(alpha: 0.55), blurRadius: 22, spreadRadius: 1)] : null,
+          boxShadow: glow ? [BoxShadow(color: bg.withValues(alpha: 0.25), blurRadius: 24)] : null,
         ),
         child: Stack(
           alignment: Alignment.center,
           clipBehavior: Clip.none,
-          children: [Icon(icon, color: iconColor, size: size * 0.46), if (badge != null) Positioned(top: size * 0.12, right: size * 0.12, child: badge!)],
+          children: [Icon(icon, color: fg, size: size * 0.46), if (badge != null) Positioned(top: size * 0.12, right: size * 0.12, child: badge!)],
         ),
       ),
     );
@@ -106,7 +97,8 @@ class RoundButton extends StatelessWidget {
   }
 }
 
-/// Основная кнопка: красная, скруглённая, с индикатором загрузки.
+/// CTA: на всю ширину, h56, r12, лайм-градиент и тёмная внутренняя обводка, текст onLime (STYLE_GUIDE §5).
+/// `outlined: true` — вторичная кнопка (surface3, белый текст). `color` — сплошная заливка нестандартным цветом.
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
@@ -116,12 +108,14 @@ class PrimaryButton extends StatelessWidget {
   final Color? color;
   final double height;
 
-  const PrimaryButton({super.key, required this.label, this.onTap, this.loading = false, this.icon, this.outlined = false, this.color, this.height = 56});
+  const PrimaryButton({super.key, required this.label, this.onTap, this.loading = false, this.icon, this.outlined = false, this.color, this.height = AppSizes.cta});
 
   @override
   Widget build(BuildContext context) {
+    if (outlined) return SecondaryButton(label: label, onTap: loading ? null : onTap, icon: icon, height: height);
     final enabled = onTap != null && !loading;
-    final base = color ?? AppColors.primary;
+    final solid = color;
+    final fg = solid == null ? AppColors.onLime : Colors.white;
     return Pressable(
       onTap: enabled ? onTap : null,
       scale: 0.97,
@@ -132,28 +126,59 @@ class PrimaryButton extends StatelessWidget {
           height: height,
           width: double.infinity,
           decoration: BoxDecoration(
-            gradient: outlined ? null : LinearGradient(colors: [base, Color.lerp(base, Colors.black, 0.25)!], begin: Alignment.topLeft, end: Alignment.bottomRight),
-            borderRadius: BorderRadius.circular(height / 2),
-            border: outlined ? Border.all(color: AppColors.border, width: 1.5) : null,
-            boxShadow: outlined ? null : [BoxShadow(color: base.withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 6))],
+            gradient: solid == null ? AppColors.limeGrad : null,
+            color: solid,
+            borderRadius: BorderRadius.circular(AppSizes.rField),
+            border: solid == null ? Border.all(color: AppColors.limeStroke, width: 2) : null,
+            boxShadow: solid == null ? [BoxShadow(color: AppColors.lime.withValues(alpha: 0.25), blurRadius: 24)] : null,
           ),
           alignment: Alignment.center,
           child: loading
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[Icon(icon, size: 20, color: Colors.white), const SizedBox(width: 8)],
-                    Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.head(15, w: FontWeight.w700))),
-                  ],
-                ),
+              ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: fg))
+              : Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (icon != null) ...[Icon(icon, size: 20, color: fg), const SizedBox(width: 8)],
+                  Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(17, color: fg))),
+                ]),
         ),
       ),
     );
   }
 }
 
-/// Карточка с закруглением 22.
+/// Вторичная кнопка: surface3, белый текст, без обводки.
+class SecondaryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final Color textColor;
+  final double height;
+
+  const SecondaryButton({super.key, required this.label, this.onTap, this.icon, this.textColor = AppColors.text, this.height = AppSizes.cta});
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      scale: 0.97,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 150),
+        opacity: onTap == null ? 0.45 : 1,
+        child: Container(
+          height: height,
+          width: double.infinity,
+          decoration: BoxDecoration(color: AppColors.surface3, borderRadius: BorderRadius.circular(AppSizes.rField)),
+          alignment: Alignment.center,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (icon != null) ...[Icon(icon, size: 20, color: textColor), const SizedBox(width: 8)],
+            Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(16, color: textColor))),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Карточка: surface2, r16, без обводки.
 class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -166,12 +191,12 @@ class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(16),
     this.onTap,
     this.color,
     this.gradient,
     this.borderColor,
-    this.radius = AppSizes.radius,
+    this.radius = AppSizes.rCard,
   });
 
   @override
@@ -180,10 +205,10 @@ class AppCard extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: gradient == null ? (color ?? AppColors.card) : null,
+        color: gradient == null ? (color ?? AppColors.surface2) : null,
         gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor ?? AppColors.border.withValues(alpha: 0.6)),
+        border: borderColor == null ? null : Border.all(color: borderColor!, width: 1.5),
       ),
       child: child,
     );

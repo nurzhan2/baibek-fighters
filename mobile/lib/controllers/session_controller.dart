@@ -40,7 +40,6 @@ class SessionController extends ChangeNotifier {
     lang = prefs.getString('lang') ?? 'ru';
     try {
       config = await repo.config();
-      AppColors.applyBrand(primaryHex: config.colorPrimary, accentHex: config.colorAccent);
     } catch (_) {
       // конфиг необязателен — работаем с брендом по умолчанию
     }

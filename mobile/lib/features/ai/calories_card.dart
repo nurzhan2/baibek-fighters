@@ -38,7 +38,7 @@ class _CaloriesCardState extends State<CaloriesCard> {
     final eaten = day?.totals.kcal ?? 0;
     final ready = norm?.ready == true;
     return AppCard(
-      onTap: () => context.push('/assistant'),
+      onTap: () => context.go('/assistant'),
       padding: const EdgeInsets.all(16),
       child: Row(children: [
         CalorieRing(eaten: eaten, norm: ready ? norm!.kcal : 0, size: 84, stroke: 9, compact: true),

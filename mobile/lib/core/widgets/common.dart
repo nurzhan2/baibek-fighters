@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../config.dart';
 import '../theme/app_colors.dart';
@@ -9,69 +10,67 @@ import '../theme/app_sizes.dart';
 import '../theme/app_theme.dart';
 import 'pressable.dart';
 
-/// Иконки секций приходят с сервера именем Material-иконки; неизвестное → по умолчанию.
-IconData iconByName(String? name, {IconData fallback = Icons.sports_mma}) {
+/// Иконки секций/ачивок приходят с сервера именем Material-иконки; рисуем их набором Iconsax (один набор на всё приложение).
+IconData iconByName(String? name, {IconData fallback = Iconsax.weight_1}) {
   const map = <String, IconData>{
-    'sports_mma': Icons.sports_mma,
-    'sports_kabaddi': Icons.sports_kabaddi,
-    'sports_martial_arts': Icons.sports_martial_arts,
-    'sports_handball': Icons.sports_handball,
-    'sports_gymnastics': Icons.sports_gymnastics,
-    'sports_boxing': Icons.sports_mma,
-    'child_care': Icons.child_care,
-    'fitness_center': Icons.fitness_center,
-    'flag': Icons.flag_rounded,
-    'looks_one': Icons.looks_one_rounded,
-    'military_tech': Icons.military_tech_rounded,
-    'workspace_premium': Icons.workspace_premium_rounded,
-    'emoji_events': Icons.emoji_events_rounded,
-    'local_fire_department': Icons.local_fire_department_rounded,
-    'whatshot': Icons.whatshot_rounded,
-    'calendar_month': Icons.calendar_month_rounded,
-    'date_range': Icons.date_range_rounded,
-    'event_available': Icons.event_available_rounded,
-    'wb_sunny': Icons.wb_sunny_rounded,
-    'group_add': Icons.group_add_rounded,
-    'star': Icons.star_rounded,
-    'self_improvement': Icons.self_improvement,
-    'directions_run': Icons.directions_run,
+    'sports_mma': Iconsax.weight_1,
+    'sports_kabaddi': Iconsax.people,
+    'sports_martial_arts': Iconsax.flash_1,
+    'sports_handball': Iconsax.flash_circle,
+    'sports_gymnastics': Iconsax.activity,
+    'sports_boxing': Iconsax.weight_1,
+    'child_care': Iconsax.happyemoji,
+    'fitness_center': Iconsax.weight,
+    'flag': Iconsax.flag,
+    'looks_one': Iconsax.medal,
+    'military_tech': Iconsax.medal_star,
+    'workspace_premium': Iconsax.crown_1,
+    'emoji_events': Iconsax.cup,
+    'local_fire_department': Iconsax.flash_1,
+    'whatshot': Iconsax.flash_1,
+    'calendar_month': Iconsax.calendar_1,
+    'date_range': Iconsax.calendar_2,
+    'event_available': Iconsax.calendar_tick,
+    'wb_sunny': Iconsax.sun_1,
+    'group_add': Iconsax.profile_add,
+    'star': Iconsax.star_1,
+    'self_improvement': Iconsax.health,
+    'directions_run': Iconsax.activity,
   };
   return map[name] ?? fallback;
 }
 
-/// Аватар: фото с сервера или инициалы на красном градиенте.
+/// Аватар: фото с сервера или инициалы на surface3. `square` — квадрат r12 (шапка главной), иначе круг.
 class Avatar extends StatelessWidget {
   final String? url;
   final String initials;
   final double size;
   final bool ring;
+  final bool square;
 
-  const Avatar({super.key, this.url, required this.initials, this.size = 44, this.ring = false});
+  const Avatar({super.key, this.url, required this.initials, this.size = 44, this.ring = false, this.square = false});
 
   @override
   Widget build(BuildContext context) {
     final abs = absoluteUrl(url);
-    final inner = ClipOval(
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: abs != null
-            ? Image.network(abs, fit: BoxFit.cover, errorBuilder: (_, _, _) => _initials())
-            : _initials(),
-      ),
+    final img = SizedBox(
+      width: size,
+      height: size,
+      child: abs != null ? Image.network(abs, fit: BoxFit.cover, errorBuilder: (_, _, _) => _initials()) : _initials(),
     );
+    final inner = square ? ClipRRect(borderRadius: BorderRadius.circular(12), child: img) : ClipOval(child: img);
     if (!ring) return inner;
     return Container(
-      padding: const EdgeInsets.all(2.5),
-      decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [AppColors.primary, AppColors.gold])),
+      padding: const EdgeInsets.all(2),
+      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.lime),
       child: Container(padding: const EdgeInsets.all(2), decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.bg), child: inner),
     );
   }
 
   Widget _initials() => Container(
-        decoration: BoxDecoration(gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+        color: AppColors.surface3,
         alignment: Alignment.center,
-        child: Text(initials, style: AppTheme.head(size * 0.36)),
+        child: Text(initials, style: AppTheme.title(size * 0.36, w: FontWeight.w600)),
       );
 }
 
@@ -84,14 +83,14 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSizes.pad, 26, AppSizes.pad, 12),
+      padding: const EdgeInsets.fromLTRB(AppSizes.pad, AppSizes.section, AppSizes.pad, 12),
       child: Row(
         children: [
-          Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.head(19))),
+          Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18, w: FontWeight.w600))),
           if (action != null)
             GestureDetector(
               onTap: onAction,
-              child: Text(action!, style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+              child: Text(action!, style: AppTheme.title(14, color: AppColors.lime)),
             ),
         ],
       ),
@@ -117,11 +116,11 @@ class EmptyState extends StatelessWidget {
             Container(
               width: 84,
               height: 84,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.card, border: Border.all(color: AppColors.border)),
-              child: Icon(icon, size: 38, color: AppColors.textSecondary),
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.surface2),
+              child: Icon(icon, size: 36, color: AppColors.text3),
             ),
             const SizedBox(height: 18),
-            Text(text, textAlign: TextAlign.center, style: AppTheme.head(18)),
+            Text(text, textAlign: TextAlign.center, style: AppTheme.title(18, w: FontWeight.w600)),
             if (sub != null) ...[const SizedBox(height: 8), Text(sub!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary, height: 1.4))],
             if (action != null) ...[const SizedBox(height: 20), action!],
           ],
@@ -140,7 +139,7 @@ class ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return EmptyState(
-      icon: Icons.wifi_off_rounded,
+      icon: Iconsax.wifi,
       text: message,
       action: SizedBox(width: 200, child: PrimaryButton(label: retryLabel, onTap: onRetry, height: 48)),
     );
@@ -152,7 +151,7 @@ class Skeleton extends StatefulWidget {
   final double height;
   final double? width;
   final double radius;
-  const Skeleton({super.key, this.height = 80, this.width, this.radius = AppSizes.radius});
+  const Skeleton({super.key, this.height = 80, this.width, this.radius = AppSizes.rCard});
 
   @override
   State<Skeleton> createState() => _SkeletonState();
@@ -174,43 +173,13 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
       builder: (_, _) => Container(
         height: widget.height,
         width: widget.width,
-        decoration: BoxDecoration(color: Color.lerp(AppColors.card, AppColors.cardHigh, _c.value), borderRadius: BorderRadius.circular(widget.radius)),
+        decoration: BoxDecoration(color: Color.lerp(AppColors.surface2, AppColors.surface3, _c.value), borderRadius: BorderRadius.circular(widget.radius)),
       ),
     );
   }
 }
 
-/// Мягкое красное свечение сверху — фон «героических» экранов.
-class GlowBackground extends StatelessWidget {
-  final Widget child;
-  final double height;
-  final Color color;
-  GlowBackground({super.key, required this.child, this.height = 340, Color? color}) : color = color ?? AppColors.primary;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: height,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(center: const Alignment(0, -1.1), radius: 1.1, colors: [color.withValues(alpha: 0.28), Colors.transparent]),
-              ),
-            ),
-          ),
-        ),
-        child,
-      ],
-    );
-  }
-}
-
-/// Круглая эмблема: логотип из админки (`logo_url`), а пока его нет или он не загрузился — «BF».
+/// Эмблема зала: логотип из админки (`logo_url`), пока его нет или он не загрузился — «BF» Display на лайме.
 class BrandEmblem extends StatelessWidget {
   final String? logoUrl;
   final double size;
@@ -219,42 +188,32 @@ class BrandEmblem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = absoluteUrl(logoUrl);
-    final fallback = Text('BF', style: AppTheme.head(size * 0.36, w: FontWeight.w900));
+    final fallback = Text('BF', style: AppTheme.display(size * 0.42, color: AppColors.onLime));
     return Container(
       width: size,
       height: size,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryDark], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.5), blurRadius: size * 0.45, spreadRadius: 2)],
-      ),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(size * 0.28), gradient: AppColors.limeGrad),
       alignment: Alignment.center,
-      child: url == null
-          ? fallback
-          : Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
+      child: url == null ? fallback : Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
     );
   }
 }
 
-/// Текстовый логотип зала.
+/// Лого сверху слева: эмблема + название зала (22 SemiBold).
 class BrandLogo extends StatelessWidget {
   final String name;
   final double size;
-  const BrandLogo(this.name, {super.key, this.size = 16});
+  final String? logoUrl;
+  const BrandLogo(this.name, {super.key, this.size = 22, this.logoUrl});
 
   @override
   Widget build(BuildContext context) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    final first = parts.first;
-    final rest = parts.skip(1).join(' ');
-    return Text.rich(
-      TextSpan(children: [
-        TextSpan(text: first, style: AppTheme.head(size, color: AppColors.primary, w: FontWeight.w900)),
-        if (rest.isNotEmpty) TextSpan(text: ' $rest', style: AppTheme.head(size, w: FontWeight.w900)),
-      ]),
-      style: const TextStyle(letterSpacing: 1.6),
-    );
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      BrandEmblem(logoUrl: logoUrl, size: size * 1.5),
+      const SizedBox(width: 10),
+      Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(size, w: FontWeight.w600))),
+    ]);
   }
 }
 
@@ -277,7 +236,7 @@ class ConfettiBurst extends StatelessWidget {
         minBlastForce: 8,
         gravity: 0.25,
         shouldLoop: false,
-        colors: [AppColors.primary, AppColors.gold, Colors.white, AppColors.flame],
+        colors: const [AppColors.lime, AppColors.warm, Colors.white, AppColors.hot],
       ),
     );
   }
@@ -291,7 +250,7 @@ Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder
     useRootNavigator: true, // шторка поверх нижней навигации
     useSafeArea: true,
     showDragHandle: true,
-    backgroundColor: AppColors.card,
+    backgroundColor: AppColors.surface1,
     builder: (ctx) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom), child: builder(ctx)),
   );
 }
@@ -306,7 +265,7 @@ class ScreenTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, 12, AppSizes.pad, 8),
-      child: Row(children: [Expanded(child: Text(title, style: AppTheme.head(28))), ?trailing]),
+      child: Row(children: [Expanded(child: Text(title.toUpperCase(), style: AppTheme.display(36))), ?trailing]),
     );
   }
 }
@@ -322,10 +281,10 @@ class StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(8)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 13, color: color), const SizedBox(width: 4)],
-        Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700))),
+        Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w500))),
       ]),
     );
   }

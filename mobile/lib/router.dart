@@ -70,12 +70,12 @@ GoRouter buildRouter(SessionController session) {
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (c, s) => const HomeScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/schedule', builder: (c, s) => const ScheduleScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/assistant', builder: (c, s) => const AssistantScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/progress', builder: (c, s) => const ProgressScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => const ProfileScreen())]),
         ],
       ),
       GoRoute(path: '/qr', pageBuilder: (c, s) => _page(s, const QrScreen(), fromBottom: true)),
-      GoRoute(path: '/assistant', pageBuilder: (c, s) => _page(s, const AssistantScreen())),
       GoRoute(path: '/plans', pageBuilder: (c, s) => _page(s, const PlansScreen())),
       GoRoute(path: '/checkout/:planId', pageBuilder: (c, s) => _page(s, CheckoutScreen(planId: int.parse(s.pathParameters['planId']!)), fromBottom: true)),
       GoRoute(path: '/memberships', pageBuilder: (c, s) => _page(s, const MembershipsScreen())),

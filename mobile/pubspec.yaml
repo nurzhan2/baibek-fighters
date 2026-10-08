@@ -52,6 +52,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   http_parser: ^4.1.2
+  iconsax_flutter: ^1.0.1
 
 dev_dependencies:
   flutter_test:
@@ -74,20 +75,20 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: assets/icon/icon.png
-  adaptive_icon_background: "#0B0B0D"
+  adaptive_icon_background: "#050505"
   adaptive_icon_foreground: assets/icon/icon_fg.png
   remove_alpha_ios: true
   web:
     generate: true
     image_path: assets/icon/icon.png
-    background_color: "#0B0B0D"
-    theme_color: "#E10600"
+    background_color: "#050505"
+    theme_color: "#C6F432"
 
 flutter_native_splash:
-  color: "#0B0B0D"
+  color: "#050505"
   image: assets/icon/icon_fg.png
   android_12:
-    color: "#0B0B0D"
+    color: "#050505"
     image: assets/icon/icon_fg.png
   web: false
 
@@ -96,10 +97,11 @@ flutter:
   generate: true
   assets:
     - assets/audio/
+    - assets/photos/
   fonts:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
-    - family: Montserrat
+    - family: Oswald
       fonts:
-        - asset: assets/fonts/Montserrat.ttf
+        - asset: assets/fonts/Oswald.ttf

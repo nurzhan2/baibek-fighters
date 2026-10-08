@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
 import '../theme/app_theme.dart';
 import 'pressable.dart';
+import 'sport.dart';
 
-/// Карточка-выбор (опыт, цель, секции).
+/// Карточка-выбор (опыт, цель, секции) — строка списка; выбранная: лаймовая обводка и галка справа.
 class ChoiceCard extends StatelessWidget {
   final IconData? icon;
   final String label;
@@ -19,46 +21,7 @@ class ChoiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = accent ?? AppColors.primary;
-    return Pressable(
-      onTap: onTap,
-      scale: 0.97,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        decoration: BoxDecoration(
-          color: selected ? c.withValues(alpha: 0.14) : AppColors.card,
-          borderRadius: BorderRadius.circular(AppSizes.radiusSmall + 4),
-          border: Border.all(color: selected ? c : AppColors.border, width: selected ? 1.8 : 1),
-        ),
-        child: Row(
-          children: [
-            if (icon != null) ...[
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: c.withValues(alpha: selected ? 0.25 : 0.12)),
-                child: Icon(icon, color: c, size: 22),
-              ),
-              const SizedBox(width: 14),
-            ],
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13))),
-              ]),
-            ),
-            AnimatedScale(
-              scale: selected ? 1 : 0,
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutBack,
-              child: Icon(Icons.check_circle_rounded, color: c),
-            ),
-          ],
-        ),
-      ),
-    );
+    return ListRow(icon: icon, title: label, subtitle: sub, selected: selected, showCheck: true, onTap: onTap, height: 72);
   }
 }
 
@@ -98,7 +61,7 @@ class NumberStepper extends StatelessWidget {
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 180),
               transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(a), child: c)),
-              child: Text(value.toStringAsFixed(decimals), key: ValueKey(value), style: AppTheme.head(38)),
+              child: Text(value.toStringAsFixed(decimals), key: ValueKey(value), style: AppTheme.display(40)),
             ),
             if (suffix.isNotEmpty) Text(suffix, style: const TextStyle(color: AppColors.textSecondary)),
           ]),
@@ -114,7 +77,7 @@ class NumberStepper extends StatelessWidget {
         child: Container(
           width: 52,
           height: 52,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.cardHigh, border: Border.all(color: AppColors.border)),
+          decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.surface3),
           child: Icon(icon),
         ),
       );
@@ -129,9 +92,9 @@ class AppStepperCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppSizes.radius), border: Border.all(color: AppColors.border)),
+      decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(AppSizes.rCard)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+        Text(label, style: AppTheme.caption.copyWith(fontSize: 14)),
         const SizedBox(height: 10),
         child,
       ]),
@@ -149,6 +112,7 @@ class LabeledField extends StatelessWidget {
   final List<TextInputFormatter>? formatters;
   final ValueChanged<String>? onChanged;
   final Widget? prefix;
+  final Widget? suffix;
   final TextCapitalization capitalization;
 
   const LabeledField({
@@ -161,13 +125,14 @@ class LabeledField extends StatelessWidget {
     this.formatters,
     this.onChanged,
     this.prefix,
+    this.suffix,
     this.capitalization = TextCapitalization.none,
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: Text(label, style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600))),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(label, style: AppTheme.title(14))),
       TextField(
         controller: controller,
         keyboardType: keyboard,
@@ -175,8 +140,8 @@ class LabeledField extends StatelessWidget {
         inputFormatters: formatters,
         onChanged: onChanged,
         textCapitalization: capitalization,
-        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-        decoration: InputDecoration(hintText: hint, prefixIcon: prefix),
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
+        decoration: InputDecoration(hintText: hint, prefixIcon: prefix, suffixIcon: suffix),
       ),
     ]);
   }
@@ -206,7 +171,7 @@ class DateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(padding: const EdgeInsets.only(left: 4, bottom: 8), child: Text(label, style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w600))),
+      Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(label, style: AppTheme.title(14))),
       Pressable(
         scale: 0.98,
         onTap: () async {
@@ -216,7 +181,7 @@ class DateField extends StatelessWidget {
             firstDate: first,
             lastDate: last,
             builder: (ctx, child) => Theme(
-              data: Theme.of(ctx).copyWith(colorScheme: ColorScheme.dark(primary: AppColors.primary, surface: AppColors.card)),
+              data: Theme.of(ctx).copyWith(colorScheme: const ColorScheme.dark(primary: AppColors.lime, onPrimary: AppColors.onLime, surface: AppColors.surface1)),
               child: child!,
             ),
           );
@@ -224,14 +189,15 @@ class DateField extends StatelessWidget {
         },
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
-          decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(AppSizes.radiusSmall), border: Border.all(color: AppColors.border)),
+          height: AppSizes.cta,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(AppSizes.rField), border: Border.all(color: AppColors.stroke)),
           child: Row(children: [
             Expanded(
               child: Text(value == null ? placeholder : format(value!),
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: value == null ? AppColors.textSecondary : AppColors.text)),
+                  style: TextStyle(fontSize: 16, color: value == null ? AppColors.text3 : AppColors.text)),
             ),
-            const Icon(Icons.calendar_today_rounded, size: 18, color: AppColors.textSecondary),
+            const Icon(Iconsax.calendar_1, size: 20, color: AppColors.text3),
           ]),
         ),
       ),
@@ -239,7 +205,7 @@ class DateField extends StatelessWidget {
   }
 }
 
-/// Переключатель из двух-трёх «таблеток» (пол, язык, период).
+/// Переключатель из двух-трёх вариантов (пол, язык, период): те же лаймовые чипы, что и у фильтров.
 class SegmentSwitch<T> extends StatelessWidget {
   final List<(T, String)> options;
   final T value;
@@ -250,7 +216,7 @@ class SegmentSwitch<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(30), border: Border.all(color: AppColors.border)),
+      decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(AppSizes.rField)),
       child: Row(
         children: [
           for (final o in options)
@@ -259,11 +225,12 @@ class SegmentSwitch<T> extends StatelessWidget {
                 onTap: () => onChanged(o.$1),
                 scale: 0.96,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  height: 40,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: o.$1 == value ? AppColors.primary : Colors.transparent, borderRadius: BorderRadius.circular(26)),
-                  child: Text(o.$2, style: TextStyle(fontWeight: FontWeight.w700, color: o.$1 == value ? Colors.white : AppColors.textSecondary)),
+                  decoration: BoxDecoration(gradient: o.$1 == value ? AppColors.limeGrad : null, borderRadius: BorderRadius.circular(9)),
+                  child: Text(o.$2, style: AppTheme.title(15, color: o.$1 == value ? AppColors.onLime : AppColors.text2)),
                 ),
               ),
             ),
@@ -272,3 +239,6 @@ class SegmentSwitch<T> extends StatelessWidget {
     );
   }
 }
+
+/// Имя поля ввода по стайлгайду (лейбл сверху, surface2, иконка слева, действие справа).
+typedef AppField = LabeledField;

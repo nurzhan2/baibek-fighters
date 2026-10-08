@@ -58,7 +58,7 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.round
-      ..color = AppColors.border.withValues(alpha: 0.7);
+      ..color = AppColors.surface3;
     final fill = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
@@ -66,14 +66,14 @@ class _RingPainter extends CustomPainter {
       ..shader = SweepGradient(
         startAngle: -math.pi / 2,
         endAngle: 3 * math.pi / 2,
-        colors: [AppColors.primaryDark, color, AppColors.flame],
+        colors: [color.withValues(alpha: 0.75), color, color],
         transform: const GradientRotation(0),
       ).createShader(rect);
     final glow = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke + 6
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10)
-      ..color = color.withValues(alpha: 0.35);
+      ..color = color.withValues(alpha: 0.22);
 
     if (segments <= 1) {
       canvas.drawArc(rect, 0, math.pi * 2, false, track);
@@ -119,8 +119,8 @@ class ThinProgress extends StatelessWidget {
       builder: (_, v, _) => ClipRRect(
         borderRadius: BorderRadius.circular(height),
         child: Stack(children: [
-          Container(height: height, color: AppColors.border),
-          FractionallySizedBox(widthFactor: v, child: Container(height: height, decoration: BoxDecoration(gradient: LinearGradient(colors: [color.withValues(alpha: 0.7), color])))),
+          Container(height: height, color: AppColors.surface3),
+          FractionallySizedBox(widthFactor: v, child: Container(height: height, decoration: BoxDecoration(color: color))),
         ]),
       ),
     );

@@ -6,77 +6,105 @@ import 'app_sizes.dart';
 class AppTheme {
   AppTheme._();
 
-  static const headFont = 'Montserrat';
+  /// Display — Oswald (узкий жирный гротеск; есть кириллица, казахские буквы и ₸). Только КАПС в заголовках.
+  static const displayFont = 'Oswald';
   static const bodyFont = 'Inter';
 
-  static TextStyle head(double size, {Color color = AppColors.text, FontWeight w = FontWeight.w800}) =>
-      TextStyle(fontFamily: headFont, fontSize: size, fontWeight: w, color: color, height: 1.15);
+  /// Герой-заголовки и большие числа.
+  static TextStyle display(double size, {Color color = AppColors.text, double height = 0.95, double letter = 0.4}) => TextStyle(
+        fontFamily: displayFont,
+        fontSize: size,
+        fontWeight: FontWeight.w700,
+        fontVariations: const [FontVariation('wght', 700)],
+        color: color,
+        height: height,
+        letterSpacing: letter,
+      );
+
+  static TextStyle title(double size, {Color color = AppColors.text, FontWeight w = FontWeight.w500}) =>
+      TextStyle(fontFamily: bodyFont, fontSize: size, fontWeight: w, color: color, height: 1.25);
+
+  /// Совместимость со старым кодом: заголовок-текст Inter SemiBold (капс и узкий гротеск — только у display()).
+  static TextStyle head(double size, {Color color = AppColors.text, FontWeight w = FontWeight.w600}) => TextStyle(
+      fontFamily: bodyFont,
+      fontSize: size,
+      fontWeight: (w == FontWeight.w800 || w == FontWeight.w900) ? FontWeight.w600 : w,
+      color: color,
+      height: 1.2);
+
+  static const caption = TextStyle(fontFamily: bodyFont, fontSize: 13, color: AppColors.text2, height: 1.3);
 
   static ThemeData dark() {
     final base = ThemeData.dark(useMaterial3: true);
-    final scheme = ColorScheme.dark(
-      primary: AppColors.primary,
-      secondary: AppColors.gold,
-      surface: AppColors.card,
+    const scheme = ColorScheme.dark(
+      primary: AppColors.lime,
+      onPrimary: AppColors.onLime,
+      secondary: AppColors.warm,
+      surface: AppColors.surface2,
       onSurface: AppColors.text,
       error: AppColors.danger,
     );
+    OutlineInputBorder ob(Color c, [double w = 1]) =>
+        OutlineInputBorder(borderRadius: BorderRadius.circular(AppSizes.rField), borderSide: BorderSide(color: c, width: w));
     return base.copyWith(
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.bg,
       canvasColor: AppColors.bg,
       splashFactory: NoSplash.splashFactory,
       textTheme: base.textTheme.apply(fontFamily: bodyFont, bodyColor: AppColors.text, displayColor: AppColors.text).copyWith(
-            headlineLarge: head(30),
-            headlineMedium: head(24),
-            headlineSmall: head(20),
-            titleLarge: head(18),
-            titleMedium: const TextStyle(fontFamily: bodyFont, fontSize: 16, fontWeight: FontWeight.w700),
+            headlineLarge: display(40),
+            headlineMedium: display(32),
+            headlineSmall: title(20),
+            titleLarge: title(18, w: FontWeight.w600),
+            titleMedium: title(16),
           ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.bg,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        titleTextStyle: TextStyle(fontFamily: headFont, fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.text),
+        titleTextStyle: title(20),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.card,
+        color: AppColors.surface2,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.radius)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.rCard)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.card,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        hintStyle: const TextStyle(color: AppColors.textSecondary),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppSizes.radiusSmall), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppSizes.radiusSmall), borderSide: const BorderSide(color: AppColors.border)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppSizes.radiusSmall), borderSide: BorderSide(color: AppColors.primary, width: 1.5)),
+        fillColor: AppColors.surface2,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+        hintStyle: const TextStyle(color: AppColors.text3),
+        prefixIconColor: AppColors.text3,
+        suffixIconColor: AppColors.text3,
+        border: ob(AppColors.stroke),
+        enabledBorder: ob(AppColors.stroke),
+        focusedBorder: ob(AppColors.lime, 1.5),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.card,
-        modalBackgroundColor: AppColors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+        backgroundColor: AppColors.surface1,
+        modalBackgroundColor: AppColors.surface1,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppSizes.rSheet))),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.radius)),
+        backgroundColor: AppColors.surface1,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.rPhoto)),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.cardHigh,
+        backgroundColor: AppColors.surface3,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.radiusSmall)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.rField)),
         contentTextStyle: const TextStyle(fontFamily: bodyFont, color: AppColors.text),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.all(Colors.white),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.primary : AppColors.border),
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.onLime : AppColors.text2),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.lime : AppColors.surface3),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
-      dividerColor: AppColors.border,
-      dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1, space: 1),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.lime),
+      dividerColor: AppColors.stroke,
+      dividerTheme: const DividerThemeData(color: AppColors.stroke, thickness: 1, space: 1),
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
         TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
