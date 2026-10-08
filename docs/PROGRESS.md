@@ -130,3 +130,24 @@ Kaspi Pay / Freedom Pay, Mobizon, Firebase, ключ ИИ, iOS-сборка, а�
 
 ### Как запустить
 `cd mobile && ./tool/round.sh` — сборка web, скриншоты, сравнения; `python tool/make_compare.py` — `compare.html`; админка: `python backend/scripts/admin_screens.py`.
+
+---
+
+## Этап s7 — настоящие фото + полировка ✅
+
+### Что сделано
+* 14 фото заказчика: оригиналы перенесены в `docs/photos_src/`, в `mobile/assets/photos/` — WebP q82 (длинная сторона 1280) и `hero_inline.png` с прозрачностью (обрезан по силуэту, 512 px, 170 КБ); папка 1.3 МБ вместо ~25 МБ. Скрипт `mobile/tool/optimize_photos.py` (оригиналы только читает); `tool/gen_photos.py` удалён. Загрузчик `photo.dart` находит файлы по имени без расширения — проверено скринами.
+* Фокус кадра каждого фото (`kPhotoFocus` в `photo.dart`) подобран по всем местам, где фото встаёт: вход, онбординг (3 фото), featured, тарифы, круги 52 в строках секций, лента и полноэкранные новости, фон QR, пилюля героя.
+* Главная: чипы секций под плитками («Все» — ctaGrad) переключают featured; featured как «Hawks Courtside Experience» (теги время/тренер, 2 метрики, заголовок 22, серая «Мой QR» r10); сторис убраны, вместо них лента фото-карточек новостей; нижний отступ вкладок = таб-бар + 16 (`tabBarInset`).
+* Новости: полоски-сегменты вместо обрезанных пилюль, градиенты §6. QR: виден фон-ринг с зелёным светом. Онбординг: фото на 42% экрана.
+* Сверка: 3 раунда (`docs/REFMATCH.md`, раздел s7), скрины всех экранов `docs/screens/v4/` + `compare-*.png` + `compare.html` (v3 | v4 | референс).
+* Проверки: `flutter analyze` — 0 замечаний, `flutter test` — 42 зелёных, `pytest` — 94 зелёных.
+* Сборки (`dist/`, не в git): `BaibekFighters-demo.apk` (59 МБ), `BaibekFighters-demo-arm64.apk` (22 МБ), `BaibekFighters-release.aab` (58 МБ, API_URL — плейсхолдер `https://api.example.kz`).
+
+### Не сделано и почему
+* У тренеров по-прежнему инициалы — фото тренеров по гайду только из админки.
+* AAB собран с плейсхолдером API_URL — перед публикацией пересобрать с настоящим адресом.
+* В веб-прогоне скриншотов есть 1 ошибка консоли без текста («Error»); на экраны не влияет (все 47 снимков в порядке), причину не искали.
+
+### Как запустить
+`python mobile/tool/optimize_photos.py` — пересобрать оптимизированные фото из `docs/photos_src/`. Скрины: `cd mobile && flutter build web --release --dart-define=DEMO=true && python tool/screenshots.py && python tool/make_refcompare.py && python tool/make_compare.py` (каталог — переменная `SHOTS`, по умолчанию `v4`).
