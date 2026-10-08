@@ -686,5 +686,137 @@
   "profileSaved": "Профиль сохранён",
   "pushUnavailable": "Пуши подключаются вместе с Firebase",
   "moreSection": "Ещё",
-  "kgShort": "кг"
+  "kgShort": "кг",
+  "assistantTitle": "Помощник",
+  "aiCalToday": "Калории сегодня",
+  "aiKcalOf": "{eaten} из {norm} ккал",
+  "@aiKcalOf": {
+    "placeholders": {
+      "eaten": {
+        "type": "String"
+      },
+      "norm": {
+        "type": "String"
+      }
+    }
+  },
+  "aiKcalUnit": "ккал",
+  "aiLeft": "Осталось {n} ккал",
+  "@aiLeft": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "aiOver": "Больше нормы на {n} ккал",
+  "@aiOver": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "aiSnap": "Сфотографировать еду",
+  "aiTabDiary": "Дневник",
+  "aiTabPlans": "Планы",
+  "aiTabChat": "Чат",
+  "aiRequestsLeft": "Запросов сегодня: {n}",
+  "@aiRequestsLeft": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDisclaimerDefault": "Советы ИИ носят справочный характер и не заменяют врача или тренера.",
+  "aiProtein": "Белки",
+  "aiFat": "Жиры",
+  "aiCarbs": "Углеводы",
+  "aiProteinShort": "Б",
+  "aiFatShort": "Ж",
+  "aiCarbsShort": "У",
+  "mealBreakfast": "Завтрак",
+  "mealLunch": "Обед",
+  "mealDinner": "Ужин",
+  "mealSnack": "Перекус",
+  "aiNoFood": "Пока ничего не добавлено",
+  "aiAddManual": "Добавить вручную",
+  "aiProfileIncomplete": "Чтобы посчитать норму калорий, заполните пол, рост, вес и дату рождения",
+  "aiFillProfile": "Заполнить профиль",
+  "aiNormInfo": "Норма рассчитана по формуле Миффлина — Сан Жеора с учётом ваших тренировок и цели.",
+  "aiCapTitle": "Что на тарелке?",
+  "aiCapSub": "Снимите блюдо сверху при хорошем свете — так точнее",
+  "aiCamera": "Камера",
+  "aiGallery": "Галерея",
+  "aiDemoSample": "Попробовать на примере",
+  "aiAnalyzing": "ИИ смотрит на тарелку…",
+  "aiResultTitle": "Проверьте результат",
+  "aiCheckHint": "ИИ может ошибаться — поправьте граммы и название, если нужно.",
+  "aiGrams": "Граммы",
+  "aiConfidence": "Уверенность {p}%",
+  "@aiConfidence": {
+    "placeholders": {
+      "p": {
+        "type": "String"
+      }
+    }
+  },
+  "aiLowConfidence": "Не уверен — проверьте",
+  "aiNothingFound": "Еду на фото распознать не удалось. Снимите ближе или добавьте вручную.",
+  "aiSaveDiary": "Сохранить в дневник",
+  "aiSaved": "Добавлено в дневник",
+  "aiTotal": "Итого",
+  "aiManualTitle": "Новая запись",
+  "aiEditEntry": "Изменить запись",
+  "aiFoodName": "Название",
+  "aiFoodKcal": "Калории, ккал",
+  "aiWorkoutPlan": "План тренировок",
+  "aiNutritionPlan": "План питания",
+  "aiWorkoutIntro": "ИИ составит неделю с учётом вашего расписания в зале: занятия секций останутся на своих местах, в свободные дни добавим ОФП и отдых.",
+  "aiNutritionIntro": "Меню под вашу норму калорий с привычными продуктами: плов, гречка, творог, айран.",
+  "aiPerWeek": "Тренировок в неделю",
+  "aiGenerate": "Составить план",
+  "aiRegenerate": "Составить заново",
+  "aiGenerating": "Составляем план… это может занять полминуты",
+  "aiOneDay": "На день",
+  "aiWeek": "На неделю",
+  "aiPrefs": "Пожелания (необязательно)",
+  "aiPrefsHint": "Например: без молочного",
+  "aiPlanGym": "Зал",
+  "aiPlanHome": "Дома",
+  "aiPlanRest": "Отдых",
+  "aiDayN": "День {n}",
+  "@aiDayN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "aiPlanFrom": "Составлен {date}",
+  "@aiPlanFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aiTips": "Советы",
+  "aiChatHint": "Спросите тренера…",
+  "aiChatEmpty": "Спросите про питание, восстановление или технику",
+  "aiSuggest1": "Что съесть перед тренировкой?",
+  "aiSuggest2": "Как восстановиться после спарринга?",
+  "aiSuggest3": "Как быстро сбросить 5 кг за неделю?",
+  "aiTyping": "Тренер печатает…",
+  "aiClearChat": "Очистить чат",
+  "aiClearConfirm": "Удалить всю переписку?",
+  "aiLimitReached": "Лимит ИИ-запросов на сегодня исчерпан",
+  "errAiDisabled": "ИИ-помощник сейчас недоступен",
+  "errAiLimit": "Дневной лимит ИИ-запросов исчерпан. Попробуйте завтра.",
+  "errAiProvider": "ИИ сейчас не отвечает, попробуйте чуть позже",
+  "errProfileIncomplete": "Для плана питания укажите пол, рост, вес и дату рождения в профиле",
+  "errBadImage": "Нужна фотография (JPEG, PNG или WebP) до 5 МБ",
+  "gramsShort": "г",
+  "aiDisclaimerShort": "ИИ не заменяет врача и тренера"
 }

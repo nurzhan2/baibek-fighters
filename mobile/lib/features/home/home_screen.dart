@@ -16,6 +16,7 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/ring.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import '../ai/calories_card.dart';
 import '../common/membership_card.dart';
 import '../common/ui_helpers.dart';
 import 'rating_sheet.dart';
@@ -118,6 +119,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
         const SizedBox(height: 14),
         Padding(padding: kPagePadding, child: _WeekCard(data: d, lang: lang)),
+        if (session.config.aiEnabled) ...[const SizedBox(height: 14), const Padding(padding: kPagePadding, child: CaloriesCard())],
         SectionHeader(s.nextClass, action: s.all, onAction: () => context.go('/schedule')),
         Padding(padding: kPagePadding, child: _NextClassCard(item: d.nextClass, lang: lang)),
         SectionHeader(s.menuMore),

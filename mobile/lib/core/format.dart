@@ -12,6 +12,17 @@ String formatMoney(int amount) {
   return '${neg ? '-' : ''}$buf ₸';
 }
 
+/// «2 640» — целое с неразрывным пробелом между разрядами (калории и т. п.).
+String formatNum(int n) {
+  final digits = n.abs().toString();
+  final buf = StringBuffer(n < 0 ? '-' : '');
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buf.write(' ');
+    buf.write(digits[i]);
+  }
+  return buf.toString();
+}
+
 /// Часовой пояс зала — Asia/Almaty (UTC+5, без перехода на летнее время).
 DateTime almatyNow() => DateTime.now().toUtc().add(const Duration(hours: 5));
 

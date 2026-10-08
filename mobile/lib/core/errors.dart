@@ -42,6 +42,16 @@ String errorText(S s, Object e) {
         return s.errMembershipInactive;
       case 'already_checked_in':
         return s.errAlreadyCheckedIn;
+      case 'ai_disabled':
+        return s.errAiDisabled;
+      case 'ai_limit':
+        return s.errAiLimit;
+      case 'ai_provider_error':
+        return s.errAiProvider;
+      case 'profile_incomplete':
+        return s.errProfileIncomplete;
+      case 'bad_image':
+        return s.errBadImage;
     }
     return e.message.isNotEmpty ? e.message : s.errorGeneric;
   }

@@ -2208,6 +2208,486 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'кг'**
   String get kgShort;
+
+  /// No description provided for @assistantTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Помощник'**
+  String get assistantTitle;
+
+  /// No description provided for @aiCalToday.
+  ///
+  /// In ru, this message translates to:
+  /// **'Калории сегодня'**
+  String get aiCalToday;
+
+  /// No description provided for @aiKcalOf.
+  ///
+  /// In ru, this message translates to:
+  /// **'{eaten} из {norm} ккал'**
+  String aiKcalOf(String eaten, String norm);
+
+  /// No description provided for @aiKcalUnit.
+  ///
+  /// In ru, this message translates to:
+  /// **'ккал'**
+  String get aiKcalUnit;
+
+  /// No description provided for @aiLeft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Осталось {n} ккал'**
+  String aiLeft(String n);
+
+  /// No description provided for @aiOver.
+  ///
+  /// In ru, this message translates to:
+  /// **'Больше нормы на {n} ккал'**
+  String aiOver(String n);
+
+  /// No description provided for @aiSnap.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сфотографировать еду'**
+  String get aiSnap;
+
+  /// No description provided for @aiTabDiary.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дневник'**
+  String get aiTabDiary;
+
+  /// No description provided for @aiTabPlans.
+  ///
+  /// In ru, this message translates to:
+  /// **'Планы'**
+  String get aiTabPlans;
+
+  /// No description provided for @aiTabChat.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чат'**
+  String get aiTabChat;
+
+  /// No description provided for @aiRequestsLeft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Запросов сегодня: {n}'**
+  String aiRequestsLeft(String n);
+
+  /// No description provided for @aiDisclaimerDefault.
+  ///
+  /// In ru, this message translates to:
+  /// **'Советы ИИ носят справочный характер и не заменяют врача или тренера.'**
+  String get aiDisclaimerDefault;
+
+  /// No description provided for @aiProtein.
+  ///
+  /// In ru, this message translates to:
+  /// **'Белки'**
+  String get aiProtein;
+
+  /// No description provided for @aiFat.
+  ///
+  /// In ru, this message translates to:
+  /// **'Жиры'**
+  String get aiFat;
+
+  /// No description provided for @aiCarbs.
+  ///
+  /// In ru, this message translates to:
+  /// **'Углеводы'**
+  String get aiCarbs;
+
+  /// No description provided for @aiProteinShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'Б'**
+  String get aiProteinShort;
+
+  /// No description provided for @aiFatShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ж'**
+  String get aiFatShort;
+
+  /// No description provided for @aiCarbsShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'У'**
+  String get aiCarbsShort;
+
+  /// No description provided for @mealBreakfast.
+  ///
+  /// In ru, this message translates to:
+  /// **'Завтрак'**
+  String get mealBreakfast;
+
+  /// No description provided for @mealLunch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обед'**
+  String get mealLunch;
+
+  /// No description provided for @mealDinner.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ужин'**
+  String get mealDinner;
+
+  /// No description provided for @mealSnack.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перекус'**
+  String get mealSnack;
+
+  /// No description provided for @aiNoFood.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пока ничего не добавлено'**
+  String get aiNoFood;
+
+  /// No description provided for @aiAddManual.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить вручную'**
+  String get aiAddManual;
+
+  /// No description provided for @aiProfileIncomplete.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чтобы посчитать норму калорий, заполните пол, рост, вес и дату рождения'**
+  String get aiProfileIncomplete;
+
+  /// No description provided for @aiFillProfile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заполнить профиль'**
+  String get aiFillProfile;
+
+  /// No description provided for @aiNormInfo.
+  ///
+  /// In ru, this message translates to:
+  /// **'Норма рассчитана по формуле Миффлина — Сан Жеора с учётом ваших тренировок и цели.'**
+  String get aiNormInfo;
+
+  /// No description provided for @aiCapTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что на тарелке?'**
+  String get aiCapTitle;
+
+  /// No description provided for @aiCapSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Снимите блюдо сверху при хорошем свете — так точнее'**
+  String get aiCapSub;
+
+  /// No description provided for @aiCamera.
+  ///
+  /// In ru, this message translates to:
+  /// **'Камера'**
+  String get aiCamera;
+
+  /// No description provided for @aiGallery.
+  ///
+  /// In ru, this message translates to:
+  /// **'Галерея'**
+  String get aiGallery;
+
+  /// No description provided for @aiDemoSample.
+  ///
+  /// In ru, this message translates to:
+  /// **'Попробовать на примере'**
+  String get aiDemoSample;
+
+  /// No description provided for @aiAnalyzing.
+  ///
+  /// In ru, this message translates to:
+  /// **'ИИ смотрит на тарелку…'**
+  String get aiAnalyzing;
+
+  /// No description provided for @aiResultTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте результат'**
+  String get aiResultTitle;
+
+  /// No description provided for @aiCheckHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'ИИ может ошибаться — поправьте граммы и название, если нужно.'**
+  String get aiCheckHint;
+
+  /// No description provided for @aiGrams.
+  ///
+  /// In ru, this message translates to:
+  /// **'Граммы'**
+  String get aiGrams;
+
+  /// No description provided for @aiConfidence.
+  ///
+  /// In ru, this message translates to:
+  /// **'Уверенность {p}%'**
+  String aiConfidence(String p);
+
+  /// No description provided for @aiLowConfidence.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не уверен — проверьте'**
+  String get aiLowConfidence;
+
+  /// No description provided for @aiNothingFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Еду на фото распознать не удалось. Снимите ближе или добавьте вручную.'**
+  String get aiNothingFound;
+
+  /// No description provided for @aiSaveDiary.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранить в дневник'**
+  String get aiSaveDiary;
+
+  /// No description provided for @aiSaved.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавлено в дневник'**
+  String get aiSaved;
+
+  /// No description provided for @aiTotal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Итого'**
+  String get aiTotal;
+
+  /// No description provided for @aiManualTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новая запись'**
+  String get aiManualTitle;
+
+  /// No description provided for @aiEditEntry.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить запись'**
+  String get aiEditEntry;
+
+  /// No description provided for @aiFoodName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Название'**
+  String get aiFoodName;
+
+  /// No description provided for @aiFoodKcal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Калории, ккал'**
+  String get aiFoodKcal;
+
+  /// No description provided for @aiWorkoutPlan.
+  ///
+  /// In ru, this message translates to:
+  /// **'План тренировок'**
+  String get aiWorkoutPlan;
+
+  /// No description provided for @aiNutritionPlan.
+  ///
+  /// In ru, this message translates to:
+  /// **'План питания'**
+  String get aiNutritionPlan;
+
+  /// No description provided for @aiWorkoutIntro.
+  ///
+  /// In ru, this message translates to:
+  /// **'ИИ составит неделю с учётом вашего расписания в зале: занятия секций останутся на своих местах, в свободные дни добавим ОФП и отдых.'**
+  String get aiWorkoutIntro;
+
+  /// No description provided for @aiNutritionIntro.
+  ///
+  /// In ru, this message translates to:
+  /// **'Меню под вашу норму калорий с привычными продуктами: плов, гречка, творог, айран.'**
+  String get aiNutritionIntro;
+
+  /// No description provided for @aiPerWeek.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тренировок в неделю'**
+  String get aiPerWeek;
+
+  /// No description provided for @aiGenerate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Составить план'**
+  String get aiGenerate;
+
+  /// No description provided for @aiRegenerate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Составить заново'**
+  String get aiRegenerate;
+
+  /// No description provided for @aiGenerating.
+  ///
+  /// In ru, this message translates to:
+  /// **'Составляем план… это может занять полминуты'**
+  String get aiGenerating;
+
+  /// No description provided for @aiOneDay.
+  ///
+  /// In ru, this message translates to:
+  /// **'На день'**
+  String get aiOneDay;
+
+  /// No description provided for @aiWeek.
+  ///
+  /// In ru, this message translates to:
+  /// **'На неделю'**
+  String get aiWeek;
+
+  /// No description provided for @aiPrefs.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пожелания (необязательно)'**
+  String get aiPrefs;
+
+  /// No description provided for @aiPrefsHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Например: без молочного'**
+  String get aiPrefsHint;
+
+  /// No description provided for @aiPlanGym.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зал'**
+  String get aiPlanGym;
+
+  /// No description provided for @aiPlanHome.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дома'**
+  String get aiPlanHome;
+
+  /// No description provided for @aiPlanRest.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отдых'**
+  String get aiPlanRest;
+
+  /// No description provided for @aiDayN.
+  ///
+  /// In ru, this message translates to:
+  /// **'День {n}'**
+  String aiDayN(String n);
+
+  /// No description provided for @aiPlanFrom.
+  ///
+  /// In ru, this message translates to:
+  /// **'Составлен {date}'**
+  String aiPlanFrom(String date);
+
+  /// No description provided for @aiTips.
+  ///
+  /// In ru, this message translates to:
+  /// **'Советы'**
+  String get aiTips;
+
+  /// No description provided for @aiChatHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Спросите тренера…'**
+  String get aiChatHint;
+
+  /// No description provided for @aiChatEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Спросите про питание, восстановление или технику'**
+  String get aiChatEmpty;
+
+  /// No description provided for @aiSuggest1.
+  ///
+  /// In ru, this message translates to:
+  /// **'Что съесть перед тренировкой?'**
+  String get aiSuggest1;
+
+  /// No description provided for @aiSuggest2.
+  ///
+  /// In ru, this message translates to:
+  /// **'Как восстановиться после спарринга?'**
+  String get aiSuggest2;
+
+  /// No description provided for @aiSuggest3.
+  ///
+  /// In ru, this message translates to:
+  /// **'Как быстро сбросить 5 кг за неделю?'**
+  String get aiSuggest3;
+
+  /// No description provided for @aiTyping.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тренер печатает…'**
+  String get aiTyping;
+
+  /// No description provided for @aiClearChat.
+  ///
+  /// In ru, this message translates to:
+  /// **'Очистить чат'**
+  String get aiClearChat;
+
+  /// No description provided for @aiClearConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить всю переписку?'**
+  String get aiClearConfirm;
+
+  /// No description provided for @aiLimitReached.
+  ///
+  /// In ru, this message translates to:
+  /// **'Лимит ИИ-запросов на сегодня исчерпан'**
+  String get aiLimitReached;
+
+  /// No description provided for @errAiDisabled.
+  ///
+  /// In ru, this message translates to:
+  /// **'ИИ-помощник сейчас недоступен'**
+  String get errAiDisabled;
+
+  /// No description provided for @errAiLimit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дневной лимит ИИ-запросов исчерпан. Попробуйте завтра.'**
+  String get errAiLimit;
+
+  /// No description provided for @errAiProvider.
+  ///
+  /// In ru, this message translates to:
+  /// **'ИИ сейчас не отвечает, попробуйте чуть позже'**
+  String get errAiProvider;
+
+  /// No description provided for @errProfileIncomplete.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для плана питания укажите пол, рост, вес и дату рождения в профиле'**
+  String get errProfileIncomplete;
+
+  /// No description provided for @errBadImage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нужна фотография (JPEG, PNG или WebP) до 5 МБ'**
+  String get errBadImage;
+
+  /// No description provided for @gramsShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'г'**
+  String get gramsShort;
+
+  /// No description provided for @aiDisclaimerShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'ИИ не заменяет врача и тренера'**
+  String get aiDisclaimerShort;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

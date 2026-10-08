@@ -324,6 +324,7 @@ class DemoGymRepository extends GymRepository {
   @override
   Future<AppConfig> config() => s.run(() => const AppConfig(
         gymName: 'BAIBEK FIGHTERS',
+        aiEnabled: true,
         contactPhone: '+7 700 123 45 67',
         contactAddress: 'г. Алматы, ул. Бойцовская, 7',
         contactInstagram: '@baibek.fighters',

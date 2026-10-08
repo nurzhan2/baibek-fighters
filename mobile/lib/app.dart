@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'controllers/ai_controller.dart';
 import 'controllers/gamification_controller.dart';
 import 'controllers/home_controller.dart';
 import 'controllers/extras_controller.dart';
@@ -13,8 +14,10 @@ import 'controllers/schedule_controller.dart';
 import 'controllers/session_controller.dart';
 import 'core/config.dart';
 import 'core/theme/app_theme.dart';
+import 'data/ai_repository.dart';
 import 'data/api_client.dart';
 import 'data/api_repositories.dart';
+import 'data/demo_ai_repository.dart';
 import 'data/demo_repositories.dart';
 import 'data/push_service.dart';
 import 'data/repositories.dart';
@@ -25,20 +28,21 @@ import 'router.dart';
 class AppDeps {
   final AuthRepository auth;
   final GymRepository repo;
+  final AiRepository ai;
   final ApiClient? api;
   final PushService push;
 
-  AppDeps({required this.auth, required this.repo, this.api, PushService? push}) : push = push ?? PushService();
+  AppDeps({required this.auth, required this.repo, required this.ai, this.api, PushService? push}) : push = push ?? PushService();
 
   factory AppDeps.create() {
     if (kDemoMode) return AppDeps.demo();
     final api = ApiClient(SecureTokenStore());
-    return AppDeps(auth: ApiAuthRepository(api), repo: ApiGymRepository(api), api: api);
+    return AppDeps(auth: ApiAuthRepository(api), repo: ApiGymRepository(api), ai: ApiAiRepository(api), api: api);
   }
 
   factory AppDeps.demo({Duration latency = const Duration(milliseconds: 150)}) {
     final store = DemoStore(latency: latency);
-    return AppDeps(auth: DemoAuthRepository(store), repo: DemoGymRepository(store));
+    return AppDeps(auth: DemoAuthRepository(store), repo: DemoGymRepository(store), ai: DemoAiRepository(store));
   }
 }
 
@@ -97,6 +101,7 @@ class _BaibekAppState extends State<BaibekApp> {
         ChangeNotifierProvider(create: (c) => GamificationController(c.read<SessionController>(), repo)),
         ChangeNotifierProvider(create: (c) => NotificationsController(c.read<SessionController>(), repo)),
         ChangeNotifierProvider(create: (c) => ExtrasController(c.read<SessionController>(), repo)),
+        ChangeNotifierProvider(create: (c) => AiController(c.read<SessionController>(), widget.deps.ai)),
       ],
       child: Consumer<SessionController>(
         builder: (context, session, _) => MaterialApp.router(

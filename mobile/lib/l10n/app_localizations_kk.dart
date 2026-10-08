@@ -1166,4 +1166,272 @@ class SKk extends S {
 
   @override
   String get kgShort => 'кг';
+
+  @override
+  String get assistantTitle => 'Көмекші';
+
+  @override
+  String get aiCalToday => 'Бүгінгі калория';
+
+  @override
+  String aiKcalOf(String eaten, String norm) {
+    return '$eaten / $norm ккал';
+  }
+
+  @override
+  String get aiKcalUnit => 'ккал';
+
+  @override
+  String aiLeft(String n) {
+    return 'Қалды: $n ккал';
+  }
+
+  @override
+  String aiOver(String n) {
+    return 'Нормадан артық: $n ккал';
+  }
+
+  @override
+  String get aiSnap => 'Тамақты суретке түсіру';
+
+  @override
+  String get aiTabDiary => 'Күнделік';
+
+  @override
+  String get aiTabPlans => 'Жоспарлар';
+
+  @override
+  String get aiTabChat => 'Чат';
+
+  @override
+  String aiRequestsLeft(String n) {
+    return 'Бүгінгі сұраныс: $n';
+  }
+
+  @override
+  String get aiDisclaimerDefault =>
+      'ЖИ кеңестері анықтамалық сипатта және дәрігер мен жаттықтырушыны алмастырмайды.';
+
+  @override
+  String get aiProtein => 'Ақуыз';
+
+  @override
+  String get aiFat => 'Май';
+
+  @override
+  String get aiCarbs => 'Көмірсу';
+
+  @override
+  String get aiProteinShort => 'А';
+
+  @override
+  String get aiFatShort => 'М';
+
+  @override
+  String get aiCarbsShort => 'К';
+
+  @override
+  String get mealBreakfast => 'Таңғы ас';
+
+  @override
+  String get mealLunch => 'Түскі ас';
+
+  @override
+  String get mealDinner => 'Кешкі ас';
+
+  @override
+  String get mealSnack => 'Тіскебасар';
+
+  @override
+  String get aiNoFood => 'Әзірге ештеңе қосылмаған';
+
+  @override
+  String get aiAddManual => 'Қолмен қосу';
+
+  @override
+  String get aiProfileIncomplete =>
+      'Калория нормасын есептеу үшін жынысыңызды, бойыңызды, салмағыңызды және туған күніңізді толтырыңыз';
+
+  @override
+  String get aiFillProfile => 'Профильді толтыру';
+
+  @override
+  String get aiNormInfo =>
+      'Норма Миффлин — Сан Жеор формуласымен жаттығуларыңыз бен мақсатыңызды ескере отырып есептелген.';
+
+  @override
+  String get aiCapTitle => 'Табақта не бар?';
+
+  @override
+  String get aiCapSub =>
+      'Тағамды жарық жерде жоғарыдан түсіріңіз — дәлірек болады';
+
+  @override
+  String get aiCamera => 'Камера';
+
+  @override
+  String get aiGallery => 'Галерея';
+
+  @override
+  String get aiDemoSample => 'Мысалмен көру';
+
+  @override
+  String get aiAnalyzing => 'ЖИ табаққа қарап жатыр…';
+
+  @override
+  String get aiResultTitle => 'Нәтижені тексеріңіз';
+
+  @override
+  String get aiCheckHint =>
+      'ЖИ қателесуі мүмкін — қажет болса, грамм мен атауын түзетіңіз.';
+
+  @override
+  String get aiGrams => 'Грамм';
+
+  @override
+  String aiConfidence(String p) {
+    return 'Сенімділік $p%';
+  }
+
+  @override
+  String get aiLowConfidence => 'Сенімсіз — тексеріңіз';
+
+  @override
+  String get aiNothingFound =>
+      'Суреттегі тамақты тану мүмкін болмады. Жақынырақ түсіріңіз немесе қолмен қосыңыз.';
+
+  @override
+  String get aiSaveDiary => 'Күнделікке сақтау';
+
+  @override
+  String get aiSaved => 'Күнделікке қосылды';
+
+  @override
+  String get aiTotal => 'Барлығы';
+
+  @override
+  String get aiManualTitle => 'Жаңа жазба';
+
+  @override
+  String get aiEditEntry => 'Жазбаны өзгерту';
+
+  @override
+  String get aiFoodName => 'Атауы';
+
+  @override
+  String get aiFoodKcal => 'Калория, ккал';
+
+  @override
+  String get aiWorkoutPlan => 'Жаттығу жоспары';
+
+  @override
+  String get aiNutritionPlan => 'Тамақтану жоспары';
+
+  @override
+  String get aiWorkoutIntro =>
+      'ЖИ залдағы кестеңізді ескеріп апта жоспарын жасайды: секция сабақтары өз орнында қалады, бос күндерге ЖДД мен демалыс қосылады.';
+
+  @override
+  String get aiNutritionIntro =>
+      'Калория нормаңызға сай мәзір: палау, қарақұмық, ірімшік, айран сияқты таныс өнімдер.';
+
+  @override
+  String get aiPerWeek => 'Аптасына жаттығу';
+
+  @override
+  String get aiGenerate => 'Жоспар құру';
+
+  @override
+  String get aiRegenerate => 'Қайта құру';
+
+  @override
+  String get aiGenerating =>
+      'Жоспар құрылуда… жарты минутқа дейін созылуы мүмкін';
+
+  @override
+  String get aiOneDay => 'Бір күнге';
+
+  @override
+  String get aiWeek => 'Аптаға';
+
+  @override
+  String get aiPrefs => 'Қалаулар (міндетті емес)';
+
+  @override
+  String get aiPrefsHint => 'Мысалы: сүт өнімдерінсіз';
+
+  @override
+  String get aiPlanGym => 'Зал';
+
+  @override
+  String get aiPlanHome => 'Үйде';
+
+  @override
+  String get aiPlanRest => 'Демалыс';
+
+  @override
+  String aiDayN(String n) {
+    return '$n-күн';
+  }
+
+  @override
+  String aiPlanFrom(String date) {
+    return 'Құрылған күні: $date';
+  }
+
+  @override
+  String get aiTips => 'Кеңестер';
+
+  @override
+  String get aiChatHint => 'Жаттықтырушыдан сұраңыз…';
+
+  @override
+  String get aiChatEmpty =>
+      'Тамақтану, қалпына келу немесе техника туралы сұраңыз';
+
+  @override
+  String get aiSuggest1 => 'Жаттығу алдында не жеген дұрыс?';
+
+  @override
+  String get aiSuggest2 => 'Спарринг соң қалай қалпына келуге болады?';
+
+  @override
+  String get aiSuggest3 => 'Бір аптада 5 кг-ды тез тастау үшін не істеу керек?';
+
+  @override
+  String get aiTyping => 'Жаттықтырушы жазып жатыр…';
+
+  @override
+  String get aiClearChat => 'Чатты тазалау';
+
+  @override
+  String get aiClearConfirm => 'Барлық хат алмасуды жою керек пе?';
+
+  @override
+  String get aiLimitReached => 'Бүгінгі ЖИ сұраныс лимиті бітті';
+
+  @override
+  String get errAiDisabled => 'ЖИ-көмекші қазір қолжетімсіз';
+
+  @override
+  String get errAiLimit =>
+      'ЖИ сұранысының күндік лимиті бітті. Ертең қайталап көріңіз.';
+
+  @override
+  String get errAiProvider =>
+      'ЖИ қазір жауап бермейді, сәлден кейін қайталап көріңіз';
+
+  @override
+  String get errProfileIncomplete =>
+      'Тамақтану жоспары үшін профильде жынысыңызды, бойыңызды, салмағыңызды және туған күніңізді көрсетіңіз';
+
+  @override
+  String get errBadImage =>
+      '5 МБ-қа дейінгі фото (JPEG, PNG немесе WebP) қажет';
+
+  @override
+  String get gramsShort => 'г';
+
+  @override
+  String get aiDisclaimerShort => 'ЖИ дәрігер мен жаттықтырушыны алмастырмайды';
 }

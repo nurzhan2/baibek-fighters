@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'controllers/session_controller.dart';
 import 'core/theme/app_colors.dart';
 import 'features/achievements/achievements_screen.dart';
+import 'features/ai/assistant_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/extras/referral_screen.dart';
 import 'features/extras/trainers_screen.dart';
@@ -74,6 +75,7 @@ GoRouter buildRouter(SessionController session) {
         ],
       ),
       GoRoute(path: '/qr', pageBuilder: (c, s) => _page(s, const QrScreen(), fromBottom: true)),
+      GoRoute(path: '/assistant', pageBuilder: (c, s) => _page(s, const AssistantScreen())),
       GoRoute(path: '/plans', pageBuilder: (c, s) => _page(s, const PlansScreen())),
       GoRoute(path: '/checkout/:planId', pageBuilder: (c, s) => _page(s, CheckoutScreen(planId: int.parse(s.pathParameters['planId']!)), fromBottom: true)),
       GoRoute(path: '/memberships', pageBuilder: (c, s) => _page(s, const MembershipsScreen())),

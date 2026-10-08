@@ -17,6 +17,7 @@ import '../../core/widgets/forms.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/ring.dart';
 import '../../data/local_photos.dart';
+import '../ai/calories_card.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 
@@ -59,6 +60,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
             else ...[
               Padding(padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad), child: _Summary(c: c)),
               const SizedBox(height: 14),
+              if (context.watch<SessionController>().config.aiEnabled) ...[
+                const Padding(padding: EdgeInsets.symmetric(horizontal: AppSizes.pad), child: CaloriesCard()),
+                const SizedBox(height: 14),
+              ],
               Padding(padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad), child: _ChartCard(c: c, lang: lang)),
               const SizedBox(height: 14),
               Padding(padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad), child: _GoalCard(c: c, lang: lang, onEdit: () => _editGoal(context, c))),

@@ -1204,4 +1204,267 @@ class SRu extends S {
 
   @override
   String get kgShort => 'кг';
+
+  @override
+  String get assistantTitle => 'Помощник';
+
+  @override
+  String get aiCalToday => 'Калории сегодня';
+
+  @override
+  String aiKcalOf(String eaten, String norm) {
+    return '$eaten из $norm ккал';
+  }
+
+  @override
+  String get aiKcalUnit => 'ккал';
+
+  @override
+  String aiLeft(String n) {
+    return 'Осталось $n ккал';
+  }
+
+  @override
+  String aiOver(String n) {
+    return 'Больше нормы на $n ккал';
+  }
+
+  @override
+  String get aiSnap => 'Сфотографировать еду';
+
+  @override
+  String get aiTabDiary => 'Дневник';
+
+  @override
+  String get aiTabPlans => 'Планы';
+
+  @override
+  String get aiTabChat => 'Чат';
+
+  @override
+  String aiRequestsLeft(String n) {
+    return 'Запросов сегодня: $n';
+  }
+
+  @override
+  String get aiDisclaimerDefault =>
+      'Советы ИИ носят справочный характер и не заменяют врача или тренера.';
+
+  @override
+  String get aiProtein => 'Белки';
+
+  @override
+  String get aiFat => 'Жиры';
+
+  @override
+  String get aiCarbs => 'Углеводы';
+
+  @override
+  String get aiProteinShort => 'Б';
+
+  @override
+  String get aiFatShort => 'Ж';
+
+  @override
+  String get aiCarbsShort => 'У';
+
+  @override
+  String get mealBreakfast => 'Завтрак';
+
+  @override
+  String get mealLunch => 'Обед';
+
+  @override
+  String get mealDinner => 'Ужин';
+
+  @override
+  String get mealSnack => 'Перекус';
+
+  @override
+  String get aiNoFood => 'Пока ничего не добавлено';
+
+  @override
+  String get aiAddManual => 'Добавить вручную';
+
+  @override
+  String get aiProfileIncomplete =>
+      'Чтобы посчитать норму калорий, заполните пол, рост, вес и дату рождения';
+
+  @override
+  String get aiFillProfile => 'Заполнить профиль';
+
+  @override
+  String get aiNormInfo =>
+      'Норма рассчитана по формуле Миффлина — Сан Жеора с учётом ваших тренировок и цели.';
+
+  @override
+  String get aiCapTitle => 'Что на тарелке?';
+
+  @override
+  String get aiCapSub => 'Снимите блюдо сверху при хорошем свете — так точнее';
+
+  @override
+  String get aiCamera => 'Камера';
+
+  @override
+  String get aiGallery => 'Галерея';
+
+  @override
+  String get aiDemoSample => 'Попробовать на примере';
+
+  @override
+  String get aiAnalyzing => 'ИИ смотрит на тарелку…';
+
+  @override
+  String get aiResultTitle => 'Проверьте результат';
+
+  @override
+  String get aiCheckHint =>
+      'ИИ может ошибаться — поправьте граммы и название, если нужно.';
+
+  @override
+  String get aiGrams => 'Граммы';
+
+  @override
+  String aiConfidence(String p) {
+    return 'Уверенность $p%';
+  }
+
+  @override
+  String get aiLowConfidence => 'Не уверен — проверьте';
+
+  @override
+  String get aiNothingFound =>
+      'Еду на фото распознать не удалось. Снимите ближе или добавьте вручную.';
+
+  @override
+  String get aiSaveDiary => 'Сохранить в дневник';
+
+  @override
+  String get aiSaved => 'Добавлено в дневник';
+
+  @override
+  String get aiTotal => 'Итого';
+
+  @override
+  String get aiManualTitle => 'Новая запись';
+
+  @override
+  String get aiEditEntry => 'Изменить запись';
+
+  @override
+  String get aiFoodName => 'Название';
+
+  @override
+  String get aiFoodKcal => 'Калории, ккал';
+
+  @override
+  String get aiWorkoutPlan => 'План тренировок';
+
+  @override
+  String get aiNutritionPlan => 'План питания';
+
+  @override
+  String get aiWorkoutIntro =>
+      'ИИ составит неделю с учётом вашего расписания в зале: занятия секций останутся на своих местах, в свободные дни добавим ОФП и отдых.';
+
+  @override
+  String get aiNutritionIntro =>
+      'Меню под вашу норму калорий с привычными продуктами: плов, гречка, творог, айран.';
+
+  @override
+  String get aiPerWeek => 'Тренировок в неделю';
+
+  @override
+  String get aiGenerate => 'Составить план';
+
+  @override
+  String get aiRegenerate => 'Составить заново';
+
+  @override
+  String get aiGenerating => 'Составляем план… это может занять полминуты';
+
+  @override
+  String get aiOneDay => 'На день';
+
+  @override
+  String get aiWeek => 'На неделю';
+
+  @override
+  String get aiPrefs => 'Пожелания (необязательно)';
+
+  @override
+  String get aiPrefsHint => 'Например: без молочного';
+
+  @override
+  String get aiPlanGym => 'Зал';
+
+  @override
+  String get aiPlanHome => 'Дома';
+
+  @override
+  String get aiPlanRest => 'Отдых';
+
+  @override
+  String aiDayN(String n) {
+    return 'День $n';
+  }
+
+  @override
+  String aiPlanFrom(String date) {
+    return 'Составлен $date';
+  }
+
+  @override
+  String get aiTips => 'Советы';
+
+  @override
+  String get aiChatHint => 'Спросите тренера…';
+
+  @override
+  String get aiChatEmpty => 'Спросите про питание, восстановление или технику';
+
+  @override
+  String get aiSuggest1 => 'Что съесть перед тренировкой?';
+
+  @override
+  String get aiSuggest2 => 'Как восстановиться после спарринга?';
+
+  @override
+  String get aiSuggest3 => 'Как быстро сбросить 5 кг за неделю?';
+
+  @override
+  String get aiTyping => 'Тренер печатает…';
+
+  @override
+  String get aiClearChat => 'Очистить чат';
+
+  @override
+  String get aiClearConfirm => 'Удалить всю переписку?';
+
+  @override
+  String get aiLimitReached => 'Лимит ИИ-запросов на сегодня исчерпан';
+
+  @override
+  String get errAiDisabled => 'ИИ-помощник сейчас недоступен';
+
+  @override
+  String get errAiLimit =>
+      'Дневной лимит ИИ-запросов исчерпан. Попробуйте завтра.';
+
+  @override
+  String get errAiProvider => 'ИИ сейчас не отвечает, попробуйте чуть позже';
+
+  @override
+  String get errProfileIncomplete =>
+      'Для плана питания укажите пол, рост, вес и дату рождения в профиле';
+
+  @override
+  String get errBadImage => 'Нужна фотография (JPEG, PNG или WebP) до 5 МБ';
+
+  @override
+  String get gramsShort => 'г';
+
+  @override
+  String get aiDisclaimerShort => 'ИИ не заменяет врача и тренера';
 }

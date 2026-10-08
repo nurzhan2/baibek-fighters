@@ -117,20 +117,20 @@ class ApiClient {
   }
 
   Future<dynamic> request(String method, String path,
-      {Map<String, dynamic>? query, Object? body, bool auth = true, bool retry = true}) async {
+      {Map<String, dynamic>? query, Object? body, bool auth = true, bool retry = true, Duration timeout = const Duration(seconds: 20)}) async {
     http.Response res;
     try {
       final req = http.Request(method, _uri(path, query));
       req.headers.addAll(await _headers(auth: auth));
       if (body != null) req.body = jsonEncode(body);
-      res = await http.Response.fromStream(await _http.send(req).timeout(const Duration(seconds: 20)));
+      res = await http.Response.fromStream(await _http.send(req).timeout(timeout));
     } on TimeoutException {
       throw const ApiException(0, 'network', 'Нет соединения с сервером');
     } catch (_) {
       throw const ApiException(0, 'network', 'Нет соединения с сервером');
     }
     if (res.statusCode == 401 && auth && retry && await _tryRefresh()) {
-      return request(method, path, query: query, body: body, auth: auth, retry: false);
+      return request(method, path, query: query, body: body, auth: auth, retry: false, timeout: timeout);
     }
     return _decode(res);
   }
@@ -176,26 +176,28 @@ class ApiClient {
   }
 
   Future<dynamic> get(String path, {Map<String, dynamic>? query, bool auth = true}) => request('GET', path, query: query, auth: auth);
-  Future<dynamic> post(String path, {Object? body, Map<String, dynamic>? query, bool auth = true}) =>
-      request('POST', path, body: body ?? const {}, query: query, auth: auth);
+  Future<dynamic> post(String path, {Object? body, Map<String, dynamic>? query, bool auth = true, Duration timeout = const Duration(seconds: 20)}) =>
+      request('POST', path, body: body ?? const {}, query: query, auth: auth, timeout: timeout);
   Future<dynamic> patch(String path, {Object? body, Map<String, dynamic>? query}) => request('PATCH', path, body: body ?? const {}, query: query);
   Future<dynamic> put(String path, {Object? body}) => request('PUT', path, body: body ?? const {});
   Future<dynamic> delete(String path, {Map<String, dynamic>? query}) => request('DELETE', path, query: query);
 
-  Future<dynamic> upload(String path, Uint8List bytes, String filename, {Map<String, dynamic>? query, bool retry = true}) async {
+  Future<dynamic> upload(String path, Uint8List bytes, String filename,
+      {Map<String, dynamic>? query, bool retry = true, String field = 'file', Map<String, String>? fields, Duration timeout = const Duration(seconds: 60)}) async {
     http.Response res;
     try {
       final req = http.MultipartRequest('POST', _uri(path, query));
       req.headers.addAll(await _headers(json: false));
       final ext = filename.toLowerCase().split('.').last;
       final sub = const {'png': 'png', 'webp': 'webp', 'gif': 'gif'}[ext] ?? 'jpeg';
-      req.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename, contentType: MediaType('image', sub)));
-      res = await http.Response.fromStream(await _http.send(req).timeout(const Duration(seconds: 60)));
+      if (fields != null) req.fields.addAll(fields);
+      req.files.add(http.MultipartFile.fromBytes(field, bytes, filename: filename, contentType: MediaType('image', sub)));
+      res = await http.Response.fromStream(await _http.send(req).timeout(timeout));
     } catch (_) {
       throw const ApiException(0, 'network', 'Нет соединения с сервером');
     }
     if (res.statusCode == 401 && retry && await _tryRefresh()) {
-      return upload(path, bytes, filename, query: query, retry: false);
+      return upload(path, bytes, filename, query: query, retry: false, field: field, fields: fields, timeout: timeout);
     }
     return _decode(res);
   }
