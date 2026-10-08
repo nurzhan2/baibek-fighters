@@ -1,54 +1,36 @@
-# Фото для приложения — промпты для генерации
+# Фото v3 — в стиле фото референса Sporty
 
-Куда класть: `mobile/assets/photos/` строго с этими именами (png или jpg). Приложение подхватит само.
-Общий стиль (уже вписан в каждый промпт): cinematic sports photography, dark moody background, dramatic rim light, warm orange + subtle lime-green accents, motion blur, sweat and dust particles, photorealistic, no text, no logos, no watermarks.
-
-| Файл | Формат | Экран |
-|---|---|---|
-| login_hero | 1024×1536 | вход |
-| onb_welcome | 1024×1536 | онбординг 1 |
-| onb_goal | 1024×1536 | онбординг цель |
-| onb_sections | 1024×1536 | онбординг секции |
-| sec_mma, sec_boxing, sec_wrestling, sec_kickboxing, sec_grappling, sec_kids | 1536×1024 | карточки секций, тарифы, ближайшая тренировка |
-| hero_inline | 1024×1024, прозрачный фон | вставка в заголовок главной |
-| news_tournament, news_camp | 1536×1024 | новости |
-| qr_bg | 1024×1536 | фон экрана QR (очень тёмный) |
-
-Промпты — в сообщении заказчику (чат) и ниже.
+Куда: `mobile/assets/photos/<имя>.png|jpg`. Тренеров не генерируем.
+Стиль референса: рекламная съёмка как у Nike — сочно, чисто, спортсмен резкий и близко к камере, размытие в движении, чистый чёрный фон, тёплый свет + зелёно-бирюзовый контровой. НЕ темно, НЕ грязно, НЕ коричнево.
 
 ```
-STYLE = cinematic sports photography, dark moody background, dramatic rim light, warm orange and subtle lime-green accents, motion blur, sweat and dust particles in the air, photorealistic, shot on 35mm, no text, no logos, no watermarks
+STYLE = premium sports brand advertising photo, Nike campaign aesthetic, vivid saturated colors, clean deep black background, athlete crisp and well lit, warm golden key light with subtle teal-green rim light, dynamic motion blur on moving limbs only, high contrast but clean and bright on the subject, no haze, no grime, no muddy brown tones, no text, no logos, no watermark, photorealistic
 
-login_hero (1024x1536): A Central Asian male boxer throwing a powerful right cross straight toward the camera in a dark boxing gym, red gloves, strong motion blur on the arm, intense focused face in sharp focus, sweat drops flying, lower third of the frame fades into pure black for text. STYLE
+login_hero (portrait 2:3): Young Kazakh boxer lunging toward the camera throwing a fast jab, face sharp and determined, glove close to the lens with strong motion blur, white tank top, sweat drops sparkling, subject fills the upper two thirds, bottom third fades to pure black. STYLE
 
-onb_welcome (1024x1536): Close-up of a fighter's hands wrapping white hand wraps before training, dim gym, warm side light, chalk dust in the air, top half dark, background bokeh of punching bags. STYLE
+onb_sections (portrait 2:3): Red boxing gloves, black MMA gloves, a white wrestling headgear and a jump rope flying through the air in a dark studio, frozen in motion, orange chalk dust bursting behind them, dark teal background glow, objects in the upper half, bottom half pure black. STYLE
 
-onb_goal (1024x1536): Silhouette of an athletic fighter shadowboxing in a dark empty gym, single orange spotlight from above, dust swirling around, long shadow on the floor, lots of black negative space in the bottom half. STYLE
+onb_welcome (portrait 2:3): Close-up of hands tightening red hand wraps, strong warm side light, chalk dust floating, crisp detail on the fabric, dark teal background. STYLE
 
-onb_sections (1024x1536): Boxing gloves, MMA gloves, a wrestling headgear and a jump rope flying in the air against a dark background, frozen in motion, dramatic lighting, sparks and dust particles, objects in the upper half, bottom half fades to black. STYLE
+onb_goal (portrait 2:3): Athletic fighter mid shadowbox in a black studio, one warm spotlight, sharp face, motion blur on the fists, dust sparkling in the light, lots of black space at the bottom. STYLE
 
-sec_mma (1536x1024): Two MMA fighters clinching against the cage of an octagon, sweat and motion, view through the chain-link fence, arena lights in the background. STYLE
+sec_mma (landscape 3:2): Two MMA fighters exchanging strikes in an octagon under bright arena lights, one throwing a kick, motion blur on the leg, crowd bokeh in the background. STYLE
 
-sec_boxing (1536x1024): Boxer hitting a heavy bag in a gritty gym, bag swinging, motion blur, chalk dust exploding from the impact. STYLE
+sec_boxing (landscape 3:2): Boxer throwing a powerful hook into a red heavy bag, bag deforming on impact, chalk burst, sharp face, warm light. STYLE
 
-sec_wrestling (1536x1024): Two freestyle wrestlers in singlets in a takedown on a wrestling mat, low angle, intense effort, gym lights above. STYLE
+sec_wrestling (landscape 3:2): Two freestyle wrestlers, red and blue singlets, explosive double-leg takedown on a bright blue wrestling mat, low camera angle, clean arena lighting. STYLE
 
-sec_kickboxing (1536x1024): Kickboxer throwing a high roundhouse kick at pads held by a coach, leg in motion blur, dark gym. STYLE
+sec_kickboxing (landscape 3:2): Kickboxer throwing a high roundhouse kick into pads held by a coach, leg in motion blur, sharp focus on the face and pads. STYLE
 
-sec_grappling (1536x1024): Two grapplers in rash guards on a mat, one applying a submission hold, top-down angle, dramatic overhead light. STYLE
+sec_grappling (landscape 3:2): Two grapplers in black and white rash guards on a clean mat, one locking an armbar, top-down angle, bright overhead light, crisp detail. STYLE
 
-sec_kids (1536x1024): Group of children aged 8-12 in a bright but moody martial arts class, practicing stances with a coach, joyful and focused, safe friendly atmosphere, gloves and mats. STYLE
+sec_kids (landscape 3:2): Kids aged 8-12 in a bright modern martial arts gym practicing punches on pads with a smiling coach, cheerful and energetic, clean light. STYLE
 
-hero_inline (1024x1024, transparent background PNG): Cut-out of a fighter in mid-punch, full body, isolated on a fully transparent background, no shadow, sharp edges. Cinematic sports photography lighting, warm orange rim light, photorealistic, no text.
+hero_inline (square, TRANSPARENT background PNG): Full-body cut-out of a boxer mid-punch, isolated on a fully transparent background, no shadow, crisp edges, warm light. Photorealistic, no text.
 
-news_tournament (1536x1024): Boxing ring in a packed arena at night, spotlights cutting through smoke, crowd silhouettes, a referee raising a winner's hand. STYLE
+news_tournament (landscape 3:2): Bright boxing ring in a packed arena, spotlights and light beams, referee raising the winner's glove, confetti in the air. STYLE
 
-news_camp (1536x1024): Group of fighters running uphill on a mountain trail at sunrise near Almaty, snowy peaks in the background, breath vapor, training camp atmosphere. STYLE
+news_camp (landscape 3:2): Group of fighters running up a mountain trail at sunrise near Almaty, snowy peaks, golden light, energetic. STYLE
 
-
-
-
-qr_bg (1024x1536): Extremely dark abstract background of an empty boxing ring at night, only faint rim light on the ropes, almost black, subtle orange glow at the very top. STYLE
+qr_bg (portrait 2:3): Abstract clean black background with a soft lime-green glow at the top and faint boxing ring ropes, minimal. STYLE
 ```
-
-Фото тренеров НЕ генерируем (решение заказчика): тренеры показываются с инициалами в круге surface3, реальные фото загружаются через админку позже.
