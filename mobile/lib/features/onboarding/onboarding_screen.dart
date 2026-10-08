@@ -176,7 +176,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: Text(
                       _title(s).toUpperCase(),
                       key: ValueKey(_step),
-                      maxLines: 2,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.display(40, color: last ? AppColors.lime : AppColors.text),
                     ),

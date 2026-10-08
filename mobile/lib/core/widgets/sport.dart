@@ -139,7 +139,7 @@ class HeroTitle extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(gradient: AppColors.warmGrad, borderRadius: BorderRadius.circular(10)),
               child: Stack(fit: StackFit.expand, children: [
-                Align(alignment: Alignment.bottomCenter, child: AppPhoto('hero_inline', fit: BoxFit.contain, icon: inlineIcon, height: h * 1.05)),
+                Align(alignment: Alignment.bottomCenter, child: AppPhoto('hero_inline', fit: BoxFit.contain, icon: inlineIcon, height: h * 1.05, placeholder: false)),
               ]),
             ),
           ),
@@ -718,7 +718,10 @@ class _Tile extends StatelessWidget {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(it.icon, size: 22, color: fg),
           const SizedBox(height: 3),
-          Text(it.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(11, color: fg, w: FontWeight.w500)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(it.label, maxLines: 1, style: AppTheme.title(11, color: fg, w: FontWeight.w500))),
+          ),
         ]),
       ),
     );

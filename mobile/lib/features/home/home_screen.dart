@@ -89,10 +89,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final lang = session.lang;
     final m = d.membership;
     // приветствие берём из существующих строк («Привет, Ерлан!») и делим на две строки героя
-    final hello = (d.profile.firstName.isEmpty ? s.helloNoName : s.hello(d.profile.firstName)).trim();
-    final sp = hello.indexOf(' ');
-    final line1 = sp < 0 ? hello : hello.substring(0, sp);
-    final line2 = sp < 0 ? '' : hello.substring(sp + 1);
+    final kk = lang == 'kk';
+    final line1 = kk ? 'Жекпеге дайынсың,' : 'Готов к бою,';
+    final name = d.profile.firstName.isEmpty ? (kk ? 'чемпион' : 'боец') : d.profile.firstName;
+    final line2 = '$name?';
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(bottom: 130),

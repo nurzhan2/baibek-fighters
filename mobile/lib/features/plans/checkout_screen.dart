@@ -130,7 +130,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                 ),
             ],
-            SectionTitle(s.payTotal, padding: const EdgeInsets.fromLTRB(0, AppSizes.section, 0, 12)),
+            SectionTitle(Localizations.localeOf(context).languageCode == 'kk' ? 'Төлем әдісі' : 'Способ оплаты', padding: const EdgeInsets.fromLTRB(0, AppSizes.section, 0, 12)),
             // способ оплаты один, но оформлен как выбор (лайм-обводка + галка)
             ListRow(icon: Iconsax.card, title: kDemoMode ? s.payMethodDemo : s.payMethodMock, selected: true, showCheck: true),
             const SizedBox(height: 10),

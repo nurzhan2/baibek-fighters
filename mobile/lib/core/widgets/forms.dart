@@ -56,7 +56,7 @@ class NumberStepper extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _btn(Icons.remove_rounded, () => change(-step)),
+          _btn(Iconsax.minus, () => change(-step)),
           Column(children: [
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 180),
@@ -65,7 +65,7 @@ class NumberStepper extends StatelessWidget {
             ),
             if (suffix.isNotEmpty) Text(suffix, style: const TextStyle(color: AppColors.textSecondary)),
           ]),
-          _btn(Icons.add_rounded, () => change(step)),
+          _btn(Iconsax.add, () => change(step)),
         ],
       ),
     );

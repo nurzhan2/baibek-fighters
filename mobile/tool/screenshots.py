@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 WEB = os.path.join(ROOT, 'build', 'web')
-OUT = os.path.abspath(os.path.join(ROOT, '..', 'docs', 'screens'))
+OUT = os.path.abspath(os.path.join(ROOT, '..', 'docs', 'screens', 'v2'))
 PORT = 8077
 BASE = f'http://127.0.0.1:{PORT}/'
 os.makedirs(OUT, exist_ok=True)
@@ -78,13 +78,25 @@ def main():
         click_text('Получить код')
         time.sleep(2)
         shot('03-login-code', 0.4)
-        page.mouse.click(195, 346)
+        page.mouse.click(195, 470)
         time.sleep(0.5)
-        page.keyboard.type('0000', delay=120)
+        page.keyboard.type('000', delay=200)
+        time.sleep(0.4)
+        page.mouse.click(195, 470)  # в веб-сборке фокус теряется после 3-й цифры — тапаем по полю снова
+        time.sleep(0.4)
+        page.keyboard.type('0', delay=200)
         time.sleep(1)
-        if page.get_by_text('Далее').count() == 0:
-            page.keyboard.type('0', delay=120)  # веб-ввод иногда теряет первое нажатие после фокуса
-        page.get_by_text('Далее').first.wait_for(state='attached', timeout=20000)
+        for _ in range(3):
+            if page.get_by_text('Далее').count() > 0:
+                break
+            page.keyboard.type('0', delay=300)  # веб-ввод иногда теряет нажатие (таймер повторной отправки перерисовывает поле)
+            time.sleep(1.0)
+        enable_semantics()
+        try:
+            page.get_by_text('Далее').first.wait_for(state='attached', timeout=20000)
+        except Exception:
+            shot('dbg', 0.1)
+            raise
         time.sleep(1.0)
         enable_semantics()
         shot('04-onboarding-welcome', 0.6)

@@ -51,8 +51,10 @@ class AppPhoto extends StatelessWidget {
   final IconData icon;
   final double? width;
   final double? height;
+  /// false — пока файла нет, ничего не рисуем (для вставки-пилюли в заголовке: под ней свой фон)
+  final bool placeholder;
 
-  const AppPhoto(this.name, {super.key, this.fit = BoxFit.cover, this.alignment = Alignment.center, this.icon = Iconsax.gallery, this.width, this.height});
+  const AppPhoto(this.name, {super.key, this.fit = BoxFit.cover, this.alignment = Alignment.center, this.icon = Iconsax.gallery, this.width, this.height, this.placeholder = true});
 
   @override
   Widget build(BuildContext context) {
@@ -63,8 +65,9 @@ class AppPhoto extends StatelessWidget {
         future: PhotoLibrary.index(),
         builder: (context, snap) {
           final path = snap.data?[name];
-          if (path == null) return PhotoPlaceholder(icon: icon);
-          return Image.asset(path, fit: fit, alignment: alignment, width: width, height: height, errorBuilder: (_, _, _) => PhotoPlaceholder(icon: icon));
+          final empty = placeholder ? PhotoPlaceholder(icon: icon) : Icon(icon, size: (height ?? 24) * 0.6, color: Colors.white.withValues(alpha: 0.85));
+          if (path == null) return empty;
+          return Image.asset(path, fit: fit, alignment: alignment, width: width, height: height, errorBuilder: (_, _, _) => empty);
         },
       ),
     );
