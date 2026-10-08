@@ -7,7 +7,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.common import flash, render, require
+from app.config import settings
 from app.db import get_session
+from app.services.ai import provider
 from app.models import AuditLog, News, Payment, Profile, Section, Staff, Trainer
 from app.security import hash_password
 from app.services import app_settings
@@ -105,7 +107,7 @@ FIELDS = [
                              ("carry_over_visits", "Переносить остаток посещений при продлении")]),
     ("Рефералы", [("referral_friend_discount_percent", "Скидка другу, %"),
                   ("referral_referrer_bonus_visits", "Бонус пригласившему, посещений")]),
-    ("ИИ (этап 3)", [("ai_enabled", "ИИ-помощник включён"), ("ai_daily_limit", "Запросов в день на клиента")]),
+    ("ИИ-помощник", [("ai_enabled", "ИИ-помощник включён"), ("ai_daily_limit", "Запросов в день на клиента")]),
 ]
 
 
@@ -113,7 +115,8 @@ FIELDS = [
 async def settings_page(request: Request, staff: Staff = Depends(require()),
                         session: AsyncSession = Depends(get_session)):
     return await render(request, "settings.html", staff, session, active="settings", fields=FIELDS,
-                        defaults=app_settings.DEFAULTS)
+                        defaults=app_settings.DEFAULTS, ai_key=provider.is_configured(),
+                        ai_model=settings.ai_model)
 
 
 @router.post("/settings/save")

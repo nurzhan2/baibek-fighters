@@ -11,7 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.admin.common import BASE as ADMIN_BASE
 from app.admin.routes import router as admin_router
 from app.config import settings
-from app.routers import activity, auth, billing, bookings, content, me, schedule
+from app.routers import activity, ai, auth, billing, bookings, content, me, schedule
 from app.scheduler import create_scheduler
 from app.services.memberships import DomainError
 from app.services.uploads import upload_root
@@ -62,7 +62,7 @@ async def validation_exc(request: Request, exc: RequestValidationError):
 
 
 API = "/api/v1"
-for r in (auth.router, me.router, schedule.router, billing.router, activity.router, bookings.router, content.router):
+for r in (auth.router, me.router, schedule.router, billing.router, activity.router, bookings.router, content.router, ai.router):
     app.include_router(r, prefix=API)
 app.mount("/admin/static", StaticFiles(directory=ADMIN_BASE / "static"), name="admin-static")
 app.include_router(admin_router, prefix="/admin")

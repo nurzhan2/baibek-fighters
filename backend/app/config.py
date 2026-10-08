@@ -24,6 +24,13 @@ class Settings(BaseSettings):
     payment_provider: str = "mock"
     fcm_service_account_file: str = ""
 
+    # ИИ-помощник: любой OpenAI-совместимый API; без ключа функции выключены
+    ai_base_url: str = "https://api.openai.com/v1"
+    ai_api_key: str = ""
+    ai_model: str = "gpt-4o-mini"
+    ai_vision_model: str = "gpt-4o-mini"
+    ai_timeout_sec: int = 60
+
     upload_dir: str = "uploads"
     public_base_url: str = "http://localhost:8000"
     scheduler_enabled: bool = True

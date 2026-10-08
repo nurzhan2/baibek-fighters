@@ -399,3 +399,52 @@ class OtpCode(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+# ---------- ИИ-помощник (этап s3) ----------
+class FoodEntry(Base):
+    """Запись дневника питания. БЖУ и ккал хранятся на всю порцию (не на 100 г) — клиент правит их как есть."""
+    __tablename__ = "food_entries"
+    __table_args__ = (Index("ix_food_entries_profile_date", "profile_id", "date"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"))
+    date: Mapped[date] = mapped_column(Date)
+    meal: Mapped[str] = mapped_column(String(12))  # breakfast / lunch / dinner / snack
+    name: Mapped[str] = mapped_column(String(160))
+    grams: Mapped[int] = mapped_column(Integer, default=0)
+    kcal: Mapped[int] = mapped_column(Integer, default=0)
+    protein: Mapped[float] = mapped_column(Float, default=0)
+    fat: Mapped[float] = mapped_column(Float, default=0)
+    carbs: Mapped[float] = mapped_column(Float, default=0)
+    source: Mapped[str] = mapped_column(String(8), default="manual")  # photo / manual
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+class AiPlan(Base):
+    """Сгенерированный план (тренировок или питания) — хранится целиком, чтобы тренер видел то же, что клиент."""
+    __tablename__ = "ai_plans"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # workout / nutrition
+    params: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    content: Mapped[dict[str, Any]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+class AiChatMessage(Base):
+    __tablename__ = "ai_chat_messages"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(10))  # user / assistant
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+class AiUsage(Base):
+    """Счётчик запросов к ИИ: одна строка на пользователя в день (лимит — на аккаунт, а не на ребёнка)."""
+    __tablename__ = "ai_usage"
+    __table_args__ = (UniqueConstraint("user_id", "date"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    date: Mapped[date] = mapped_column(Date)
+    count: Mapped[int] = mapped_column(Integer, default=0)

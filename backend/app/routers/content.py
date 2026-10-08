@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_session
 from app.deps import api_error, current_user, own_profile
 from app.models import (DeviceToken, News, Notification, Referral, Section, TrialRequest, User, WeightLog)
+from app.services.ai import provider
 from app.services import app_settings, referrals
 from app.timeutil import local_today, now_utc
 
@@ -21,7 +22,10 @@ router = APIRouter(tags=["content"])
 @router.get("/config")
 async def public_config(session: AsyncSession = Depends(get_session)):
     cfg = await app_settings.get_all(session)
-    return {k: cfg[k] for k in app_settings.PUBLIC_KEYS}
+    out = {k: cfg[k] for k in app_settings.PUBLIC_KEYS}
+    # приложению отдаём «реально работает», а не просто галочку в админке (нужен ещё ключ на сервере)
+    out["ai_enabled"] = bool(cfg["ai_enabled"]) and provider.is_configured()
+    return out
 
 
 # ---------- новости ----------

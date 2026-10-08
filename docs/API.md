@@ -334,6 +334,43 @@ Push (FCM) приходит с `notification{title,body}` и `data{kind,…}` (�
 
 ---
 
+## 9a. ИИ-помощник (`/ai/*`, этап s3)
+
+Все эндпоинты требуют авторизации и принимают `profile_id` (по умолчанию свой профиль; лимит запросов — на аккаунт). Доступен, только если в админке включён `ai_enabled` **и** на сервере задан `AI_API_KEY`; `GET /config` отдаёт `ai_enabled` уже с учётом ключа. Иначе все эндпоинты кроме `/ai/status` отвечают `503 ai_disabled`. Модель — любая OpenAI-совместимая (`AI_BASE_URL`, `AI_MODEL`, `AI_VISION_MODEL`).
+Ошибки: `429 ai_limit` (дневной лимит `ai_daily_limit` исчерпан), `502 ai_provider_error` (провайдер упал / вернул мусор — запрос в лимит не засчитывается), `422 profile_incomplete`, `422 bad_image`.
+Платные (списывают 1 запрос из лимита): распознавание фото, генерация планов, сообщение в чат. Дневник и чтение — бесплатно.
+
+### `GET /ai/status` (работает и при выключенном ИИ)
+→ `{ "enabled": true, "daily_limit": 20, "used_today": 3, "remaining": 17, "disclaimer": "Советы ИИ носят справочный характер…" }`
+
+### `GET /ai/norm?profile_id=` — суточная норма (Миффлин — Сан Жеор × активность × цель)
+→ `{ "ready": true, "missing": [], "kcal": 2480, "protein": 144, "fat": 69, "carbs": 331, "bmr": 1780, "factor": 1.55 }`. Активность — по числу тренировок за 28 дней (≤1/нед 1.375 … ≥5/нед 1.725); цель `lose_weight` — дефицит 15 % (не ниже 1500/1200 ккал, детям дефицит не применяется). `ready=false` + `missing` (`gender|weight_kg|height_cm|birth_date`), если профиль неполный.
+
+### `POST /ai/food/recognize` — `multipart/form-data`: `photo` (jpeg/png/webp ≤ 5 МБ), `profile_id`
+→ `{ "items": [ { "name": "Плов", "grams": 300, "kcal": 540, "protein": 20.0, "fat": 22.0, "carbs": 62.0, "confidence": 0.8 } ], "comment": "…", "profile_id": 1 }`. Числа — на всю порцию. Ничего не сохраняет: клиент правит и сохраняет через `POST /ai/food`. Не еда → `items: []`.
+
+### Дневник
+* `GET /ai/food?date=2026-10-08&profile_id=` → `{ "date", "items": [ FoodEntry ], "totals": { "kcal", "protein", "fat", "carbs" }, "by_meal": { "breakfast|lunch|dinner|snack": { …totals } }, "norm": { …/ai/norm } }`
+* `POST /ai/food` (201) — `{ "date": null, "meal": "lunch", "name": "Плов", "grams": 250, "kcal": 450, "protein": 17, "fat": 18, "carbs": 52, "source": "photo|manual", "profile_id": null }` → FoodEntry `{ "id", "date", "meal", "name", "grams", "kcal", "protein", "fat", "carbs", "source" }`
+* `PATCH /ai/food/{id}` (любые поля FoodEntry кроме `date`), `DELETE /ai/food/{id}` → `{ "ok": true }`
+* `GET /ai/food/history?days=7` → `{ "norm", "items": [ { "date", "kcal", "protein", "fat", "carbs" } ] }` (для мини-графика)
+
+### Планы
+* `POST /ai/plans/workout` (201) — `{ "trainings_per_week": 4, "notes": "", "profile_id": null }`. План на 7 дней от сегодняшней даты. Зальные занятия берутся из **реального расписания секций клиента** (по действующим абонементам, иначе по интересам из онбординга; отменённые исключаются) — сервер переписывает такие дни по расписанию, что бы ни ответила модель.
+  → `{ "id", "kind": "workout", "params", "created_at", "content": { "summary", "tips": [..], "days": [ { "date", "weekday", "type": "gym|home|rest", "title", "time": "18:00"|null, "end", "section", "trainer", "duration_min", "exercises": [..] } ] } }`
+* `POST /ai/plans/nutrition` (201) — `{ "days": 1, "preferences": "без молочного", "profile_id": null }` (`days` 1…7). Нужны пол, рост, вес, дата рождения (`422 profile_incomplete`).
+  → `content`: `{ "summary", "tips", "days": [ { "day": 1, "total_kcal", "meals": [ { "meal", "title", "items": ["гречка — 150 г"], "kcal", "protein", "fat", "carbs" } ] } ] }`
+* `GET /ai/plans?kind=workout|nutrition&limit=5` → `{ "items": [ Plan ] }` (новые первыми).
+
+### Чат-тренер
+* `GET /ai/chat?limit=60` → `{ "items": [ { "id", "role": "user|assistant", "content", "created_at" } ] }` (старые первыми)
+* `POST /ai/chat` — `{ "message": "…≤1000", "profile_id": null }` → `{ "user": Msg, "reply": Msg, "remaining": 16 }`. В модель уходят последние 10 сообщений и краткая анкета клиента.
+* `DELETE /ai/chat` — очистить историю.
+
+Безопасность: системный промпт запрещает экстремальные сгонки веса, диагнозы, лекарства и добавки, для детей — только общеукрепляющее; приложение обязано показывать `disclaimer`.
+
+---
+
 ## 10. Для справки: сканер администратора (не мобильное API)
 
 Админ-панель (`/admin/scanner`, сессия + CSRF) вызывает `POST /admin/scanner/scan` с `{ "token": "<QR-токен>", "section_id": null }` и получает:

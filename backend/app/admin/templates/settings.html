@@ -13,6 +13,7 @@
     {% elif key == 'about_text' %}<label>{{ label }}</label><textarea name="{{ key }}">{{ v }}</textarea>
     {% else %}<label>{{ label }}</label><input name="{{ key }}" value="{{ v }}">{% endif %}
   </div>{% endfor %}
+  {% if group.startswith('ИИ') %}<div class="muted" style="grid-column:1/-1">Ключ провайдера на сервере: <b>{{ 'задан ✓' if ai_key else 'не задан — ИИ выключен (AI_API_KEY в .env)' }}</b>. Модель: {{ ai_model }}.</div>{% endif %}
   {% if group == 'Зал' %}<div><label>Загрузить лого</label><input type="file" name="logo" accept="image/*"></div>{% endif %}
 </div></div>
 {% endfor %}

@@ -10,9 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.common import allowed_section_ids, current_staff, flash, render, require
 from app.db import get_session
-from app.models import (Achievement, Attendance, Membership, MembershipFreeze, Payment, Plan, Profile, Section, Staff,
+from app.models import (Achievement, AiPlan, FoodEntry, Attendance, Membership, MembershipFreeze, Payment, Plan, Profile, Section, Staff,
                         StreakState, TrainerNote, TrialRequest, User, UserAchievement)
 from app.services import app_settings
+from app.services.ai import service as ai_service
 from app.services.attendance import check_in
 from app.services.audit import audit
 from app.services.memberships import (DomainError, approve_freeze, effective_status, end_freeze_early,
@@ -151,12 +152,23 @@ async def client_card(pid: int, request: Request, staff: Staff = Depends(current
     earned = (await session.execute(select(UserAchievement).where(UserAchievement.profile_id == pid))).scalars().all()
     plans = (await session.execute(select(Plan).where(Plan.active.is_(True)).order_by(Plan.sort, Plan.id))).scalars().all()
     sections = {s.id: s for s in (await session.execute(select(Section))).scalars()}
+    ai_plans = {}
+    for kind in ("workout", "nutrition"):
+        ai_plans[kind] = (await session.execute(select(AiPlan).where(AiPlan.profile_id == pid, AiPlan.kind == kind)
+                                                .order_by(AiPlan.id.desc()).limit(1))).scalar_one_or_none()
+    food = (await session.execute(select(FoodEntry).where(
+        FoodEntry.profile_id == pid, FoodEntry.date >= today - timedelta(days=6)))).scalars().all()
+    food_days = [{"date": today - timedelta(days=i),
+                  "entries": [f for f in food if f.date == today - timedelta(days=i)]} for i in range(7)]
+    food_days = [d for d in food_days if d["entries"]]
+    ai_norm = await ai_service.profile_norm(session, p)
     live_secs = sorted({s for m in mems if effective_status(m, today) == "active" for s in m.section_ids})
     await session.commit()
     return await render(request, "client.html", staff, session, active="clients", p=p, user=user, mems=mems,
                         family=family, payments=payments, atts=atts, today=today, notes=notes, earned=earned,
                         streak=streak_dict(state, int(cfg["streak_freezes_per_month"])), plans=plans,
-                        sections=sections, live_secs=live_secs, effective_status=effective_status,
+                        sections=sections, live_secs=live_secs, ai_plans=ai_plans, food_days=food_days, ai_norm=ai_norm,
+                        ai_on=await ai_service.is_enabled(session), effective_status=effective_status,
                         freezes_used=freezes_used, manual_methods=MANUAL_METHODS)
 
 
