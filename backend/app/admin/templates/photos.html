@@ -6,7 +6,7 @@
 <div class="slots">
 {% for key, title, where, aspect in slots %}{% set own = current.get(key) %}
   <div class="slotcard" id="{{ key }}">
-    <div class="ph" style="background-image:url('{{ own or '/admin/static/slots/' ~ key ~ '.webp' }}');aspect-ratio:{{ aspect|replace(':', '/') }};{% if key == 'hero_inline' %}background-size:contain;background-color:#E9B07F{% endif %}">
+    <div class="ph" style="background-image:url('{{ own or '/admin/static/slots/' ~ key ~ '.webp' }}');{% if key == 'hero_inline' %}background-size:contain;background-color:#E9B07F{% endif %}">
       <span class="tag">{{ 'своё фото' if own else 'встроенное' }}</span></div>
     <div class="body">
       <b>{{ title }}</b><span class="muted" style="font-size:13px">{{ where }} · {{ aspect }}</span>

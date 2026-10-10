@@ -102,7 +102,7 @@ summary{cursor:pointer;font-weight:500;color:var(--muted)}
 .tabs a.on{background:linear-gradient(90deg,var(--lime-a),var(--lime-b));color:var(--on-lime)}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
 .slotcard{background:var(--card2);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
-.slotcard .ph{background:#111 center/cover no-repeat;aspect-ratio:3/2;position:relative}
+.slotcard .ph{background:#111 center top/cover no-repeat;height:180px;position:relative}
 .slotcard .ph .tag{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);border-radius:8px;padding:2px 8px;font-size:12px}
 .slotcard .body{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
 .slotcard form{margin:0}
