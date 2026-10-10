@@ -151,3 +151,20 @@ Kaspi Pay / Freedom Pay, Mobizon, Firebase, ключ ИИ, iOS-сборка, а�
 
 ### Как запустить
 `python mobile/tool/optimize_photos.py` — пересобрать оптимизированные фото из `docs/photos_src/`. Скрины: `cd mobile && flutter build web --release --dart-define=DEMO=true && python tool/screenshots.py && python tool/make_refcompare.py && python tool/make_compare.py` (каталог — переменная `SHOTS`, по умолчанию `v4`).
+
+
+---
+
+## Этап s8 — полный аудит и исправление багов ✅
+
+### Что сделано
+* Аудит: три статических прохода по коду (контроллеры/данные, экраны/l10n, бэкенд), `backend/scripts/admin_fuzz.py` (все формы админки с мусором), `backend/scripts/admin_audit.py` (Playwright: телефон и десктоп × владелец/админ/тренер), `mobile/test/layout_audit_test.dart` (19 экранов × 360×640 / 430×932 × ru/kk × шрифт 1.0/1.3), `mobile/integration_test/app_flow_test.dart` (демо-путь на эмуляторе Android API 34), `api_integration_test` на живом бэкенде :8010.
+* Найдено и записано в `docs/BUGS.md`: см. таблицы (🔴 и 🟠 исправлены все, кроме осознанно оставленных в разделе «Найдено, но не исправлено»). Исправления: админка не даёт 500 на кривых формах; рассылка «секция» без секции больше не уходит всем; рефералы без накрутки; запись отменяется при переносе/удалении занятия и удалении профиля; сбой FCM не откатывает отметку; тренер не видит оплаты; двойная оплата/запись; refresh не рвёт сессию на 5xx; утечки таймеров QR; гонка ответов расписания; таймер по реальному времени; пуши отписываются при выходе; вёрстка без переполнений; только портрет.
+* Тесты: pytest 122 (28 новых, `tests/test_s8_audit.py`), flutter test 57 (новые `audit_logic_test`, `layout_audit_test`), integration_test на эмуляторе — зелёные; `flutter analyze` 0/0.
+* Сборки `dist/`: `BaibekFighters-demo.apk`, `BaibekFighters-demo-arm64.apk`, `BaibekFighters-release.aab` (API_URL — плейсхолдер).
+
+### Не сделано и почему
+См. «Найдено, но не исправлено» в `docs/BUGS.md` (демо-расхождения, фото в SharedPreferences, заморозка у «с первого посещения», стрик-пересчёт, лимиты в памяти процесса). Вход по SMS в integration_test на устройстве не автоматизирован (ввод в TextField тестовым движком ненадёжен) — покрыт виджет-тестом и API-тестом.
+
+### Как запустить
+`cd backend && sh scripts/restart_dev.sh --reseed` (локальный PostgreSQL :5432, Docker не нужен), `python scripts/admin_fuzz.py`, `python scripts/admin_audit.py`; `cd mobile && flutter test`; эмулятор: `flutter test integration_test/app_flow_test.dart -d emulator-5554 --dart-define=DEMO=true` (AVD `bf_pixel`, API 34 x86_64; ставить с `-memory 2048`).
