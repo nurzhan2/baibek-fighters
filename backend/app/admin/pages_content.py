@@ -1,4 +1,5 @@
 """Новости, рассылки, настройки, сотрудники, платежи, журнал действий."""
+import re
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
@@ -102,7 +103,7 @@ async def broadcast_send(request: Request, audience: str = Form(...), section_id
             return _redir("/admin/broadcast")
         users = await section_user_ids(session, section_id)
     elif audience == "selected":
-        users = await phones_user_ids(session, phones.replace(",", "\n").split())
+        users = await phones_user_ids(session, re.split(r"[,;\n]+", phones))  # номер может быть с пробелами внутри
         if not users:
             flash(request, "Ни один номер не найден среди клиентов", "err")
             return _redir("/admin/broadcast")
