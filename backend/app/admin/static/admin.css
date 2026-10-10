@@ -46,7 +46,7 @@ label{display:block;color:var(--muted);font-size:13px;margin:8px 0 4px}
 label.chk{display:flex;gap:8px;align-items:center;color:var(--text)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .row>*{flex:1;min-width:130px}
-.row>.auto{flex:0 0 auto}
+.row>.auto{flex:0 0 auto;max-width:100%}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:500;font-size:13px}

@@ -74,16 +74,17 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   onChanged: (v) => setState(() => _tab = v),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSizes.pad, 12, AppSizes.pad, 4),
+                  padding: const EdgeInsets.fromLTRB(AppSizes.pad, 6, AppSizes.pad, 2),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(child: AiDisclaimer(text: s.aiDisclaimerShort)),
                     if (c.status.dailyLimit > 0)
                       Padding(
                         padding: const EdgeInsets.only(left: 10),
                         child: Container(
+                          constraints: const BoxConstraints(maxWidth: 130), // крупный шрифт не должен выдавливать дисклеймер
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(color: AppColors.surface3, borderRadius: BorderRadius.circular(8)),
-                          child: Text(s.aiRequestsLeft('${c.status.remaining}'), style: AppTheme.title(12, color: c.limitReached ? AppColors.warm : AppColors.text2, w: FontWeight.w400)),
+                          child: Text(s.aiRequestsLeft('${c.status.remaining}'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(12, color: c.limitReached ? AppColors.warm : AppColors.text2, w: FontWeight.w400)),
                         ),
                       ),
                   ]),

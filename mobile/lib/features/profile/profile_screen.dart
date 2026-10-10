@@ -155,7 +155,7 @@ class ProfileScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad),
             child: AppCard(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: SwitchListTile(
+              child: Material(type: MaterialType.transparency, child: SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 secondary: const IconBadge(Iconsax.notification_copy, size: 40),
                 title: Text(s.pushNotifications, style: AppTheme.title(16)),
@@ -163,7 +163,7 @@ class ProfileScreen extends StatelessWidget {
                 onChanged: (v) => session.setPush(v).catchError((Object e) {
                   if (context.mounted) showError(context, e);
                 }),
-              ),
+              )),
             ),
           ),
           if (session.config.aboutText.isNotEmpty ||

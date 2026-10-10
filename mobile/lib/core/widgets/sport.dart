@@ -175,7 +175,7 @@ class StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tile = Container(
-      height: height,
+      height: height * math.max(1.0, MediaQuery.textScalerOf(context).scale(1)), // крупный шрифт — выше плитка
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppSizes.rTile)),
       child: Stack(children: [

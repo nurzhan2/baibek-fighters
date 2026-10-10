@@ -8,6 +8,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('ru');
   await initializeDateFormatting('kk');
+  // только портрет: в ландшафте онбординг, QR и новости не помещаются, а таймеру/QR поворот не нужен
+  await SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light, systemNavigationBarColor: Color(0xFF111114)));
   runApp(BaibekApp(deps: AppDeps.create()));
 }

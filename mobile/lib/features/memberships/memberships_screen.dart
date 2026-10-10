@@ -287,7 +287,7 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
 
   Widget _row(String a, String b) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(children: [Expanded(child: Text(a, style: AppTheme.title(15, color: AppColors.text2))), Text(b, style: AppTheme.title(15, w: FontWeight.w500))]),
+        child: Row(children: [Expanded(child: Text(a, style: AppTheme.title(15, color: AppColors.text2))), const SizedBox(width: 8), Flexible(child: Text(b, textAlign: TextAlign.end, style: AppTheme.title(15, w: FontWeight.w500)))]),
       );
 
   Future<void> _openFreeze(Membership m) async {

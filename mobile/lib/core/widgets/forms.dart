@@ -78,14 +78,19 @@ class NumberStepper extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           _btn(Iconsax.minus_copy, () => change(-step)),
-          Column(children: [
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(children: [
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 180),
               transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(a), child: c)),
               child: Text(value.toStringAsFixed(decimals), key: ValueKey(value), style: AppTheme.display(40)),
             ),
             if (suffix.isNotEmpty) Text(suffix, style: const TextStyle(color: AppColors.textSecondary)),
-          ]),
+              ]),
+            ),
+          ),
           _btn(Iconsax.add_copy, () => change(step)),
         ],
       ),

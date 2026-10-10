@@ -111,8 +111,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 if (discount > 0) ...[const SizedBox(height: 10), _line(s.discountApplied(discount.toString()), '−${formatMoney(plan.price - total)}', color: AppColors.warm)],
                 const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: AppColors.surface3)),
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Expanded(child: Text(s.payTotal, style: AppTheme.title(16, color: AppColors.text2))),
-                  Text(formatMoney(total), style: AppTheme.display(34, color: AppColors.lime)),
+                  Text(s.payTotal, style: AppTheme.title(16, color: AppColors.text2)),
+                  const SizedBox(width: 12),
+                  Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(formatMoney(total), style: AppTheme.display(34, color: AppColors.lime)))),
                 ]),
               ]),
             ),
@@ -148,7 +149,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Widget _line(String a, String b, {Color? color}) => Row(children: [
         Expanded(child: Text(a, style: AppTheme.title(15, color: color ?? AppColors.text2))),
-        Text(b, style: AppTheme.title(15, color: color ?? AppColors.text, w: FontWeight.w500)),
+        Flexible(child: Text(b, textAlign: TextAlign.end, style: AppTheme.title(15, color: color ?? AppColors.text, w: FontWeight.w500))),
       ]);
 }
 

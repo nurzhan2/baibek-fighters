@@ -296,7 +296,7 @@ class _BoardTab extends StatelessWidget {
       const SizedBox(height: 18),
       AppCard(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: SwitchListTile(
+        child: Material(type: MaterialType.transparency, child: SwitchListTile(
           contentPadding: EdgeInsets.zero,
           activeTrackColor: AppColors.lime,
           activeThumbColor: AppColors.onLime,
@@ -310,7 +310,7 @@ class _BoardTab extends StatelessWidget {
               if (context.mounted) showError(context, e);
             }
           },
-        ),
+        )),
       ),
     ]);
   }

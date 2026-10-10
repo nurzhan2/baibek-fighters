@@ -143,7 +143,7 @@ class _TimerView extends StatelessWidget {
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   const Icon(Iconsax.mobile_copy, size: 14, color: AppColors.text3),
                   const SizedBox(width: 6),
-                  Text(s.timerKeepScreen, style: AppTheme.caption.copyWith(fontSize: 12, color: AppColors.text3)),
+                  Flexible(child: Text(s.timerKeepScreen, textAlign: TextAlign.center, style: AppTheme.caption.copyWith(fontSize: 12, color: AppColors.text3))),
                 ]),
               ],
             ),

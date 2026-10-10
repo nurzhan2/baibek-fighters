@@ -107,7 +107,9 @@ class _DiarySkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    // скелетон выше экрана на низких телефонах/крупном шрифте — не прокручивается, но и не переполняется
+    return const SingleChildScrollView(
+      physics: NeverScrollableScrollPhysics(),
       padding: EdgeInsets.all(AppSizes.pad),
       child: Column(children: [
         Skeleton(height: 40, radius: 20),
