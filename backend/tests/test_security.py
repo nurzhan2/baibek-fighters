@@ -87,14 +87,14 @@ async def test_cannot_touch_foreign_profiles_and_children(client, db):
     assert any(k["id"] == kid_id and k["name"] == "Ребёнок" for k in kids)
 
 
-async def test_foreign_membership_freeze_not_accessible(client, db):
+async def test_foreign_membership_not_accessible(client, db):
     box = await make_section(db)
     plan = await make_plan(db, [box])
     _, profile = await make_user(db, "+77001110001")
     m = await create_membership(db, profile, plan)
     await db.commit()
     hb = await login(client, "+77001110002")
-    r = await client.post(f"/api/v1/memberships/{m.id}/freeze-requests", json={"days": 3, "reason": "x"}, headers=hb)
+    r = await client.get(f"/api/v1/memberships/{m.id}", headers=hb)
     assert r.status_code == 404, r.text
 
 

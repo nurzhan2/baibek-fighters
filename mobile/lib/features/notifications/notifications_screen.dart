@@ -33,17 +33,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     context.read<NotificationsController>().load();
   }
 
-  /// Иконка по типу уведомления; цвет — только смысловой (тревога/успех/лёд), остальное лайм.
+  /// Иконка по типу уведомления; цвет — только смысловой (тревога/успех/инфо), остальное лайм.
   (IconData, Color) _style(String kind) => switch (kind) {
         'low_visits' => (Iconsax.battery_empty_copy, AppColors.warm),
         'ending' => (Iconsax.timer_1_copy, AppColors.warm),
         'expired' => (Iconsax.calendar_remove_copy, AppColors.danger),
         'class' => (Iconsax.alarm_copy, AppColors.lime),
         'inactive' => (Iconsax.flash_1_copy, AppColors.warm),
-        'schedule' => (Iconsax.calendar_edit_copy, AppColors.frozen),
+        'schedule' => (Iconsax.calendar_edit_copy, AppColors.info),
         'cancellation' => (Iconsax.calendar_remove_copy, AppColors.danger),
         'waitlist' => (Iconsax.user_tick_copy, AppColors.success),
-        'freeze' => (Iconsax.cloud_snow_copy, AppColors.frozen),
         'achievement' => (Iconsax.cup_copy, AppColors.warm),
         'referral' => (Iconsax.user_add_copy, AppColors.warm),
         'membership' => (Iconsax.tick_circle_copy, AppColors.success),

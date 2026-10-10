@@ -94,18 +94,6 @@ class SRu extends S {
   String get errTooLate => 'Отменить запись уже нельзя — слишком поздно';
 
   @override
-  String get errFreezeLimit => 'Лимит заморозок по этому абонементу исчерпан';
-
-  @override
-  String get errFreezePending => 'Запрос на заморозку уже отправлен';
-
-  @override
-  String get errFreezeDays => 'Недопустимое число дней заморозки';
-
-  @override
-  String get errFreezePast => 'Дата начала не может быть в прошлом';
-
-  @override
   String get errReferralInvalid => 'Этот код не подходит';
 
   @override
@@ -330,9 +318,6 @@ class SRu extends S {
   String get statusActive => 'Активен';
 
   @override
-  String get statusFrozen => 'Заморожен';
-
-  @override
   String get statusExpired => 'Истёк';
 
   @override
@@ -365,11 +350,6 @@ class SRu extends S {
   @override
   String streakBest(String n) {
     return 'Рекорд: $n';
-  }
-
-  @override
-  String streakFreezes(String n) {
-    return 'Заморозок стрика: $n';
   }
 
   @override
@@ -436,19 +416,6 @@ class SRu extends S {
 
   @override
   String get qrUnavailable => 'Не удалось получить QR';
-
-  @override
-  String get qrSimulate => 'Симулировать скан';
-
-  @override
-  String get leaderboardEmpty => 'Пока никого в рейтинге';
-
-  @override
-  String get leaderboardEmptySub =>
-      'Отметьтесь на тренировке — и вы появитесь в рейтинге месяца';
-
-  @override
-  String get profileFill => 'Заполнить';
 
   @override
   String get qrDemoHint => 'Демо: удерживайте QR — имитация скана';
@@ -592,11 +559,6 @@ class SRu extends S {
   }
 
   @override
-  String freezeUpTo(String n, String days) {
-    return 'Заморозка: $n раз до $days дн.';
-  }
-
-  @override
   String get buyNow => 'Купить';
 
   @override
@@ -657,70 +619,6 @@ class SRu extends S {
 
   @override
   String get afterFirstVisit => 'после первого посещения';
-
-  @override
-  String get freezeAction => 'Заморозить';
-
-  @override
-  String get freezeTitle => 'Заморозка абонемента';
-
-  @override
-  String get freezeSub =>
-      'Срок абонемента сдвинется на время заморозки. Администратор подтвердит запрос.';
-
-  @override
-  String freezeDaysLabel(String max) {
-    return 'На сколько дней (до $max)';
-  }
-
-  @override
-  String get freezeFrom => 'С какого дня';
-
-  @override
-  String get freezeReason => 'Причина (необязательно)';
-
-  @override
-  String get freezeSendBtn => 'Отправить запрос';
-
-  @override
-  String get freezeSent => 'Запрос отправлен — ждите подтверждения';
-
-  @override
-  String get freezePendingNote => 'Запрос на заморозку на рассмотрении';
-
-  @override
-  String get freezeRevoke => 'Отозвать запрос';
-
-  @override
-  String get freezeRevoked => 'Запрос отозван';
-
-  @override
-  String freezesUsedOf(String used, String limit) {
-    return 'Заморозок использовано: $used из $limit';
-  }
-
-  @override
-  String frozenUntilDate(String date) {
-    return 'Заморожен до $date';
-  }
-
-  @override
-  String get freezeStatusPending => 'На рассмотрении';
-
-  @override
-  String get freezeStatusApproved => 'Подтверждена';
-
-  @override
-  String get freezeStatusRejected => 'Отклонена';
-
-  @override
-  String get freezeStatusEnded => 'Завершена';
-
-  @override
-  String get freezeHistory => 'Заморозки';
-
-  @override
-  String get freezeNotAvailable => 'Заморозка недоступна для этого абонемента';
 
   @override
   String get historyTitle => 'История';
@@ -1486,4 +1384,17 @@ class SRu extends S {
 
   @override
   String get aiDisclaimerShort => 'ИИ не заменяет врача и тренера';
+
+  @override
+  String get qrSimulate => 'Симулировать скан';
+
+  @override
+  String get leaderboardEmpty => 'Пока никого в рейтинге';
+
+  @override
+  String get leaderboardEmptySub =>
+      'Отметьтесь на тренировке — и вы появитесь в рейтинге месяца';
+
+  @override
+  String get profileFill => 'Заполнить';
 }

@@ -1,4 +1,4 @@
-"""Клиенты: список, карточка, продажа/заморозка/начисление, заявки."""
+"""Клиенты: список, карточка, продажа/продление срока/начисление, заявки."""
 import secrets
 from collections import defaultdict
 from datetime import date, timedelta
@@ -10,14 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.common import allowed_section_ids, current_staff, flash, render, require
 from app.db import get_session
-from app.models import (Achievement, AiPlan, FoodEntry, Attendance, Membership, MembershipFreeze, Payment, Plan, Profile, Section, Staff,
+from app.models import (Achievement, AiPlan, FoodEntry, Attendance, Membership, Payment, Plan, Profile, Section, Staff,
                         StreakState, TrainerNote, TrialRequest, User, UserAchievement)
-from app.services import app_settings
 from app.services.ai import service as ai_service
 from app.services.attendance import check_in
 from app.services.audit import audit
-from app.services.memberships import (DomainError, approve_freeze, effective_status, end_freeze_early,
-                                      freezes_used, membership_query, record_sale)
+from app.services.memberships import DomainError, effective_status, membership_query, record_sale
 from app.services.notifications import notify
 from app.services.streaks import recalculate, streak_dict
 from app.timeutil import local_today
@@ -76,7 +74,7 @@ async def clients(request: Request, q: str = "", section_id: int | None = None, 
         if section_id and section_id not in secs:
             continue
         sts = [effective_status(m, today) for m in ms]
-        live = [m for m, s in zip(ms, sts) if s in ("active", "frozen")]
+        live = [m for m, s in zip(ms, sts) if s == "active"]
         main = min(live, key=lambda m: m.ends_on or date.max) if live else (ms[0] if ms else None)
         state = "none" if not ms else "active" if live else "expired"
         expiring = any((m.ends_on and (m.ends_on - today).days <= 5) or (m.visits_left is not None and m.visits_left <= 2)
@@ -146,7 +144,6 @@ async def client_card(pid: int, request: Request, staff: Staff = Depends(current
     atts = (await session.execute(select(Attendance).where(Attendance.profile_id == pid)
                                   .order_by(Attendance.checked_at.desc()).limit(40))).scalars().all()
     state = await recalculate(session, pid, today)
-    cfg = await app_settings.get_all(session)
     notes = (await session.execute(select(TrainerNote).where(TrainerNote.profile_id == pid)
                                    .order_by(TrainerNote.id.desc()).limit(30))).scalars().all()
     earned = (await session.execute(select(UserAchievement).where(UserAchievement.profile_id == pid))).scalars().all()
@@ -166,10 +163,10 @@ async def client_card(pid: int, request: Request, staff: Staff = Depends(current
     await session.commit()
     return await render(request, "client.html", staff, session, active="clients", p=p, user=user, mems=mems,
                         family=family, payments=payments, atts=atts, today=today, notes=notes, earned=earned,
-                        streak=streak_dict(state, int(cfg["streak_freezes_per_month"])), plans=plans,
+                        streak=streak_dict(state), plans=plans,
                         sections=sections, live_secs=live_secs, ai_plans=ai_plans, food_days=food_days, ai_norm=ai_norm,
                         ai_on=await ai_service.is_enabled(session), effective_status=effective_status,
-                        freezes_used=freezes_used, manual_methods=MANUAL_METHODS)
+                        manual_methods=MANUAL_METHODS)
 
 
 @router.post("/clients/{pid}/edit")
@@ -238,66 +235,30 @@ async def add_note(pid: int, text: str = Form(...), staff: Staff = Depends(curre
     return _back(pid)
 
 
-@router.post("/memberships/{mid}/freeze")
-async def freeze(mid: int, request: Request, days: int = Form(...), start_date: str = Form(""),
-                 staff: Staff = Depends(require("admin")), session: AsyncSession = Depends(get_session)):
-    """Админ замораживает сразу (без запроса клиента) — лимит по тарифу не проверяем."""
-    m = (await session.execute(membership_query().where(Membership.id == mid))).scalar_one_or_none()
-    if m is None or not 1 <= days <= 90:
-        flash(request, "Неверные параметры заморозки", "err")
-        return RedirectResponse("/admin/clients", status_code=303)
-    start = date.fromisoformat(start_date) if start_date else local_today()
-    today = local_today()
-    if effective_status(m, today) in ("expired", "closed"):
-        flash(request, "Абонемент уже не действует — заморозка невозможна", "err")
-        return _back(m.profile_id)
-    if not today - timedelta(days=7) <= start <= today + timedelta(days=365):
-        flash(request, "Дата начала заморозки вне допустимого диапазона", "err")
-        return _back(m.profile_id)
-    end = start + timedelta(days=days - 1)
-    if any(fz.status == "approved" and fz.start_date <= end and fz.end_date >= start for fz in m.freezes):
-        flash(request, "Заморозка пересекается с уже оформленной", "err")
-        return _back(m.profile_id)
-    f = MembershipFreeze(membership_id=m.id, reason="Оформлено администратором", start_date=start, days=days,
-                         end_date=start + timedelta(days=days - 1), status="pending")
-    session.add(f)
-    m.freezes.append(f)
-    approve_freeze(m, f, staff.id)
-    audit(session, staff.id, "freeze", f"membership:{m.id}", f"{days} дн. с {start}")
+@router.post("/memberships/{mid}/extend")
+async def extend(mid: int, request: Request, days: int = Form(...), staff: Staff = Depends(require("admin")),
+                 session: AsyncSession = Depends(get_session)):
+    """Сдвиг даты окончания (заморозок нет с s9: болезнь/командировку зал компенсирует продлением срока вручную)."""
+    m = await session.get(Membership, mid)
+    if m is None or m.ends_on is None or not -90 <= days <= 365 or days == 0:
+        flash(request, "Срок этого абонемента нельзя изменить", "err")
+        return RedirectResponse(f"/admin/clients/{m.profile_id}" if m else "/admin/clients", status_code=303)
+    m.ends_on = max(m.starts_on or m.ends_on, m.ends_on + timedelta(days=days))
+    if m.status == "expired" and m.ends_on >= local_today():
+        m.status = "active"
+    audit(session, staff.id, "membership_extend", f"membership:{m.id}", f"{days:+d} дн. → {m.ends_on}")
     await session.commit()
-    flash(request, f"Абонемент заморожен на {days} дн.")
+    flash(request, f"Срок абонемента изменён: {days:+d} дн., до {m.ends_on:%d.%m.%Y}")
     return _back(m.profile_id)
 
 
-@router.post("/memberships/{mid}/unfreeze")
-async def unfreeze(mid: int, request: Request, staff: Staff = Depends(require("admin")),
-                   session: AsyncSession = Depends(get_session)):
-    m = (await session.execute(membership_query().where(Membership.id == mid))).scalar_one_or_none()
-    if m is None:
-        return RedirectResponse("/admin/clients", status_code=303)
-    today = local_today()
-    for f in m.freezes:
-        if f.status == "approved" and f.end_date >= today:
-            end_freeze_early(m, f, today)
-    audit(session, staff.id, "unfreeze", f"membership:{m.id}")
-    await session.commit()
-    flash(request, "Абонемент разморожен")
-    return _back(m.profile_id)
-
-
-# ---------- заявки: пробное и заморозка ----------
+# ---------- заявки на пробное ----------
 @router.get("/requests")
 async def requests_page(request: Request, staff: Staff = Depends(require("admin")),
                         session: AsyncSession = Depends(get_session)):
     trials = (await session.execute(select(TrialRequest).order_by(
         (TrialRequest.status == "new").desc(), TrialRequest.id.desc()).limit(100))).scalars().all()
-    freezes = (await session.execute(select(MembershipFreeze, Membership).join(
-        Membership, Membership.id == MembershipFreeze.membership_id).where(MembershipFreeze.status == "pending")
-        .order_by(MembershipFreeze.id))).all()
-    names = {p.id: p.name for p in (await session.execute(select(Profile).where(
-        Profile.id.in_([m.profile_id for _, m in freezes] or [0])))).scalars()}
-    return await render(request, "requests.html", staff, session, active="requests", trials=trials,
-                        freezes=freezes, names=names)
+    return await render(request, "requests.html", staff, session, active="requests", trials=trials)
 
 
 @router.post("/trials/{tid}/status")
@@ -308,26 +269,4 @@ async def trial_status(tid: int, status: str = Form(...), staff: Staff = Depends
         t.status = status
         audit(session, staff.id, "trial_status", f"trial:{tid}", status)
         await session.commit()
-    return RedirectResponse("/admin/requests", status_code=303)
-
-
-@router.post("/freezes/{fid}/{decision}")
-async def freeze_decision(fid: int, decision: str, request: Request, staff: Staff = Depends(require("admin")),
-                          session: AsyncSession = Depends(get_session)):
-    # блокируем строку: двойной клик / два администратора не должны дважды сдвинуть конец абонемента
-    f = (await session.execute(select(MembershipFreeze).where(MembershipFreeze.id == fid).with_for_update())).scalar_one_or_none()
-    if f is None or f.status != "pending" or decision not in ("approve", "reject"):
-        return RedirectResponse("/admin/requests", status_code=303)
-    m = (await session.execute(membership_query().where(Membership.id == f.membership_id))).scalar_one()
-    prof = await session.get(Profile, m.profile_id)
-    if decision == "approve":
-        approve_freeze(m, f, staff.id)
-        title, body = "Заморозка подтверждена", f"Абонемент заморожен с {f.start_date:%d.%m} по {f.end_date:%d.%m}"
-    else:
-        f.status, f.decided_by = "rejected", staff.id
-        title, body = "Заморозка отклонена", "Администратор не смог подтвердить заморозку. Свяжитесь с залом"
-    audit(session, staff.id, f"freeze_{decision}", f"membership:{m.id}")
-    await notify(session, prof.user_id, "freeze", title, body, profile_id=prof.id)
-    await session.commit()
-    flash(request, title)
     return RedirectResponse("/admin/requests", status_code=303)

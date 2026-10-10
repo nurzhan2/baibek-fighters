@@ -23,7 +23,6 @@ DEFAULTS: dict[str, Any] = {
     "remind_before_class_hours": 2,
     "remind_inactive_days": 7,
     # стрик (ТЗ 4.6)
-    "streak_freezes_per_month": 2,
     "weekly_streak_norm": 2,
     # записи
     "booking_cancel_hours": 2,
@@ -52,7 +51,7 @@ DEFAULTS: dict[str, Any] = {
 PUBLIC_KEYS = [
     "gym_name", "logo_url", "color_primary", "color_accent", "color_bg", "contact_phone",
     "contact_address", "contact_instagram", "about_text", "booking_cancel_hours", "ai_enabled",
-    "weekly_streak_norm", "streak_freezes_per_month", "belts",
+    "weekly_streak_norm", "belts",
 ]
 
 

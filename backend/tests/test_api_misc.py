@@ -101,7 +101,7 @@ async def test_progress_rating_leaderboard_trial_and_level(client, db):
     ach = (await client.get("/api/v1/achievements", headers=h)).json()["items"]
     assert next(a for a in ach if a["code"] == "first_visit")["earned"]
     streak = (await client.get("/api/v1/streak", headers=h)).json()
-    assert streak["current"] == 1 and streak["freezes_per_month"] == 2
+    assert streak["current"] == 1 and "freezes_left" not in streak
 
 
 async def test_belt_levels_by_total_visits(client, db):

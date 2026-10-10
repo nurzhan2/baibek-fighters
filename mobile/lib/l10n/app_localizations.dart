@@ -265,30 +265,6 @@ abstract class S {
   /// **'Отменить запись уже нельзя — слишком поздно'**
   String get errTooLate;
 
-  /// No description provided for @errFreezeLimit.
-  ///
-  /// In ru, this message translates to:
-  /// **'Лимит заморозок по этому абонементу исчерпан'**
-  String get errFreezeLimit;
-
-  /// No description provided for @errFreezePending.
-  ///
-  /// In ru, this message translates to:
-  /// **'Запрос на заморозку уже отправлен'**
-  String get errFreezePending;
-
-  /// No description provided for @errFreezeDays.
-  ///
-  /// In ru, this message translates to:
-  /// **'Недопустимое число дней заморозки'**
-  String get errFreezeDays;
-
-  /// No description provided for @errFreezePast.
-  ///
-  /// In ru, this message translates to:
-  /// **'Дата начала не может быть в прошлом'**
-  String get errFreezePast;
-
   /// No description provided for @errReferralInvalid.
   ///
   /// In ru, this message translates to:
@@ -667,12 +643,6 @@ abstract class S {
   /// **'Активен'**
   String get statusActive;
 
-  /// No description provided for @statusFrozen.
-  ///
-  /// In ru, this message translates to:
-  /// **'Заморожен'**
-  String get statusFrozen;
-
   /// No description provided for @statusExpired.
   ///
   /// In ru, this message translates to:
@@ -738,12 +708,6 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'Рекорд: {n}'**
   String streakBest(String n);
-
-  /// No description provided for @streakFreezes.
-  ///
-  /// In ru, this message translates to:
-  /// **'Заморозок стрика: {n}'**
-  String streakFreezes(String n);
 
   /// No description provided for @weekStreak.
   ///
@@ -858,30 +822,6 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'Не удалось получить QR'**
   String get qrUnavailable;
-
-  /// No description provided for @qrSimulate.
-  ///
-  /// In ru, this message translates to:
-  /// **'Симулировать скан'**
-  String get qrSimulate;
-
-  /// No description provided for @leaderboardEmpty.
-  ///
-  /// In ru, this message translates to:
-  /// **'Пока никого в рейтинге'**
-  String get leaderboardEmpty;
-
-  /// No description provided for @leaderboardEmptySub.
-  ///
-  /// In ru, this message translates to:
-  /// **'Отметьтесь на тренировке — и вы появитесь в рейтинге месяца'**
-  String get leaderboardEmptySub;
-
-  /// No description provided for @profileFill.
-  ///
-  /// In ru, this message translates to:
-  /// **'Заполнить'**
-  String get profileFill;
 
   /// No description provided for @qrDemoHint.
   ///
@@ -1099,12 +1039,6 @@ abstract class S {
   /// **'Срок: {days}'**
   String durationValid(String days);
 
-  /// No description provided for @freezeUpTo.
-  ///
-  /// In ru, this message translates to:
-  /// **'Заморозка: {n} раз до {days} дн.'**
-  String freezeUpTo(String n, String days);
-
   /// No description provided for @buyNow.
   ///
   /// In ru, this message translates to:
@@ -1218,120 +1152,6 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'после первого посещения'**
   String get afterFirstVisit;
-
-  /// No description provided for @freezeAction.
-  ///
-  /// In ru, this message translates to:
-  /// **'Заморозить'**
-  String get freezeAction;
-
-  /// No description provided for @freezeTitle.
-  ///
-  /// In ru, this message translates to:
-  /// **'Заморозка абонемента'**
-  String get freezeTitle;
-
-  /// No description provided for @freezeSub.
-  ///
-  /// In ru, this message translates to:
-  /// **'Срок абонемента сдвинется на время заморозки. Администратор подтвердит запрос.'**
-  String get freezeSub;
-
-  /// No description provided for @freezeDaysLabel.
-  ///
-  /// In ru, this message translates to:
-  /// **'На сколько дней (до {max})'**
-  String freezeDaysLabel(String max);
-
-  /// No description provided for @freezeFrom.
-  ///
-  /// In ru, this message translates to:
-  /// **'С какого дня'**
-  String get freezeFrom;
-
-  /// No description provided for @freezeReason.
-  ///
-  /// In ru, this message translates to:
-  /// **'Причина (необязательно)'**
-  String get freezeReason;
-
-  /// No description provided for @freezeSendBtn.
-  ///
-  /// In ru, this message translates to:
-  /// **'Отправить запрос'**
-  String get freezeSendBtn;
-
-  /// No description provided for @freezeSent.
-  ///
-  /// In ru, this message translates to:
-  /// **'Запрос отправлен — ждите подтверждения'**
-  String get freezeSent;
-
-  /// No description provided for @freezePendingNote.
-  ///
-  /// In ru, this message translates to:
-  /// **'Запрос на заморозку на рассмотрении'**
-  String get freezePendingNote;
-
-  /// No description provided for @freezeRevoke.
-  ///
-  /// In ru, this message translates to:
-  /// **'Отозвать запрос'**
-  String get freezeRevoke;
-
-  /// No description provided for @freezeRevoked.
-  ///
-  /// In ru, this message translates to:
-  /// **'Запрос отозван'**
-  String get freezeRevoked;
-
-  /// No description provided for @freezesUsedOf.
-  ///
-  /// In ru, this message translates to:
-  /// **'Заморозок использовано: {used} из {limit}'**
-  String freezesUsedOf(String used, String limit);
-
-  /// No description provided for @frozenUntilDate.
-  ///
-  /// In ru, this message translates to:
-  /// **'Заморожен до {date}'**
-  String frozenUntilDate(String date);
-
-  /// No description provided for @freezeStatusPending.
-  ///
-  /// In ru, this message translates to:
-  /// **'На рассмотрении'**
-  String get freezeStatusPending;
-
-  /// No description provided for @freezeStatusApproved.
-  ///
-  /// In ru, this message translates to:
-  /// **'Подтверждена'**
-  String get freezeStatusApproved;
-
-  /// No description provided for @freezeStatusRejected.
-  ///
-  /// In ru, this message translates to:
-  /// **'Отклонена'**
-  String get freezeStatusRejected;
-
-  /// No description provided for @freezeStatusEnded.
-  ///
-  /// In ru, this message translates to:
-  /// **'Завершена'**
-  String get freezeStatusEnded;
-
-  /// No description provided for @freezeHistory.
-  ///
-  /// In ru, this message translates to:
-  /// **'Заморозки'**
-  String get freezeHistory;
-
-  /// No description provided for @freezeNotAvailable.
-  ///
-  /// In ru, this message translates to:
-  /// **'Заморозка недоступна для этого абонемента'**
-  String get freezeNotAvailable;
 
   /// No description provided for @historyTitle.
   ///
@@ -2724,6 +2544,30 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'ИИ не заменяет врача и тренера'**
   String get aiDisclaimerShort;
+
+  /// No description provided for @qrSimulate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Симулировать скан'**
+  String get qrSimulate;
+
+  /// No description provided for @leaderboardEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пока никого в рейтинге'**
+  String get leaderboardEmpty;
+
+  /// No description provided for @leaderboardEmptySub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметьтесь на тренировке — и вы появитесь в рейтинге месяца'**
+  String get leaderboardEmptySub;
+
+  /// No description provided for @profileFill.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заполнить'**
+  String get profileFill;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

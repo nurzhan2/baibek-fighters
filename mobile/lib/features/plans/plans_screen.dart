@@ -109,7 +109,6 @@ class PlanCard extends StatelessWidget {
       metrics: [
         (Iconsax.weight_1_copy, plan.unlimited ? s.unlimited : s.visitsN(plan.visits!)),
         (Iconsax.calendar_1_copy, s.daysN(plan.durationDays)),
-        if (plan.freezeLimit > 0) (Iconsax.cloud_snow_copy, s.freezeUpTo(plan.freezeLimit.toString(), plan.freezeMaxDays.toString())),
       ],
       title: plan.name,
       subtitle: plan.description.isNotEmpty ? plan.description : (secs.isEmpty ? null : secs.map((e) => e.name).join(' · ')),

@@ -2,18 +2,6 @@
 {% block title %}Заявки{% endblock %}
 {% block content %}
 <h1>Заявки</h1>
-<div class="card"><h2>Запросы на заморозку</h2>
-  <div class="tablewrap"><table>
-    <tr><th>Клиент</th><th>Абонемент</th><th>Период</th><th>Причина</th><th></th></tr>
-    {% for f, m in freezes %}<tr>
-      <td><a class="link" href="/admin/clients/{{ m.profile_id }}">{{ names.get(m.profile_id, '—') }}</a></td>
-      <td>{{ m.name }}</td><td>{{ f.start_date|d }} – {{ f.end_date|d }} ({{ f.days }} дн.)</td><td>{{ f.reason }}</td>
-      <td class="row" style="flex-wrap:nowrap">
-        <form method="post" action="/admin/freezes/{{ f.id }}/approve"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small">Подтвердить</button></form>
-        <form method="post" action="/admin/freezes/{{ f.id }}/reject"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Отклонить</button></form></td>
-    </tr>{% else %}<tr><td colspan="5" class="muted">Нет ожидающих запросов</td></tr>{% endfor %}
-  </table></div></div>
-
 <div class="card"><h2>Заявки на пробное занятие</h2>
   <div class="tablewrap"><table>
     <tr><th>Дата</th><th>Имя</th><th>Телефон</th><th>Секция</th><th>Комментарий</th><th>Статус</th></tr>

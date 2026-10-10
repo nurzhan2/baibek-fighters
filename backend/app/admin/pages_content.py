@@ -124,7 +124,7 @@ async def broadcast_send(request: Request, audience: str = Form(...), section_id
 RANGES = {
     "weekly_streak_norm": (1, 14), "booking_days_ahead": (1, 90), "booking_cancel_hours": (0, 168),
     "referral_friend_discount_percent": (0, 100), "referral_referrer_bonus_visits": (0, 100),
-    "streak_freezes_per_month": (0, 31), "remind_low_visits": (0, 100), "remind_days_before_end": (0, 365),
+    "remind_low_visits": (0, 100), "remind_days_before_end": (0, 365),
     "remind_before_class_hours": (0, 168), "remind_inactive_days": (1, 365), "ai_daily_limit": (0, 1000),
 }
 
@@ -136,8 +136,7 @@ FIELDS = [
                      ("remind_days_before_end", "Дней до окончания (порог)"),
                      ("remind_before_class_hours", "За сколько часов до записанной тренировки"),
                      ("remind_inactive_days", "«Ты не был» через N дней")]),
-    ("Стрик", [("streak_freezes_per_month", "Заморозок стрика в месяц"),
-               ("weekly_streak_norm", "Норма тренировок в неделю")]),
+    ("Стрик", [("weekly_streak_norm", "Норма тренировок в неделю")]),
     ("Записи и абонементы", [("booking_cancel_hours", "Отмена записи не позднее чем за N часов"),
                              ("booking_days_ahead", "Запись доступна на N дней вперёд"),
                              ("carry_over_visits", "Переносить остаток посещений при продлении")]),

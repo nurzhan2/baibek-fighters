@@ -24,7 +24,6 @@ MESSAGES = {
     "not_found": "Клиент не найден",
     "no_membership": "Нет абонемента на эту секцию",
     "expired": "Абонемент истёк",
-    "frozen": "Абонемент заморожен",
     "no_visits": "Посещения закончились",
     "already_checked_in": "Уже отмечен сегодня",
     "choose_section": "Выберите секцию",
@@ -79,8 +78,7 @@ async def check_in(
     valid = [m for m in mems if effective_status(m, today) == "active"]
     if not valid:
         statuses = {effective_status(m, today) for m in mems}
-        code = ("no_membership" if not mems else "frozen" if "frozen" in statuses
-                else "no_visits" if "exhausted" in statuses else "expired")
+        code = ("no_membership" if not mems else "no_visits" if "exhausted" in statuses else "expired")
         last = mems[0] if mems else None
         return _result(code, profile=brief, membership=membership_dict(m=last, today=today) if last else None)
 
@@ -153,7 +151,7 @@ async def check_in(
 
     return _result(
         "ok", profile=brief, section=sec_brief, attendance_id=att.id, method=method,
-        membership=membership_dict(chosen, today), streak=streak_dict(state, int(cfg["streak_freezes_per_month"])),
+        membership=membership_dict(chosen, today), streak=streak_dict(state),
         level=await achievements.belt_for(session, total), total_visits=total,
         new_achievements=[{"code": a.code, "title": a.title} for a in new_ach],
         checked_at=to_local(now).isoformat(),

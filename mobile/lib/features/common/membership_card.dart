@@ -29,7 +29,7 @@ class MembershipCardView extends StatelessWidget {
     final s = S.of(context);
     final m = membership;
     final ends = m.endsOn == null ? null : Fmt.dayMonthShort(parseDate(m.endsOn!), lang);
-    final needRenew = m.status != 'active' && m.status != 'frozen' || (!m.unlimited && (m.visitsLeft ?? 0) <= 2);
+    final needRenew = m.status != 'active' || (!m.unlimited && (m.visitsLeft ?? 0) <= 2);
     final color = statusColor(m);
 
     return AppCard(
@@ -46,7 +46,7 @@ class MembershipCardView extends StatelessWidget {
                 total: m.visitsTotal,
                 size: ringSize,
                 stroke: 10,
-                color: m.status == 'frozen' ? AppColors.frozen : AppColors.lime,
+                color: AppColors.lime,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -73,9 +73,7 @@ class MembershipCardView extends StatelessWidget {
                     const SizedBox(height: 10),
                     StatusPill(statusLabel(s, m), color: color),
                     const SizedBox(height: 10),
-                    if (m.status == 'frozen' && m.frozenUntil != null)
-                      Text(s.frozenUntilDate(Fmt.dayMonthShort(parseDate(m.frozenUntil!), lang)), style: AppTheme.title(14, color: AppColors.frozen))
-                    else if (ends != null)
+                    if (ends != null)
                       Text(
                         '${s.validUntil(ends)}${m.daysLeft != null && m.isActive ? ' · ${s.daysLeftN(m.daysLeft!)}' : ''}',
                         style: AppTheme.caption.copyWith(fontSize: 14, height: 1.35),

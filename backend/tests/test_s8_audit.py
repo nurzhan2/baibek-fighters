@@ -28,7 +28,7 @@ from tests.test_admin import admin_login
     ("/admin/schedule/slot/save", {"section_id": "999999", "weekday": "1", "start_time": "12:00", "end_time": "13:00"}),
     ("/admin/schedule/slot/save", {"section_id": "1", "weekday": "1", "start_time": "xx", "end_time": "13:00"}),
     ("/admin/clients/1/grant", {"visits": "999999999999"}),
-    ("/admin/memberships/1/freeze", {"days": "5", "start_date": "9999-12-31"}),
+    ("/admin/memberships/1/extend", {"days": "99999999999"}),
 ])
 async def test_admin_bad_form_is_not_500(client, db, path, data):
     await make_staff(db, "owner", login="owner")
@@ -184,18 +184,6 @@ async def test_push_network_failure_is_swallowed(db, monkeypatch):
     monkeypatch.setattr(notifications.httpx, "AsyncClient", Boom)
     n = await notifications.notify(db, p.user_id, "x", "t", "b")
     assert n is not None and n.push_sent is False
-
-
-# ---------- заморозка ----------
-async def test_freeze_start_far_future_rejected(client, db):
-    box = await make_section(db, "Бокс")
-    plan = await make_plan(db, [box])
-    await db.commit()
-    h = await login(client)
-    m = (await client.post("/api/v1/payments", json={"plan_id": plan.id}, headers=h)).json()["membership"]
-    r = await client.post(f"/api/v1/memberships/{m['id']}/freeze-requests",
-                         json={"days": 3, "start_date": "9999-12-30"}, headers=h)
-    assert r.status_code in (400, 409, 422), r.text
 
 
 async def test_trainer_does_not_see_payments_on_client_card(client, db):

@@ -26,14 +26,6 @@ String errorText(S s, Object e) {
         return s.errClassStarted;
       case 'too_late_to_cancel':
         return s.errTooLate;
-      case 'freeze_limit':
-        return s.errFreezeLimit;
-      case 'freeze_pending':
-        return s.errFreezePending;
-      case 'freeze_days_invalid':
-        return s.errFreezeDays;
-      case 'freeze_start_past':
-        return s.errFreezePast;
       case 'referral_invalid':
         return s.errReferralInvalid;
       case 'already_rated':

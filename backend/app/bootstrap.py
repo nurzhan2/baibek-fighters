@@ -31,7 +31,7 @@ async def bootstrap(login: str, password: str) -> None:
                 s.add(sec)
                 await s.flush()
                 s.add(Plan(name=f"{name} · 12 занятий", section_ids=[sec.id], price=20000, visits=12,
-                           duration_days=30, freeze_limit=1, freeze_max_days=14, sort=i))
+                           duration_days=30, sort=i))
             print("Созданы 6 секций и тарифы 20 000 ₸ / 12 посещений / 30 дней — поправьте в админке")
         await achievements.ensure_catalog(s)
         await s.commit()

@@ -94,18 +94,6 @@ class SKk extends S {
   String get errTooLate => 'Жазылуды болдырмау мерзімі өтті';
 
   @override
-  String get errFreezeLimit => 'Бұл абонемент бойынша тоқтату лимиті бітті';
-
-  @override
-  String get errFreezePending => 'Тоқтату сұрауы жіберілген';
-
-  @override
-  String get errFreezeDays => 'Тоқтату күндерінің саны жарамсыз';
-
-  @override
-  String get errFreezePast => 'Басталу күні өткенде болмауы керек';
-
-  @override
   String get errReferralInvalid => 'Бұл код жарамсыз';
 
   @override
@@ -315,9 +303,6 @@ class SKk extends S {
   String get statusActive => 'Белсенді';
 
   @override
-  String get statusFrozen => 'Тоқтатылған';
-
-  @override
   String get statusExpired => 'Мерзімі өтті';
 
   @override
@@ -350,11 +335,6 @@ class SKk extends S {
   @override
   String streakBest(String n) {
     return 'Рекорд: $n';
-  }
-
-  @override
-  String streakFreezes(String n) {
-    return 'Стрик тоқтатулары: $n';
   }
 
   @override
@@ -421,19 +401,6 @@ class SKk extends S {
 
   @override
   String get qrUnavailable => 'QR алу мүмкін болмады';
-
-  @override
-  String get qrSimulate => 'Сканерлеуді имитациялау';
-
-  @override
-  String get leaderboardEmpty => 'Рейтингте әзірге ешкім жоқ';
-
-  @override
-  String get leaderboardEmptySub =>
-      'Жаттығуға келіңіз — айлық рейтингке түсесіз';
-
-  @override
-  String get profileFill => 'Толтыру';
 
   @override
   String get qrDemoHint =>
@@ -562,11 +529,6 @@ class SKk extends S {
   }
 
   @override
-  String freezeUpTo(String n, String days) {
-    return 'Тоқтату: $n рет, $days күнге дейін';
-  }
-
-  @override
   String get buyNow => 'Сатып алу';
 
   @override
@@ -627,70 +589,6 @@ class SKk extends S {
 
   @override
   String get afterFirstVisit => 'бірінші келгеннен кейін';
-
-  @override
-  String get freezeAction => 'Тоқтату';
-
-  @override
-  String get freezeTitle => 'Абонементті тоқтату';
-
-  @override
-  String get freezeSub =>
-      'Абонемент мерзімі тоқтату уақытына ұзарады. Әкімші сұрауды растайды.';
-
-  @override
-  String freezeDaysLabel(String max) {
-    return 'Неше күнге ($max күнге дейін)';
-  }
-
-  @override
-  String get freezeFrom => 'Қай күннен';
-
-  @override
-  String get freezeReason => 'Себебі (міндетті емес)';
-
-  @override
-  String get freezeSendBtn => 'Сұрау жіберу';
-
-  @override
-  String get freezeSent => 'Сұрау жіберілді — растауды күтіңіз';
-
-  @override
-  String get freezePendingNote => 'Тоқтату сұрауы қаралуда';
-
-  @override
-  String get freezeRevoke => 'Сұрауды қайтару';
-
-  @override
-  String get freezeRevoked => 'Сұрау қайтарылды';
-
-  @override
-  String freezesUsedOf(String used, String limit) {
-    return 'Тоқтату қолданылды: $used / $limit';
-  }
-
-  @override
-  String frozenUntilDate(String date) {
-    return '$date дейін тоқтатылған';
-  }
-
-  @override
-  String get freezeStatusPending => 'Қаралуда';
-
-  @override
-  String get freezeStatusApproved => 'Расталды';
-
-  @override
-  String get freezeStatusRejected => 'Қабылданбады';
-
-  @override
-  String get freezeStatusEnded => 'Аяқталды';
-
-  @override
-  String get freezeHistory => 'Тоқтатулар';
-
-  @override
-  String get freezeNotAvailable => 'Бұл абонемент үшін тоқтату қолжетімсіз';
 
   @override
   String get historyTitle => 'Тарих';
@@ -1453,4 +1351,17 @@ class SKk extends S {
 
   @override
   String get aiDisclaimerShort => 'ЖИ дәрігер мен жаттықтырушыны алмастырмайды';
+
+  @override
+  String get qrSimulate => 'Сканерлеуді имитациялау';
+
+  @override
+  String get leaderboardEmpty => 'Рейтингте әзірге ешкім жоқ';
+
+  @override
+  String get leaderboardEmptySub =>
+      'Жаттығуға келіңіз — айлық рейтингке түсесіз';
+
+  @override
+  String get profileFill => 'Толтыру';
 }

@@ -144,8 +144,6 @@ class Plan(Base):
     price: Mapped[int] = mapped_column(Integer)  # тенге
     visits: Mapped[Optional[int]] = mapped_column(Integer)  # None = безлимит
     duration_days: Mapped[int] = mapped_column(Integer, default=30)
-    freeze_limit: Mapped[int] = mapped_column(Integer, default=1)
-    freeze_max_days: Mapped[int] = mapped_column(Integer, default=14)
     start_on_first_visit: Mapped[bool] = mapped_column(Boolean, default=False)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     sort: Mapped[int] = mapped_column(Integer, default=0)
@@ -163,30 +161,11 @@ class Membership(Base):
     duration_days: Mapped[int] = mapped_column(Integer, default=30)
     starts_on: Mapped[Optional[date]] = mapped_column(Date)  # None пока не было первого посещения
     ends_on: Mapped[Optional[date]] = mapped_column(Date)
-    freeze_limit: Mapped[int] = mapped_column(Integer, default=1)
-    freeze_max_days: Mapped[int] = mapped_column(Integer, default=14)
     status: Mapped[str] = mapped_column(String(12), default="active")  # active / expired / closed
     expiry_notified: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
     profile: Mapped[Profile] = relationship(lazy="joined")
-    freezes: Mapped[list["MembershipFreeze"]] = relationship(
-        back_populates="membership", order_by="MembershipFreeze.id", cascade="all, delete-orphan", lazy="selectin")
-
-
-class MembershipFreeze(Base):
-    __tablename__ = "membership_freezes"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    membership_id: Mapped[int] = mapped_column(ForeignKey("memberships.id", ondelete="CASCADE"), index=True)
-    reason: Mapped[str] = mapped_column(String(300), default="")
-    start_date: Mapped[date] = mapped_column(Date)
-    days: Mapped[int] = mapped_column(Integer)
-    end_date: Mapped[date] = mapped_column(Date)  # включительно
-    status: Mapped[str] = mapped_column(String(12), default="pending")  # pending / approved / rejected / ended
-    decided_by: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
-
-    membership: Mapped[Membership] = relationship(back_populates="freezes", lazy="noload")
 
 
 class Payment(Base):
@@ -246,8 +225,6 @@ class StreakState(Base):
     best: Mapped[int] = mapped_column(Integer, default=0)
     week_current: Mapped[int] = mapped_column(Integer, default=0)
     week_best: Mapped[int] = mapped_column(Integer, default=0)
-    freezes_used_month: Mapped[int] = mapped_column(Integer, default=0)
-    freeze_month: Mapped[Optional[str]] = mapped_column(String(7))
     last_attendance: Mapped[Optional[date]] = mapped_column(Date)
     calculated_on: Mapped[Optional[date]] = mapped_column(Date)
 

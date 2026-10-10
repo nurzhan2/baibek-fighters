@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
-import '../../controllers/home_controller.dart';
 import '../../controllers/membership_controller.dart';
 import '../../controllers/session_controller.dart';
 import '../../core/errors.dart';
@@ -12,7 +11,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/forms.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/ring.dart';
 import '../../core/widgets/sport.dart';
@@ -20,7 +18,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../common/ui_helpers.dart';
 
-/// Кольцо абонемента с числом посещений Display внутри; у замороженного — голубое.
+/// Кольцо абонемента с числом посещений Display внутри.
 class _RingCount extends StatelessWidget {
   final Membership m;
   final double size;
@@ -36,7 +34,7 @@ class _RingCount extends StatelessWidget {
       total: m.visitsTotal,
       size: size,
       stroke: stroke,
-      color: m.status == 'frozen' ? AppColors.frozen : AppColors.lime,
+      color: AppColors.lime,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (m.unlimited)
           Text('∞', style: AppTheme.display(numberSize + 6))
@@ -52,9 +50,8 @@ class _RingCount extends StatelessWidget {
   }
 }
 
-/// Строка «до 31 окт · осталось 12 дн.» / «после первого визита» / «заморожен до …».
+/// Строка «до 31 окт · осталось 12 дн.» / «после первого визита».
 String _validity(S s, Membership m, String lang) {
-  if (m.status == 'frozen' && m.frozenUntil != null) return s.frozenUntilDate(Fmt.dayMonthShort(parseDate(m.frozenUntil!), lang));
   if (m.endsOn == null) return s.afterFirstVisit;
   final ends = Fmt.dayMonthShort(parseDate(m.endsOn!), lang);
   return '${s.validUntil(ends)}${m.daysLeft != null && m.isActive ? ' · ${s.daysLeftN(m.daysLeft!)}' : ''}';
@@ -160,23 +157,6 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
     }
   }
 
-  bool _revoking = false;
-
-  Future<void> _revoke(Freeze f) async {
-    if (_revoking) return;
-    _revoking = true;
-    try {
-      await context.read<MembershipController>().cancelFreeze(f);
-      if (!mounted) return;
-      showSnack(context, S.of(context).freezeRevoked);
-      await _load();
-    } catch (e) {
-      if (mounted) showError(context, e);
-    } finally {
-      _revoking = false;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -192,8 +172,7 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
         ),
       );
     }
-    final pending = m.freezes.where((f) => f.status == 'pending').firstOrNull;
-    final needRenew = !m.isActive && m.status != 'frozen' || (!m.unlimited && (m.visitsLeft ?? 0) <= 2);
+    final needRenew = !m.isActive || (!m.unlimited && (m.visitsLeft ?? 0) <= 2);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -227,42 +206,8 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
                     _row(s.startsOn, m.startsOn == null ? s.afterFirstVisit : Fmt.full(parseDate(m.startsOn!), lang)),
                     _row(s.endsOn, m.endsOn == null ? s.afterFirstVisit : Fmt.full(parseDate(m.endsOn!), lang)),
                     _row(s.daysN(m.durationDays), ''),
-                    _row(s.freezesUsedOf(m.freezesUsed.toString(), m.freezeLimit.toString()), ''),
                   ]),
                 ),
-                const SizedBox(height: 12),
-                if (pending != null)
-                  AppCard(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        const Icon(Iconsax.clock_1_copy, color: AppColors.warm),
-                        const SizedBox(width: 10),
-                        Expanded(child: Text(s.freezePendingNote, style: AppTheme.title(15, w: FontWeight.w500))),
-                      ]),
-                      const SizedBox(height: 8),
-                      Text('${Fmt.dayMonthShort(parseDate(pending.startDate), lang)} – ${Fmt.dayMonthShort(parseDate(pending.endDate), lang)} · ${s.daysN(pending.days)}', style: AppTheme.caption.copyWith(fontSize: 14)),
-                      const SizedBox(height: 12),
-                      PrimaryButton(label: s.freezeRevoke, outlined: true, height: 46, onTap: () => _revoke(pending)),
-                    ]),
-                  )
-                else if (m.canFreeze)
-                  PrimaryButton(label: s.freezeAction, icon: Iconsax.cloud_snow_copy, outlined: true, onTap: () => _openFreeze(m))
-                else if (m.isActive)
-                  Text(s.freezeNotAvailable, textAlign: TextAlign.center, style: AppTheme.caption),
-                if (m.freezes.isNotEmpty) ...[
-                  SectionTitle(s.freezeHistory, padding: const EdgeInsets.fromLTRB(0, AppSizes.section, 0, 12)),
-                  for (final f in m.freezes)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: ListRow(
-                        height: 72,
-                        icon: Iconsax.cloud_snow_copy,
-                        title: '${Fmt.dayMonthShort(parseDate(f.startDate), lang)} – ${Fmt.dayMonthShort(parseDate(f.endDate), lang)}',
-                        subtitle: s.daysN(f.days),
-                        trailing: StatusPill(_freezeStatus(s, f.status), color: _freezeColor(f.status)),
-                      ),
-                    ),
-                ],
               ],
             ),
           ),
@@ -271,98 +216,8 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
     );
   }
 
-  String _freezeStatus(S s, String st) => switch (st) {
-        'pending' => s.freezeStatusPending,
-        'approved' => s.freezeStatusApproved,
-        'rejected' => s.freezeStatusRejected,
-        _ => s.freezeStatusEnded,
-      };
-
-  Color _freezeColor(String st) => switch (st) {
-        'pending' => AppColors.warm,
-        'approved' => AppColors.success,
-        'rejected' => AppColors.danger,
-        _ => AppColors.text2,
-      };
-
   Widget _row(String a, String b) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(children: [Expanded(child: Text(a, style: AppTheme.title(15, color: AppColors.text2))), const SizedBox(width: 8), Flexible(child: Text(b, textAlign: TextAlign.end, style: AppTheme.title(15, w: FontWeight.w500)))]),
       );
-
-  Future<void> _openFreeze(Membership m) async {
-    final sent = await showAppSheet<bool>(context, builder: (_) => FreezeSheet(membership: m, controller: context.read<MembershipController>()));
-    if (sent == true && mounted) {
-      context.read<HomeController>().reload(silent: true);
-      await _load();
-    }
-  }
-}
-
-class FreezeSheet extends StatefulWidget {
-  final Membership membership;
-  final MembershipController controller;
-  const FreezeSheet({super.key, required this.membership, required this.controller});
-
-  @override
-  State<FreezeSheet> createState() => _FreezeSheetState();
-}
-
-class _FreezeSheetState extends State<FreezeSheet> {
-  int _days = 7;
-  DateTime _start = almatyToday();
-  final _reason = TextEditingController();
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _reason.dispose();
-    super.dispose();
-  }
-
-  Future<void> _send() async {
-    setState(() => _busy = true);
-    try {
-      await widget.controller.requestFreeze(widget.membership, days: _days, startDate: isoDate(_start), reason: _reason.text.trim());
-      if (!mounted) return;
-      showSnack(context, S.of(context).freezeSent);
-      Navigator.of(context).pop(true);
-    } catch (e) {
-      if (mounted) {
-        showError(context, e);
-        setState(() => _busy = false);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final lang = context.read<SessionController>().lang;
-    final max = widget.membership.freezeMaxDays;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 24),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.freezeTitle, style: AppTheme.title(22, w: FontWeight.w500)),
-        const SizedBox(height: 8),
-        Text(s.freezeSub, style: AppTheme.caption.copyWith(fontSize: 14, height: 1.4)),
-        const SizedBox(height: 20),
-        NumberStepper(label: s.freezeDaysLabel(max.toString()), value: _days, min: 1, max: max, suffix: s.daysN(_days), onChanged: (v) => setState(() => _days = v.toInt())),
-        const SizedBox(height: 14),
-        DateField(
-          label: s.freezeFrom,
-          value: _start,
-          placeholder: s.pickDate,
-          format: (d) => Fmt.full(d, lang),
-          first: almatyToday(),
-          last: almatyToday().add(const Duration(days: 60)),
-          onPicked: (d) => setState(() => _start = d),
-        ),
-        const SizedBox(height: 14),
-        LabeledField(label: s.freezeReason, controller: _reason, maxLines: 2),
-        const SizedBox(height: 20),
-        PrimaryButton(label: s.freezeSendBtn, loading: _busy, onTap: _send),
-      ]),
-    );
-  }
 }

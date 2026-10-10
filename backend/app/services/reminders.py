@@ -27,7 +27,7 @@ async def run_reminders(session: AsyncSession, now: datetime | None = None) -> d
         .where(Membership.status == "active", Profile.deleted_at.is_(None)))).scalars().all()
     profiles = {p.id: p for p in (await session.execute(select(Profile).where(
         Profile.id.in_({m.profile_id for m in rows} or {0})))).scalars()}
-    live = [m for m in rows if effective_status(m, today) in ("active", "frozen")]
+    live = [m for m in rows if effective_status(m, today) == "active"]
     for m in rows:
         p = profiles[m.profile_id]
         st = effective_status(m, today)

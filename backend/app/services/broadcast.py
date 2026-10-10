@@ -13,7 +13,7 @@ async def section_user_ids(session: AsyncSession, section_id: int) -> set[int]:
     today = local_today()
     rows = (await session.execute(
         membership_query().where(Membership.section_ids.any(section_id)))).scalars().all()
-    pids = {m.profile_id for m in rows if effective_status(m, today) in ("active", "frozen")}
+    pids = {m.profile_id for m in rows if effective_status(m, today) == "active"}
     if not pids:
         return set()
     return set((await session.execute(select(Profile.user_id).where(Profile.id.in_(pids)))).scalars())

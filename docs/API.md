@@ -32,9 +32,9 @@
 | 401 | `unauthorized` / `token_invalid` | нет/просрочен/отозван токен → обновить через `/auth/refresh`, иначе на экран входа |
 | 403 | `account_deleted` | вход в удалённый аккаунт |
 | 403 | `no_membership` | запись на секцию без действующего абонемента |
-| 404 | `profile_not_found`, `membership_not_found`, `plan_not_found`, `slot_not_found`, `booking_not_found`, `attendance_not_found`, `notification_not_found`, `freeze_not_found`, `section_not_found`, `not_found` | объект не найден или принадлежит другому пользователю |
-| 400 | `phone_invalid` (422), `otp_invalid`, `freeze_days_invalid`, `freeze_start_past`, `booking_not_required`, `date_out_of_range`, `class_started`, `referral_invalid`, `provider_unknown`, `cannot_delete_self` | неверные данные |
-| 409 | `freeze_limit`, `freeze_pending`, `membership_inactive`, `already_booked`, `class_cancelled`, `too_late_to_cancel`, `already_rated` | конфликт состояния |
+| 404 | `profile_not_found`, `membership_not_found`, `plan_not_found`, `slot_not_found`, `booking_not_found`, `attendance_not_found`, `notification_not_found`, `section_not_found`, `not_found` | объект не найден или принадлежит другому пользователю |
+| 400 | `phone_invalid` (422), `otp_invalid`, `booking_not_required`, `date_out_of_range`, `class_started`, `referral_invalid`, `provider_unknown`, `cannot_delete_self` | неверные данные |
+| 409 | `membership_inactive`, `already_booked`, `class_cancelled`, `too_late_to_cancel`, `already_rated` | конфликт состояния |
 | 413/415 | `file_too_large`, `unsupported_media` | загрузка аватара (JPEG/PNG/WEBP/GIF до 5 МБ) |
 | 429 | `otp_too_often` | SMS чаще раза в минуту (в dev-режиме не применяется) |
 | 501 | `provider_unavailable` | выбран платёжный провайдер `kaspi`/`freedompay` (заглушки) |
@@ -87,7 +87,7 @@
 {
   "gym_name": "BAIBEK FIGHTERS", "logo_url": "", "color_primary": "#E10600", "color_accent": "#F5B301",
   "color_bg": "#0B0B0D", "contact_phone": "", "contact_address": "", "contact_instagram": "", "about_text": "",
-  "booking_cancel_hours": 2, "ai_enabled": false, "weekly_streak_norm": 2, "streak_freezes_per_month": 2,
+  "booking_cancel_hours": 2, "ai_enabled": false, "weekly_streak_norm": 2,
   "belts": [{ "code": "white", "name": "Белый", "name_kk": "Ақ", "visits": 0 },
             { "code": "yellow", "name": "Жёлтый", "name_kk": "Сары", "visits": 10 }]
 }
@@ -148,12 +148,10 @@
   "membership": {
     "id": 2, "profile_id": 1, "plan_id": 7, "name": "Бокс + ММА · 20 занятий", "section_ids": [2, 1],
     "status": "active", "visits_total": 20, "visits_left": 19, "starts_on": "2026-10-01", "ends_on": "2026-10-31",
-    "duration_days": 30, "days_left": 23, "freeze_limit": 1, "freezes_used": 0, "freeze_max_days": 14,
-    "frozen_until": null, "pending_freeze": false
+    "duration_days": 30, "days_left": 23
   },
   "memberships_count": 2,
-  "streak": { "current": 34, "best": 34, "week_current": 6, "week_best": 6, "freezes_left": 2,
-              "freezes_per_month": 2, "last_attendance": "2026-10-07" },
+  "streak": { "current": 34, "best": 34, "week_current": 6, "week_best": 6, "last_attendance": "2026-10-07" },
   "week": [ { "date": "2026-10-05", "weekday": 0, "trained": true, "today": false }, "…7 элементов Пн–Вс…" ],
   "next_class": { "...элемент расписания (см. §4)": "", "minutes_until": 615 },
   "news": [ { "id": 1, "title": "Открытый турнир", "body": "…", "image_url": null, "link_url": null } ],
@@ -163,7 +161,7 @@
   "total_visits": 29
 }
 ```
-`membership` — «главный» абонемент (приоритет: активный с ближайшим окончанием → замороженный → без посещений → истёкший), `null` если абонементов никогда не было. `next_class` — ближайшее неотменённое занятие секций клиента за 7 дней (`null`, если нечего показать). `visits_total/visits_left = null` → безлимит.
+`membership` — «главный» абонемент (приоритет: активный с ближайшим окончанием → без посещений → истёкший), `null` если абонементов никогда не было. `next_class` — ближайшее неотменённое занятие секций клиента за 7 дней (`null`, если нечего показать). `visits_total/visits_left = null` → безлимит.
 
 ---
 
@@ -198,7 +196,7 @@
 ### `GET /plans?section_id=` → `{ "items": [ … ] }`
 ```json
 { "id": 2, "name": "Бокс · 12 занятий", "description": "", "section_ids": [2], "price": 20000, "visits": 12,
-  "duration_days": 30, "freeze_limit": 1, "freeze_max_days": 14, "start_on_first_visit": false }
+  "duration_days": 30, "start_on_first_visit": false }
 ```
 `visits=null` — безлимит; `section_ids` из нескольких секций — комбо. Цену отображать как «20 000 ₸».
 
@@ -206,19 +204,12 @@
 
 ## 5. Абонементы и оплата
 
-Статусы абонемента (`status`): `active` · `frozen` · `expired` (срок вышел) · `exhausted` (срок идёт, посещения закончились) · `closed` (закрыт при переносе остатка). Для UI: active/frozen/expired — основные, `exhausted` показывать как «закончились посещения» с кнопкой «Продлить».
+Статусы абонемента (`status`): `active` · `expired` (срок вышел) · `exhausted` (срок идёт, посещения закончились) · `closed` (закрыт при переносе остатка). Для UI: active/expired — основные, `exhausted` показывать как «закончились посещения» с кнопкой «Продлить».
 
 ### `GET /memberships?profile_id=` → `{ "items": [ Membership ] }` (новые первыми)
-### `GET /memberships/{id}` → Membership + `"freezes": [ Freeze ]`
+### `GET /memberships/{id}` → Membership
 
-**Freeze**: `{ "id": 5, "membership_id": 2, "reason": "Отпуск", "days": 7, "start_date": "2026-10-10", "end_date": "2026-10-16", "status": "pending" }`, где `status`: `pending|approved|rejected|ended`.
-
-### `POST /memberships/{id}/freeze-requests` (201)
-```json
-{ "days": 7, "start_date": "2026-10-10", "reason": "Отпуск" }
-```
-`start_date` необязателен (сегодня), не в прошлом; `days` от 1 до `freeze_max_days` тарифа; одновременно один запрос; лимит `freeze_limit`. Администратор подтверждает в админке → клиенту приходит уведомление `kind=freeze`; при подтверждении дата окончания сдвигается на `days`. → Freeze.
-### `DELETE /freeze-requests/{id}` — отозвать запрос в статусе `pending`.
+Заморозок нет (решение заказчика, s9): эндпоинтов `freeze-requests` и полей `freeze_*`/`frozen_until` больше нет. Если клиент болел — администратор продлевает срок в админке («± дней срока»).
 
 ### `POST /payments` (201) — покупка / продление
 ```json
@@ -256,10 +247,10 @@
 
 ### `GET /streak?profile_id=`
 ```json
-{ "current": 34, "best": 34, "week_current": 6, "week_best": 6, "freezes_left": 2, "freezes_per_month": 2,
+{ "current": 34, "best": 34, "week_current": 6, "week_best": 6,
   "last_attendance": "2026-10-07", "weekly_norm": 2 }
 ```
-`current` — тренировок подряд по расписанию секций клиента; пропуск запланированной тренировки сжигает заморозку (`freezes_per_month` в месяц), если их нет — стрик обнуляется; `week_current` — недель подряд с нормой `weekly_norm`; `best`/`week_best` — рекорды.
+`current` — тренировок подряд по расписанию секций клиента; пропуск запланированной тренировки обнуляет стрик (заморозок нет); `week_current` — недель подряд с нормой `weekly_norm`; `best`/`week_best` — рекорды.
 
 ### `GET /achievements?profile_id=` → `{ "items": [ { "code": "first_visit", "title": "Первая тренировка", "title_kk": "…", "description": "…", "description_kk": "…", "icon": "flag", "earned": true, "earned_at": "…" } ] }`
 Коды: `first_visit`, `visits_10|25|50|100|250`, `streak_5|10|25|50`, `weeks_4|12|26`, `early_bird`, `brought_friend`. `earned=false` — серый бейдж, `true` — золотой.
@@ -304,7 +295,7 @@
   "body": "По абонементу «Бокс · 12 занятий» осталось 2 посещ.", "data": { "membership_id": 2 },
   "profile_id": 1, "read": false, "created_at": "2026-10-07T21:13:42+00:00" } ] }
 ```
-`kind`: `low_visits`, `ending`, `expired` (в `data.action="renew"` — показать кнопку «Продлить»), `class` (за 2 ч до записанной тренировки), `inactive`, `schedule`, `cancellation`, `waitlist`, `freeze`, `achievement`, `referral`, `membership`, `broadcast`. `data` — служебные поля для перехода по тапу (`membership_id`, `slot_id`, `date`, `achievement`).
+`kind`: `low_visits`, `ending`, `expired` (в `data.action="renew"` — показать кнопку «Продлить»), `class` (за 2 ч до записанной тренировки), `inactive`, `schedule`, `cancellation`, `waitlist`, `achievement`, `referral`, `membership`, `broadcast`. `data` — служебные поля для перехода по тапу (`membership_id`, `slot_id`, `date`, `achievement`).
 ### `POST /notifications/{id}/read` → уведомление. `POST /notifications/read-all` → `{ "ok": true }`.
 
 ### `POST /devices` (201) — регистрация FCM-токена
@@ -380,11 +371,11 @@ Push (FCM) приходит с `notification{title,body}` и `data{kind,…}` (�
   "profile": { "id": 1, "name": "Ерлан Ахметов", "avatar_url": null, "is_child": false, "birth_date": "1999-09-15" },
   "section": { "id": 2, "name": "Бокс", "color": "#F5B301" }, "attendance_id": 210, "method": "qr",
   "membership": { "...Membership после списания": "" },
-  "streak": { "current": 35, "best": 35, "week_current": 6, "week_best": 6, "freezes_left": 2, "freezes_per_month": 2, "last_attendance": "2026-10-08" },
+  "streak": { "current": 35, "best": 35, "week_current": 6, "week_best": 6, "last_attendance": "2026-10-08" },
   "level": { "...": "" }, "total_visits": 30, "new_achievements": [ { "code": "visits_25", "title": "25 тренировок" } ],
   "checked_at": "2026-10-08T19:02:11+05:00" }
 ```
-Коды `code` для красного экрана: `qr_invalid`, `qr_expired`, `not_found`, `no_membership`, `expired`, `frozen`, `no_visits`, `already_checked_in`; `choose_section` — у клиента несколько подходящих секций (в `options`), нужно выбрать.
+Коды `code` для красного экрана: `qr_invalid`, `qr_expired`, `not_found`, `no_membership`, `expired`, `no_visits`, `already_checked_in`; `choose_section` — у клиента несколько подходящих секций (в `options`), нужно выбрать.
 Приложению клиента после отметки достаточно обновить `/home` (кольцо, стрик) — по пушу `achievement`/по таймеру на экране QR.
 
 ---

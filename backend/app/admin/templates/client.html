@@ -9,7 +9,7 @@
     <div class="muted">{{ user.phone }} · {% if p.birth_date %}{{ p.birth_date|d }}{% else %}дата рождения не указана{% endif %}
       · код друга {{ user.referral_code }}</div>
   </div>
-  <div class="kpi"><small>Стрик 🔥</small><b>{{ streak.current }}</b><small>рекорд {{ streak.best }} · заморозок {{ streak.freezes_left }}</small></div>
+  <div class="kpi"><small>Стрик 🔥</small><b>{{ streak.current }}</b><small>рекорд {{ streak.best }}</small></div>
   <div class="kpi"><small>Недель подряд</small><b>{{ streak.week_current }}</b><small>рекорд {{ streak.week_best }}</small></div>
 </div>
 {% if family %}<p class="muted">Семья: {% for f in family %}<a class="link" href="/admin/clients/{{ f.id }}">{{ f.name or 'профиль' }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
@@ -41,19 +41,15 @@
     <div class="muted">
       {% if m.visits_left is not none %}осталось {{ m.visits_left }} из {{ m.visits_total }}{% else %}безлимит{% endif %}
       · {% if m.ends_on %}{{ m.starts_on|d }} — {{ m.ends_on|d }}{% else %}срок начнётся с первого посещения{% endif %}
-      · заморозок {{ freezes_used(m) }}/{{ m.freeze_limit }}
       · секции: {% for sid in m.section_ids %}{{ sections[sid].name if sid in sections else sid }}{{ ', ' if not loop.last }}{% endfor %}</div>
-    {% for f in m.freezes %}<div class="muted">❄ {{ f.start_date|d }}–{{ f.end_date|d }} ({{ f.days }} дн.) — {{ {'pending': 'ожидает', 'approved': 'подтверждена', 'rejected': 'отклонена', 'ended': 'завершена досрочно'}[f.status] }} {{ f.reason }}</div>{% endfor %}
-    {% if can_edit and st in ('active', 'frozen', 'exhausted') %}
+    {% if can_edit and st in ('active', 'exhausted', 'expired') %}
     <div class="row" style="margin-top:8px">
       {% if m.visits_left is not none %}
       <form method="post" action="/admin/clients/{{ p.id }}/grant" class="row auto"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="membership_id" value="{{ m.id }}">
         <input name="visits" type="number" value="1" style="width:90px"><button class="small grey">± посещений</button></form>{% endif %}
-      {% if st == 'frozen' %}
-      <form method="post" action="/admin/memberships/{{ m.id }}/unfreeze" class="auto"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Разморозить</button></form>
-      {% else %}
-      <form method="post" action="/admin/memberships/{{ m.id }}/freeze" class="row auto"><input type="hidden" name="csrf" value="{{ csrf }}">
-        <input name="days" type="number" min="1" max="90" value="7" style="width:80px"><input name="start_date" type="date" style="width:150px"><button class="small ghost">Заморозить</button></form>{% endif %}
+      {% if m.ends_on %}
+      <form method="post" action="/admin/memberships/{{ m.id }}/extend" class="row auto"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <input name="days" type="number" min="-90" max="365" value="7" style="width:90px"><button class="small ghost">± дней срока</button></form>{% endif %}
     </div>{% endif %}
   </div>{% else %}<p class="muted">Абонементов нет</p>{% endfor %}
 </div>

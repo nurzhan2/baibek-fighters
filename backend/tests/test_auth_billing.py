@@ -89,19 +89,22 @@ async def test_referral_discount_and_reward(client, db):
     assert any(a["code"] == "brought_friend" and a["earned"] for a in ach)
 
 
-async def test_freeze_request_flow(client, db):
+async def test_freezes_removed_from_api(client, db):
+    """s9: заморозок нет ни в тарифах, ни в абонементах, ни в стрике/конфиге; эндпоинтов тоже нет."""
     box = await make_section(db)
-    plan = await make_plan(db, [box], freeze_limit=1)
+    plan = await make_plan(db, [box])
     await db.commit()
     h = await login(client)
+    p = (await client.get("/api/v1/plans", headers=h)).json()["items"][0]
+    assert not any("freeze" in k for k in p)
     m = (await client.post("/api/v1/payments", json={"plan_id": plan.id}, headers=h)).json()["membership"]
-    r = await client.post(f"/api/v1/memberships/{m['id']}/freeze-requests",
-                          json={"days": 7, "reason": "отпуск"}, headers=h)
-    assert r.status_code == 201 and r.json()["status"] == "pending"
-    again = await client.post(f"/api/v1/memberships/{m['id']}/freeze-requests", json={"days": 3}, headers=h)
-    assert again.status_code == 409
-    too_long = await client.post(f"/api/v1/memberships/{m['id']}/freeze-requests", json={"days": 80}, headers=h)
-    assert too_long.status_code in (400, 422)
+    assert not any("freeze" in k or "frozen" in k for k in m)
+    r = await client.post(f"/api/v1/memberships/{m['id']}/freeze-requests", json={"days": 7}, headers=h)
+    assert r.status_code in (404, 405)
+    streak = (await client.get("/api/v1/streak", headers=h)).json()
+    assert not any("freeze" in k for k in streak)
+    cfg = (await client.get("/api/v1/config")).json()
+    assert "streak_freezes_per_month" not in cfg
 
 
 async def test_delete_account(client, db):

@@ -7,7 +7,6 @@ import '../../models/models.dart';
 
 String statusLabel(S s, Membership m) => switch (m.status) {
       'active' => s.statusActive,
-      'frozen' => s.statusFrozen,
       'expired' => s.statusExpired,
       'exhausted' => s.statusExhausted,
       _ => s.statusClosed,
@@ -15,7 +14,6 @@ String statusLabel(S s, Membership m) => switch (m.status) {
 
 Color statusColor(Membership m) => switch (m.status) {
       'active' => AppColors.success,
-      'frozen' => AppColors.frozen,
       'exhausted' => AppColors.warm,
       'expired' => AppColors.danger,
       _ => AppColors.text2,

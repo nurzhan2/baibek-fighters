@@ -175,7 +175,6 @@ class AppConfig {
   final int bookingCancelHours;
   final bool aiEnabled;
   final int weeklyStreakNorm;
-  final int streakFreezesPerMonth;
   final List<Belt> belts;
 
   const AppConfig({
@@ -190,7 +189,6 @@ class AppConfig {
     this.bookingCancelHours = 2,
     this.aiEnabled = false,
     this.weeklyStreakNorm = 2,
-    this.streakFreezesPerMonth = 2,
     this.belts = const [],
   });
 
@@ -208,7 +206,6 @@ class AppConfig {
       bookingCancelHours: _i(j['booking_cancel_hours'], 2),
       aiEnabled: j['ai_enabled'] == true,
       weeklyStreakNorm: _i(j['weekly_streak_norm'], 2),
-      streakFreezesPerMonth: _i(j['streak_freezes_per_month'], 2),
       belts: _list(j['belts']).map(Belt.fromJson).toList(),
     );
   }
@@ -220,19 +217,13 @@ class Membership {
   final int? planId;
   final String name;
   final List<int> sectionIds;
-  final String status; // active|frozen|expired|exhausted|closed
+  final String status; // active|expired|exhausted|closed
   final int? visitsTotal;
   final int? visitsLeft;
   final String? startsOn;
   final String? endsOn;
   final int durationDays;
   final int? daysLeft;
-  final int freezeLimit;
-  final int freezesUsed;
-  final int freezeMaxDays;
-  final String? frozenUntil;
-  final bool pendingFreeze;
-  final List<Freeze> freezes;
 
   const Membership({
     required this.id,
@@ -247,12 +238,6 @@ class Membership {
     this.endsOn,
     this.durationDays = 30,
     this.daysLeft,
-    this.freezeLimit = 0,
-    this.freezesUsed = 0,
-    this.freezeMaxDays = 14,
-    this.frozenUntil,
-    this.pendingFreeze = false,
-    this.freezes = const [],
   });
 
   factory Membership.fromJson(Map<String, dynamic> j) => Membership(
@@ -268,12 +253,6 @@ class Membership {
         endsOn: j['ends_on'] as String?,
         durationDays: _i(j['duration_days'], 30),
         daysLeft: (j['days_left'] as num?)?.toInt(),
-        freezeLimit: _i(j['freeze_limit']),
-        freezesUsed: _i(j['freezes_used']),
-        freezeMaxDays: _i(j['freeze_max_days'], 14),
-        frozenUntil: j['frozen_until'] as String?,
-        pendingFreeze: j['pending_freeze'] == true,
-        freezes: _list(j['freezes']).map(Freeze.fromJson).toList(),
       );
 
   bool get unlimited => visitsTotal == null;
@@ -283,9 +262,7 @@ class Membership {
   /// Доля заполнения кольца (7/12 → 0.58). У безлимита кольцо полное.
   double get progress => unlimited ? 1 : (visitsTotal == 0 ? 0 : visitsUsed / visitsTotal!);
 
-  bool get canFreeze => isActive && !pendingFreeze && freezesUsed < freezeLimit;
-
-  Membership copyWith({int? visitsLeft, String? status, bool? pendingFreeze, String? frozenUntil, int? freezesUsed, List<Freeze>? freezes}) =>
+  Membership copyWith({int? visitsLeft, String? status}) =>
       Membership(
         id: id,
         profileId: profileId,
@@ -299,42 +276,6 @@ class Membership {
         endsOn: endsOn,
         durationDays: durationDays,
         daysLeft: daysLeft,
-        freezeLimit: freezeLimit,
-        freezesUsed: freezesUsed ?? this.freezesUsed,
-        freezeMaxDays: freezeMaxDays,
-        frozenUntil: frozenUntil ?? this.frozenUntil,
-        pendingFreeze: pendingFreeze ?? this.pendingFreeze,
-        freezes: freezes ?? this.freezes,
-      );
-}
-
-class Freeze {
-  final int id;
-  final int membershipId;
-  final String reason;
-  final int days;
-  final String startDate;
-  final String endDate;
-  final String status; // pending|approved|rejected|ended
-
-  const Freeze({
-    required this.id,
-    required this.membershipId,
-    this.reason = '',
-    required this.days,
-    required this.startDate,
-    required this.endDate,
-    required this.status,
-  });
-
-  factory Freeze.fromJson(Map<String, dynamic> j) => Freeze(
-        id: _i(j['id']),
-        membershipId: _i(j['membership_id']),
-        reason: _s(j['reason']),
-        days: _i(j['days']),
-        startDate: _s(j['start_date']),
-        endDate: _s(j['end_date']),
-        status: _s(j['status'], 'pending'),
       );
 }
 
@@ -343,8 +284,6 @@ class Streak {
   final int best;
   final int weekCurrent;
   final int weekBest;
-  final int freezesLeft;
-  final int freezesPerMonth;
   final String? lastAttendance;
   final int weeklyNorm;
 
@@ -353,8 +292,6 @@ class Streak {
     this.best = 0,
     this.weekCurrent = 0,
     this.weekBest = 0,
-    this.freezesLeft = 0,
-    this.freezesPerMonth = 2,
     this.lastAttendance,
     this.weeklyNorm = 2,
   });
@@ -364,8 +301,6 @@ class Streak {
         best: _i(j['best']),
         weekCurrent: _i(j['week_current']),
         weekBest: _i(j['week_best']),
-        freezesLeft: _i(j['freezes_left']),
-        freezesPerMonth: _i(j['freezes_per_month'], 2),
         lastAttendance: j['last_attendance'] as String?,
         weeklyNorm: _i(j['weekly_norm'], 2),
       );
@@ -696,8 +631,6 @@ class Plan {
   final int price;
   final int? visits;
   final int durationDays;
-  final int freezeLimit;
-  final int freezeMaxDays;
   final bool startOnFirstVisit;
 
   const Plan({
@@ -708,8 +641,6 @@ class Plan {
     required this.price,
     this.visits,
     this.durationDays = 30,
-    this.freezeLimit = 1,
-    this.freezeMaxDays = 14,
     this.startOnFirstVisit = false,
   });
 
@@ -721,8 +652,6 @@ class Plan {
         price: _i(j['price']),
         visits: (j['visits'] as num?)?.toInt(),
         durationDays: _i(j['duration_days'], 30),
-        freezeLimit: _i(j['freeze_limit']),
-        freezeMaxDays: _i(j['freeze_max_days'], 14),
         startOnFirstVisit: j['start_on_first_visit'] == true,
       );
 

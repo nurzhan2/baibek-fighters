@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
 
-from app.models import Attendance, Membership, MembershipFreeze
+from app.models import Attendance, Membership
 from app.security import make_qr_token
 from app.services.attendance import check_in
 from app.services.memberships import create_membership
@@ -90,14 +90,8 @@ async def test_rejections(db):
     await db.commit()
     r = await check_in(db, profile_id=profile.id)
     assert r["code"] == "expired"
-    # заморожен
-    m.ends_on = local_today() + timedelta(days=10)
-    db.add(MembershipFreeze(membership_id=m.id, start_date=local_today(), days=5,
-                            end_date=local_today() + timedelta(days=4), status="approved"))
-    await db.commit()
-    assert (await check_in(db, profile_id=profile.id))["code"] == "frozen"
     # нет посещений
-    await db.execute(MembershipFreeze.__table__.delete())
+    m.ends_on = local_today() + timedelta(days=10)
     m.visits_left = 0
     await db.commit()
     assert (await check_in(db, profile_id=profile.id))["code"] == "no_visits"

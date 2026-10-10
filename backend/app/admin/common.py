@@ -19,7 +19,7 @@ templates = Jinja2Templates(directory=str(BASE / "templates"))
 ROLES = {"owner": "Владелец", "admin": "Администратор", "trainer": "Тренер"}
 WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
 
-STATUS_RU = {"active": "активен", "frozen": "заморожен", "expired": "истёк", "exhausted": "посещения закончились",
+STATUS_RU = {"active": "активен", "expired": "истёк", "exhausted": "посещения закончились",
              "closed": "закрыт"}
 METHOD_RU = {"mock": "онлайн (демо)", "kaspi": "Kaspi Pay", "freedompay": "Freedom Pay", "cash": "наличные",
              "transfer": "перевод", "kaspi_manual": "Kaspi (вручную)"}

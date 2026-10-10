@@ -173,9 +173,8 @@ async def home(profile_id: int | None = None, user: User = Depends(current_user)
     """Всё для главного экрана одним запросом."""
     p = await own_profile(session, user, profile_id)
     today, now = local_today(), local_now()
-    cfg = await app_settings.get_all(session)
     mems = await profile_memberships(session, p.id)
-    order = {"active": 0, "frozen": 1, "exhausted": 2, "expired": 3, "closed": 4}
+    order = {"active": 0, "exhausted": 1, "expired": 2, "closed": 3}
     mems.sort(key=lambda m: (order[effective_status(m, today)], m.ends_on or date.max))
     main = mems[0] if mems else None
 
@@ -191,7 +190,7 @@ async def home(profile_id: int | None = None, user: User = Depends(current_user)
              "trained": (wk + timedelta(days=i)) in days, "today": (wk + timedelta(days=i)) == today}
             for i in range(7)]
 
-    sec_ids = sorted({s for m in mems if effective_status(m, today) in ("active", "frozen") for s in m.section_ids}
+    sec_ids = sorted({s for m in mems if effective_status(m, today) == "active" for s in m.section_ids}
                      or set(p.section_ids or []))
     next_class = None
     if sec_ids:
@@ -212,7 +211,7 @@ async def home(profile_id: int | None = None, user: User = Depends(current_user)
         "profile": profile_dict(p),
         "membership": membership_dict(main, today) if main else None,
         "memberships_count": len(mems),
-        "streak": streak_dict(state, int(cfg["streak_freezes_per_month"])),
+        "streak": streak_dict(state),
         "week": week, "next_class": next_class,
         "news": [{"id": n.id, "title": n.title, "body": n.body, "image_url": n.image_url,
                   "link_url": n.link_url} for n in news],

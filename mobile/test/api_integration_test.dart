@@ -156,14 +156,8 @@ void main() {
       expect(home.membership!.id, res.membership!.id);
       expect(home.totalVisits, 0);
 
-      // заморозка: запрос → отзыв
-      final f = await repo.requestFreeze(res.membership!.id, days: 5, reason: 'тест');
-      expect(f.status, 'pending');
-      // второй запрос при уже поданном — 409 (freeze_pending или freeze_limit, если лимит тарифа = 1)
-      await expectLater(repo.requestFreeze(res.membership!.id, days: 3), throwsA(isA<ApiException>().having((e) => e.status, 'status', 409)));
-      await repo.cancelFreeze(f.id);
       final detail = await repo.membership(res.membership!.id);
-      expect(detail.freezes.where((x) => x.status == 'pending'), isEmpty);
+      expect(detail.status, 'active');
 
       // запись на занятие секции абонемента (если для неё нужна запись)
       final today = almatyToday();

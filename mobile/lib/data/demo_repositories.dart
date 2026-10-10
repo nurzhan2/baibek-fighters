@@ -25,7 +25,6 @@ class DemoStore {
   final notifications = <AppNotification>[];
   final weights = <int, List<WeightEntry>>{};
   final targets = <int, TargetResult>{};
-  final freezes = <Freeze>[];
   final earned = <int, Set<String>>{};
   final ratings = <int, int>{};
   int discount = 0;
@@ -90,11 +89,9 @@ class DemoStore {
         sectionIds: [s.id],
         price: 20000,
         visits: 12,
-        freezeLimit: 1,
-        freezeMaxDays: 14,
       ),
-    const Plan(id: 20, name: 'Бокс + ММА · 20 занятий', description: 'Комбо: ходите на бокс и ММА по одному абонементу.', sectionIds: [2, 1], price: 32000, visits: 20, freezeLimit: 1),
-    const Plan(id: 21, name: 'Безлимит · все секции', description: 'Неограниченное число тренировок во всех взрослых секциях.', sectionIds: [1, 2, 3, 4, 5], price: 45000, visits: null, freezeLimit: 2, freezeMaxDays: 14),
+    const Plan(id: 20, name: 'Бокс + ММА · 20 занятий', description: 'Комбо: ходите на бокс и ММА по одному абонементу.', sectionIds: [2, 1], price: 32000, visits: 20),
+    const Plan(id: 21, name: 'Безлимит · все секции', description: 'Неограниченное число тренировок во всех взрослых секциях.', sectionIds: [1, 2, 3, 4, 5], price: 45000, visits: null),
   ];
 
   static final news = <NewsItem>[
@@ -124,7 +121,7 @@ class DemoStore {
 
   Membership? mainMembership(int profileId) {
     final all = membershipsOf(profileId);
-    for (final status in ['active', 'frozen', 'exhausted', 'expired']) {
+    for (final status in ['active', 'exhausted', 'expired']) {
       final m = all.where((e) => e.status == status);
       if (m.isNotEmpty) return m.first;
     }
@@ -377,33 +374,7 @@ class DemoGymRepository extends GymRepository {
 
   @override
   Future<Membership> membership(int id) => s.run(() {
-        final m = s.memberships.firstWhere((e) => e.id == id, orElse: () => throw const ApiException(404, 'membership_not_found', 'Абонемент не найден'));
-        return m.copyWith(freezes: s.freezes.where((f) => f.membershipId == id).toList());
-      });
-
-  @override
-  Future<Freeze> requestFreeze(int membershipId, {required int days, String? startDate, String? reason}) => s.run(() {
-        final i = s.memberships.indexWhere((m) => m.id == membershipId);
-        final m = s.memberships[i];
-        if (m.pendingFreeze) throw const ApiException(409, 'freeze_pending', 'Запрос на заморозку уже отправлен');
-        if (m.freezesUsed >= m.freezeLimit) throw const ApiException(409, 'freeze_limit', 'Лимит заморозок исчерпан');
-        if (days < 1 || days > m.freezeMaxDays) throw const ApiException(400, 'freeze_days_invalid', 'Недопустимое число дней');
-        final start = startDate == null ? almatyToday() : parseDate(startDate);
-        final f = Freeze(
-          id: s.nextId(), membershipId: membershipId, reason: reason ?? '', days: days,
-          startDate: isoDate(start), endDate: isoDate(start.add(Duration(days: days - 1))), status: 'pending',
-        );
-        s.freezes.add(f);
-        s.memberships[i] = m.copyWith(pendingFreeze: true);
-        return f;
-      });
-
-  @override
-  Future<void> cancelFreeze(int freezeId) => s.run(() {
-        final f = s.freezes.firstWhere((e) => e.id == freezeId);
-        s.freezes.remove(f);
-        final i = s.memberships.indexWhere((m) => m.id == f.membershipId);
-        s.memberships[i] = s.memberships[i].copyWith(pendingFreeze: false);
+        return s.memberships.firstWhere((e) => e.id == id, orElse: () => throw const ApiException(404, 'membership_not_found', 'Абонемент не найден'));
       });
 
   @override
@@ -415,7 +386,7 @@ class DemoGymRepository extends GymRepository {
           id: s.nextId(), profileId: profileId, planId: plan.id, name: plan.name, sectionIds: plan.sectionIds, status: 'active',
           visitsTotal: plan.visits, visitsLeft: plan.visits, startsOn: isoDate(today),
           endsOn: isoDate(today.add(Duration(days: plan.durationDays - 1))), durationDays: plan.durationDays,
-          daysLeft: plan.durationDays, freezeLimit: plan.freezeLimit, freezeMaxDays: plan.freezeMaxDays,
+          daysLeft: plan.durationDays,
         );
         s.memberships.add(m);
         final pay = Payment(id: s.nextId(), profileId: profileId, planId: plan.id, planName: plan.name, membershipId: m.id, amount: amount, method: 'mock', createdAt: DateTime.now(), paidAt: DateTime.now());
@@ -620,7 +591,7 @@ class DemoGymRepository extends GymRepository {
         final st = s.streaks[profileId] ?? const Streak();
         s.streaks[profileId] = Streak(
           current: st.current + 1, best: st.current + 1 > st.best ? st.current + 1 : st.best, weekCurrent: st.weekCurrent,
-          weekBest: st.weekBest, freezesLeft: st.freezesLeft, freezesPerMonth: st.freezesPerMonth, lastAttendance: today,
+          weekBest: st.weekBest, lastAttendance: today,
         );
         final total = list.length;
         final got = s.earned.putIfAbsent(profileId, () => {});

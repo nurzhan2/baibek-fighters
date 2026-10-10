@@ -5,7 +5,7 @@
 
 * +1 за каждую отметку;
 * день, в котором по расписанию секции клиента (с действующим абонементом) было занятие,
-  а отметки нет, — пропуск: тратится заморозка (лимит в месяц), иначе стрик = 0;
+  а отметки нет, — пропуск: стрик = 0 (заморозок стрика нет — решение заказчика s9);
 * пропуски оцениваем только по прошедшим дням (сегодняшний день ещё не закончился);
 * недельный стрик — подряд идущие недели с нормой тренировок (настраивается).
 """
@@ -19,13 +19,12 @@ from app.models import Attendance, Membership, Profile, StreakState
 from app.services import app_settings
 from app.services.memberships import membership_query
 from app.services.schedule import slots_for_range
-from app.timeutil import local_today, month_key, week_start
+from app.timeutil import local_today, week_start
 
 
 async def recalculate(session: AsyncSession, profile_id: int, today: date | None = None) -> StreakState:
     today = today or local_today()
     cfg = await app_settings.get_all(session)
-    freezes_per_month = int(cfg["streak_freezes_per_month"])
     week_norm = int(cfg["weekly_streak_norm"])
 
     att_rows = (await session.execute(select(Attendance.date, Attendance.membership_id, Attendance.section_id).where(
@@ -42,20 +41,16 @@ async def recalculate(session: AsyncSession, profile_id: int, today: date | None
 
     state = await session.get(StreakState, profile_id)
     if state is None:
-        state = StreakState(profile_id=profile_id, current=0, best=0, week_current=0, week_best=0,
-                            freezes_used_month=0)
+        state = StreakState(profile_id=profile_id, current=0, best=0, week_current=0, week_best=0)
         session.add(state)
 
     starts = [m.starts_on for m in memberships] + list(att_by_day)
     if not starts:
-        state.current = state.week_current = state.freezes_used_month = 0
-        state.freeze_month, state.calculated_on = month_key(today), today
+        state.current = state.week_current = 0
+        state.calculated_on = today
         await session.flush()
         return state
     start = min(starts)
-
-    def frozen_on(m, d: date) -> bool:
-        return any(f.status in ("approved", "ended") and f.start_date <= d <= f.end_date for f in m.freezes)
 
     def exhausted_on(m, d: date) -> bool:
         """Все посещения тарифа уже потрачены к этому дню — пропуски занятий не наказываем."""
@@ -64,7 +59,7 @@ async def recalculate(session: AsyncSession, profile_id: int, today: date | None
     def covered_sections(d: date) -> set[int]:
         res: set[int] = set()
         for m in memberships:
-            if m.starts_on <= d and (m.ends_on is None or d <= m.ends_on) and not frozen_on(m, d)                     and not exhausted_on(m, d):
+            if m.starts_on <= d and (m.ends_on is None or d <= m.ends_on) and not exhausted_on(m, d):
                 res.update(m.section_ids)
         return res
 
@@ -84,7 +79,6 @@ async def recalculate(session: AsyncSession, profile_id: int, today: date | None
                 required_days.add(d)
 
     current = best = 0
-    freeze_used: Counter = Counter()
     d = start
     while d <= today:
         n = att_by_day.get(d, 0)
@@ -92,11 +86,7 @@ async def recalculate(session: AsyncSession, profile_id: int, today: date | None
             current += n
             best = max(best, current)
         elif d < today and d in required_days:
-            key = month_key(d)
-            if freeze_used[key] < freezes_per_month:
-                freeze_used[key] += 1  # заморозка тратится автоматически
-            else:
-                current = 0
+            current = 0  # пропустил занятие своей секции — стрик сгорает
         d += timedelta(days=1)
 
     # недельный стрик
@@ -107,11 +97,8 @@ async def recalculate(session: AsyncSession, profile_id: int, today: date | None
     w = week_start(start)
     this_week = week_start(today)
     while w < this_week:
-        days = [w + timedelta(days=i) for i in range(7)]
-        fully_frozen = any(all(frozen_on(m, x) for x in days) for m in memberships)
-        if not fully_frozen:
-            chain = chain + 1 if week_by.get(w, 0) >= week_norm else 0
-            week_best = max(week_best, chain)
+        chain = chain + 1 if week_by.get(w, 0) >= week_norm else 0
+        week_best = max(week_best, chain)
         w += timedelta(days=7)
     week_current = chain + (1 if week_by.get(this_week, 0) >= week_norm else 0)
     week_best = max(week_best, week_current)
@@ -120,24 +107,18 @@ async def recalculate(session: AsyncSession, profile_id: int, today: date | None
     state.best = max(state.best or 0, best, current)
     state.week_current = week_current
     state.week_best = max(state.week_best or 0, week_best)
-    state.freeze_month = month_key(today)
-    state.freezes_used_month = freeze_used.get(month_key(today), 0)
     state.last_attendance = max(att_by_day) if att_by_day else None
     state.calculated_on = today
     await session.flush()
     return state
 
 
-def streak_dict(state: StreakState | None, freezes_per_month: int = 2) -> dict:
+def streak_dict(state: StreakState | None) -> dict:
     if state is None:
-        return {"current": 0, "best": 0, "week_current": 0, "week_best": 0,
-                "freezes_left": freezes_per_month, "freezes_per_month": freezes_per_month,
-                "last_attendance": None}
+        return {"current": 0, "best": 0, "week_current": 0, "week_best": 0, "last_attendance": None}
     return {
         "current": state.current, "best": state.best,
         "week_current": state.week_current, "week_best": state.week_best,
-        "freezes_left": max(0, freezes_per_month - state.freezes_used_month),
-        "freezes_per_month": freezes_per_month,
         "last_attendance": state.last_attendance.isoformat() if state.last_attendance else None,
     }
 

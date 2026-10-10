@@ -74,7 +74,7 @@ async def client_section_ids(session: AsyncSession, p: Profile) -> list[int]:
     today = local_today()
     ids: list[int] = []
     for m in await profile_memberships(session, p.id):
-        if effective_status(m, today) in ("active", "frozen"):
+        if effective_status(m, today) == "active":
             ids += [s for s in m.section_ids if s not in ids]
     return ids or list(p.section_ids or [])
 

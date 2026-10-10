@@ -217,12 +217,10 @@ async def plans_page(request: Request, staff: Staff = Depends(require()), sessio
 @router.post("/plans/save")
 async def plan_save(request: Request, id: int | None = Form(None), name: str = Form(...), description: str = Form(""),
                     section_ids: list[int] = Form([]), price: int = Form(...), visits: str = Form(""),
-                    duration_days: int = Form(30), freeze_limit: int = Form(1), freeze_max_days: int = Form(14),
-                    start_on_first_visit: bool = Form(False), active: bool = Form(False), sort: int = Form(0),
+                    duration_days: int = Form(30), start_on_first_visit: bool = Form(False), active: bool = Form(False), sort: int = Form(0),
                     staff: Staff = Depends(require()), session: AsyncSession = Depends(get_session)):
     visits = visits.strip()
     if (not section_ids or not name.strip() or not 0 <= price <= 10_000_000 or not 1 <= duration_days <= 3650
-            or freeze_limit < 0 or freeze_max_days < 0 or freeze_limit > 100 or freeze_max_days > 3650
             or (visits and (not visits.isdigit() or not 1 <= int(visits) <= 10000))):
         flash(request, "Проверьте тариф: секция, название, цена (0–10 000 000 ₸), посещения (число ≥ 1 или пусто), срок 1–3650 дней", "err")
         return _redir("/admin/plans")
@@ -235,7 +233,7 @@ async def plan_save(request: Request, id: int | None = Form(None), name: str = F
         return _redir("/admin/plans")
     p.name, p.description, p.section_ids, p.price = name.strip(), description, sorted(set(section_ids)), price
     p.visits = int(visits) if visits else None  # пусто = безлимит
-    p.duration_days, p.freeze_limit, p.freeze_max_days = duration_days, freeze_limit, freeze_max_days
+    p.duration_days = duration_days
     p.start_on_first_visit, p.active, p.sort = start_on_first_visit, active or not id, sort
     if not id:
         session.add(p)

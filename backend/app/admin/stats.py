@@ -75,7 +75,7 @@ async def dashboard_data(session: AsyncSession, *, days: int, section_ids: list[
     for m in mems:
         if section_ids is None or set(m.section_ids) & set(section_ids):
             by_profile[m.profile_id].append(m)
-    active_ids = {pid for pid, ms in by_profile.items() if any(effective_status(m, today) in ("active", "frozen") for m in ms)}
+    active_ids = {pid for pid, ms in by_profile.items() if any(effective_status(m, today) == "active" for m in ms)}
     churn = 0
     for pid, ms in by_profile.items():
         if pid in active_ids:

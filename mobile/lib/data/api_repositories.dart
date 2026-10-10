@@ -125,21 +125,6 @@ class ApiGymRepository extends GymRepository {
   Future<Membership> membership(int id) async => Membership.fromJson(await api.get('/memberships/$id') as Map<String, dynamic>);
 
   @override
-  Future<Freeze> requestFreeze(int membershipId, {required int days, String? startDate, String? reason}) async {
-    final res = await api.post('/memberships/$membershipId/freeze-requests', body: {
-      'days': days,
-      'start_date': ?startDate,
-      if (reason != null && reason.isNotEmpty) 'reason': reason,
-    });
-    return Freeze.fromJson(res as Map<String, dynamic>);
-  }
-
-  @override
-  Future<void> cancelFreeze(int freezeId) async {
-    await api.delete('/freeze-requests/$freezeId');
-  }
-
-  @override
   Future<PaymentResult> pay(int planId, int profileId) async {
     final res = await api.post('/payments', body: {'plan_id': planId, 'profile_id': profileId});
     return PaymentResult(

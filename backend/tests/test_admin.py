@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
-from app.models import (Attendance, AuditLog, Membership, MembershipFreeze, Notification, Payment, ScheduleSlot,
+from app.models import (Attendance, AuditLog, Membership, Notification, Payment, ScheduleSlot,
                         SlotCancellation, Trainer, SectionTrainer)
 from app.security import make_qr_token
 from app.services.memberships import create_membership
@@ -132,7 +132,7 @@ async def test_scanner_end_to_end_with_api_token(client, db):
     assert len(found) == 1
 
 
-async def test_sell_freeze_grant_and_audit(client, db):
+async def test_sell_extend_grant_and_audit(client, db):
     box = await make_section(db, "Бокс")
     plan = await make_plan(db, [box])
     staff = await make_staff(db, "admin")
@@ -150,35 +150,16 @@ async def test_sell_freeze_grant_and_audit(client, db):
     assert m.visits_left == 15
 
     ends = m.ends_on
-    await client.post(f"/admin/memberships/{m.id}/freeze", data={"days": 7, "csrf": csrf})
+    await client.post(f"/admin/memberships/{m.id}/extend", data={"days": 7, "csrf": csrf})
     await db.refresh(m)
-    assert m.ends_on == ends + timedelta(days=7)  # заморозка сдвигает дату окончания
-    r = await client.post(f"/admin/clients/{p.id}/checkin", data={"csrf": csrf}, follow_redirects=True)
-    assert "заморожен" in r.text
-    await client.post(f"/admin/memberships/{m.id}/unfreeze", data={"csrf": csrf})
+    assert m.ends_on == ends + timedelta(days=7)  # заморозок нет — компенсация продлением срока
+    r = await client.post(f"/admin/memberships/{m.id}/extend", data={"days": -500, "csrf": csrf})
     await db.refresh(m)
-    assert m.ends_on == ends  # неиспользованные дни возвращены
+    assert m.ends_on == ends + timedelta(days=7)  # вне диапазона — не меняем
+    assert (await client.post(f"/admin/memberships/{m.id}/freeze", data={"days": 7, "csrf": csrf})).status_code == 404
 
     actions = {a.action for a in (await db.execute(select(AuditLog))).scalars()}
-    assert {"sale", "grant_visits", "freeze", "unfreeze"} <= actions
-
-
-async def test_freeze_request_approval_notifies_client(client, db):
-    box = await make_section(db, "Бокс")
-    plan = await make_plan(db, [box])
-    await make_staff(db, "admin")
-    await db.commit()
-    h = await login(client)
-    mem = (await client.post("/api/v1/payments", json={"plan_id": plan.id}, headers=h)).json()["membership"]
-    await client.post(f"/api/v1/memberships/{mem['id']}/freeze-requests", json={"days": 5}, headers=h)
-    csrf = await admin_login(client)
-    fid = (await db.execute(select(MembershipFreeze.id))).scalar_one()
-    await client.post(f"/admin/freezes/{fid}/approve", data={"csrf": csrf})
-    db.expire_all()
-    f = await db.get(MembershipFreeze, fid)
-    assert f.status == "approved"
-    notes = (await client.get("/api/v1/notifications", headers=h)).json()["items"]
-    assert any(n["kind"] == "freeze" for n in notes)
+    assert {"sale", "grant_visits", "membership_extend"} <= actions
 
 
 async def test_schedule_cancel_notifies_section_clients(client, db):

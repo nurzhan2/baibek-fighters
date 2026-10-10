@@ -39,8 +39,6 @@ abstract class GymRepository {
   // абонементы и оплата
   Future<List<Membership>> memberships(int profileId);
   Future<Membership> membership(int id);
-  Future<Freeze> requestFreeze(int membershipId, {required int days, String? startDate, String? reason});
-  Future<void> cancelFreeze(int freezeId);
   Future<PaymentResult> pay(int planId, int profileId);
   Future<List<Payment>> payments(int profileId);
 

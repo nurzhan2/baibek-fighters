@@ -68,17 +68,6 @@ class MembershipController extends ProfileScoped {
 
   Future<Membership> details(int id) => repo.membership(id);
 
-  Future<Freeze> requestFreeze(Membership m, {required int days, String? startDate, String? reason}) async {
-    final f = await repo.requestFreeze(m.id, days: days, startDate: startDate, reason: reason);
-    await reload(silent: true);
-    return f;
-  }
-
-  Future<void> cancelFreeze(Freeze f) async {
-    await repo.cancelFreeze(f.id);
-    await reload(silent: true);
-  }
-
   Future<void> rate(Attendance a, int stars, String comment) async {
     await repo.rate(a.id, stars, comment);
     attendances = [for (final e in attendances) e.id == a.id ? e.withRating(stars) : e];

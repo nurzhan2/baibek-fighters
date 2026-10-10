@@ -45,7 +45,7 @@ class AppColors {
   // статусные цвета — смысловые, не декор
   static const success = Color(0xFF22C55E);
   static const danger = Color(0xFFEF4444);
-  static const frozen = Color(0xFF38BDF8);
+  static const info = Color(0xFF38BDF8); // «изменилось расписание» и прочие нейтральные сообщения
 
   // Старые имена оставлены псевдонимами, чтобы не ломать места, где цвет нужен по смыслу.
   static const primary = lime;

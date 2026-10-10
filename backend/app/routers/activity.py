@@ -64,7 +64,7 @@ async def my_streak(profile_id: int | None = None, user: User = Depends(current_
     cfg = await app_settings.get_all(session)
     state = await recalculate(session, p.id, local_today())
     await session.commit()
-    return {**streak_dict(state, int(cfg["streak_freezes_per_month"])),
+    return {**streak_dict(state),
             "weekly_norm": int(cfg["weekly_streak_norm"])}
 
 

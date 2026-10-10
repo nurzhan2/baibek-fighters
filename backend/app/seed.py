@@ -11,7 +11,6 @@ from sqlalchemy import select, text
 from app.db import Base, SessionLocal, engine
 from app.models import (Attendance, Membership, News, Notification, Payment, Plan, Profile, ScheduleSlot, Section,
                         SectionTrainer, Staff, StreakState, Trainer, TrialRequest, User, WeightLog)
-from app.models import MembershipFreeze
 from app.security import hash_password
 from app.services import achievements
 from app.services.memberships import create_membership
@@ -93,14 +92,14 @@ async def seed(force: bool = False) -> None:
         plans: dict[str, Plan] = {}
         for i, (name, *_rest) in enumerate(SECTIONS):
             p = Plan(name=f"{name} · 12 занятий", section_ids=[sections[name].id], price=20000, visits=12,
-                     duration_days=30, freeze_limit=1, freeze_max_days=14, sort=i)
+                     duration_days=30, sort=i)
             s.add(p)
             plans[name] = p
         combo = Plan(name="Бокс + ММА · 20 занятий", section_ids=[sections["Бокс"].id, sections["ММА"].id],
-                     price=32000, visits=20, duration_days=30, freeze_limit=1, sort=10,
+                     price=32000, visits=20, duration_days=30, sort=10,
                      description="Комбо на две секции")
         unlim = Plan(name="Безлимит · все секции", section_ids=[x.id for x in sections.values() if not x.is_kids],
-                     price=38000, visits=None, duration_days=30, freeze_limit=2, sort=11,
+                     price=38000, visits=None, duration_days=30, sort=11,
                      description="Любые взрослые секции без ограничений")
         s.add_all([combo, unlim])
         await s.flush()
@@ -198,16 +197,12 @@ async def seed(force: bool = False) -> None:
             st = (await s.get(StreakState, p.id))
             await achievements.evaluate(s, p.id, streak_best=st.best, week_best=st.week_best)
 
-        # --- вес, заявки, заморозка, новости, уведомления ---
+        # --- вес, заявки, новости, уведомления ---
         demo = clients[0][0]
         for k in range(6):
             s.add(WeightLog(profile_id=demo.id, date=today - timedelta(days=7 * (5 - k)), weight_kg=84 - k * 0.8))
         s.add(TrialRequest(name="Руслан", phone="+77012345678", section_id=sections["Бокс"].id, comment="Хочу попробовать в субботу"))
         s.add(TrialRequest(name="Камила", phone="+77023456789", section_id=sections["Детские группы"].id, comment="Дочке 8 лет"))
-        live = (await s.execute(select(Membership).where(Membership.profile_id == clients[4][0].id)
-                                .order_by(Membership.id.desc()).limit(1))).scalar_one()
-        s.add(MembershipFreeze(membership_id=live.id, reason="Командировка", start_date=today + timedelta(days=3),
-                               days=10, end_date=today + timedelta(days=12), status="pending"))
         s.add_all([
             News(title="Открытый турнир по боксу", body="Приглашаем всех желающих! Регистрация у администратора."),
             News(title="Скидка 10% на комбо-абонемент", body="Бокс + ММА — до конца месяца 32 000 ₸ вместо 40 000 ₸."),

@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from app.models import Attendance, Membership, MembershipFreeze, SlotCancellation
+from app.models import Attendance, Membership, SlotCancellation
 from app.services.streaks import recalculate
 from tests.helpers import make_section, make_slot, make_user
 
@@ -36,20 +36,13 @@ async def test_attendance_increments(db):
     assert st.current == 3 and st.best == 3
 
 
-async def test_missed_class_spends_freeze_then_resets(db):
+async def test_missed_class_resets_streak(db):
+    """Заморозок нет (s9): первый же пропуск занятия своей секции обнуляет стрик."""
     box, _, p, _ = await _world(db)
-    # Пн, Ср — были; Пт(d4) пропуск → заморозка 1; Пн(d7) пропуск → заморозка 2; Ср(d9) пропуск → сброс
-    await _att(db, p, box, d(0), d(2), d(11))
-    st = await recalculate(db, p.id, today=d(12))
+    # Пн, Ср — были; Пт(d4) пропуск → сброс; Пн(d7) пришёл
+    await _att(db, p, box, d(0), d(2), d(7))
+    st = await recalculate(db, p.id, today=d(8))
     assert st.current == 1 and st.best == 2
-    assert st.freezes_used_month == 2  # сентябрь: обе заморозки потрачены
-
-
-async def test_freeze_keeps_streak(db):
-    box, _, p, _ = await _world(db)
-    await _att(db, p, box, d(0), d(4))  # пропущена среда
-    st = await recalculate(db, p.id, today=d(5))
-    assert st.current == 2 and st.freezes_used_month == 1
 
 
 async def test_today_is_not_a_miss_yet(db):
@@ -57,26 +50,16 @@ async def test_today_is_not_a_miss_yet(db):
     await _att(db, p, box, d(0))
     st = await recalculate(db, p.id, today=d(2))  # среда — занятие сегодня, отметки пока нет
     assert st.current == 1
-    st = await recalculate(db, p.id, today=d(3))  # а в четверг среда уже пропущена → заморозка
-    assert st.current == 1 and st.freezes_used_month == 1
+    st = await recalculate(db, p.id, today=d(3))  # а в четверг среда уже пропущена → сброс
+    assert st.current == 0 and st.best == 1
 
 
-async def test_freezes_are_per_month(db):
+async def test_no_freezes_across_months(db):
     box, _, p, _ = await _world(db, member_from=date(2026, 9, 28))
-    # Ср 30.09 пропущена, Пт 02.10 пропущена, Пн 05.10 пропущена → разные месяцы, сброса нет
-    await _att(db, p, box, date(2026, 9, 28))
+    # Ср 30.09 пропущена — стрик сгорел, хоть месяц и сменился
+    await _att(db, p, box, date(2026, 9, 28), date(2026, 10, 5))
     st = await recalculate(db, p.id, today=date(2026, 10, 6))
-    assert st.current == 1
-    assert st.freezes_used_month == 2  # октябрь: пт 02.10 и пн 05.10
-
-
-async def test_membership_freeze_days_not_missed(db):
-    box, _, p, m = await _world(db)
-    db.add(MembershipFreeze(membership_id=m.id, start_date=d(1), days=21, end_date=d(21), status="approved"))
-    await db.flush()
-    await _att(db, p, box, d(0), d(23))
-    st = await recalculate(db, p.id, today=d(24))
-    assert st.current == 2 and st.freezes_used_month == 0
+    assert st.current == 1 and st.best == 1
 
 
 async def test_cancelled_class_is_not_a_miss(db):
@@ -85,14 +68,14 @@ async def test_cancelled_class_is_not_a_miss(db):
     await db.flush()
     await _att(db, p, box, d(0), d(4))
     st = await recalculate(db, p.id, today=d(5))
-    assert st.current == 2 and st.freezes_used_month == 0
+    assert st.current == 2
 
 
 async def test_no_membership_no_penalty(db):
     box, _, p, _ = await _world(db, member_from=d(30))
     await _att(db, p, box, d(0))
     st = await recalculate(db, p.id, today=d(10))
-    assert st.current == 1 and st.freezes_used_month == 0
+    assert st.current == 1
 
 
 async def test_weekly_streak(db):
@@ -136,4 +119,4 @@ async def test_exhausted_membership_is_not_penalised(db):
         db.add(Attendance(profile_id=p.id, section_id=box.id, membership_id=m.id, date=day))
     await db.flush()
     st = await recalculate(db, p.id, today=d(20))  # дальше три недели занятий без отметок — но ходить было нечем
-    assert st.current == 2 and st.freezes_used_month == 0
+    assert st.current == 2

@@ -1,19 +1,15 @@
-"""Тарифы, мои абонементы, покупка и оплата, запросы на заморозку."""
-from datetime import date
-
+"""Тарифы, мои абонементы, покупка и оплата."""
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.db import get_session
-from app.deps import api_error, current_user, domain_http, own_profile
-from app.models import Membership, MembershipFreeze, Payment, Plan, Profile, User
-from app.services.memberships import (DomainError, membership_dict, membership_query, profile_memberships,
-                                      record_sale, request_freeze)
+from app.deps import api_error, current_user, own_profile
+from app.models import Membership, Payment, Plan, Profile, User
+from app.services.memberships import membership_dict, membership_query, profile_memberships, record_sale
 from app.services.payments import ProviderUnavailable, get_provider
-from app.timeutil import local_today
 
 router = APIRouter(tags=["billing"])
 
@@ -21,7 +17,6 @@ router = APIRouter(tags=["billing"])
 def plan_dict(p: Plan) -> dict:
     return {"id": p.id, "name": p.name, "description": p.description, "section_ids": list(p.section_ids),
             "price": p.price, "visits": p.visits, "duration_days": p.duration_days,
-            "freeze_limit": p.freeze_limit, "freeze_max_days": p.freeze_max_days,
             "start_on_first_visit": p.start_on_first_visit}
 
 
@@ -59,43 +54,7 @@ async def _own_membership(session: AsyncSession, user: User, membership_id: int)
 async def get_membership(membership_id: int, user: User = Depends(current_user),
                          session: AsyncSession = Depends(get_session)):
     m = await _own_membership(session, user, membership_id)
-    return {**membership_dict(m), "freezes": [freeze_dict(f) for f in m.freezes]}
-
-
-def freeze_dict(f: MembershipFreeze) -> dict:
-    return {"id": f.id, "membership_id": f.membership_id, "reason": f.reason, "days": f.days,
-            "start_date": f.start_date.isoformat(), "end_date": f.end_date.isoformat(), "status": f.status}
-
-
-class FreezeBody(BaseModel):
-    days: int = Field(ge=1, le=90)
-    start_date: date | None = None
-    reason: str = Field("", max_length=300)
-
-
-@router.post("/memberships/{membership_id}/freeze-requests", status_code=201)
-async def freeze_request(membership_id: int, body: FreezeBody, user: User = Depends(current_user),
-                         session: AsyncSession = Depends(get_session)):
-    m = await _own_membership(session, user, membership_id)
-    try:
-        f = await request_freeze(session, m, days=body.days, start=body.start_date, reason=body.reason)
-    except DomainError as e:
-        raise domain_http(e)
-    await session.commit()
-    return freeze_dict(f)
-
-
-@router.delete("/freeze-requests/{freeze_id}")
-async def cancel_freeze_request(freeze_id: int, user: User = Depends(current_user),
-                                session: AsyncSession = Depends(get_session)):
-    f = (await session.execute(select(MembershipFreeze).join(Membership, Membership.id == MembershipFreeze.membership_id)
-         .join(Profile, Profile.id == Membership.profile_id)
-         .where(MembershipFreeze.id == freeze_id, Profile.user_id == user.id))).scalar_one_or_none()
-    if f is None or f.status != "pending":
-        raise api_error(404, "freeze_not_found", "Запрос не найден или уже обработан")
-    await session.delete(f)
-    await session.commit()
-    return {"ok": True}
+    return membership_dict(m)
 
 
 class PurchaseBody(BaseModel):
@@ -138,8 +97,6 @@ async def purchase(body: PurchaseBody, user: User = Depends(current_user),
     await session.commit()
     await session.refresh(payment)
     membership = await session.get(Membership, payment.membership_id) if payment.membership_id else None
-    if membership:
-        await session.refresh(membership, ["freezes"])
     return {"payment": payment_dict(payment), "redirect_url": result.redirect_url,
             "membership": membership_dict(membership) if membership else None}
 

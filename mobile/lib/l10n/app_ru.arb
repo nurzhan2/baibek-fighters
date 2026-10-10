@@ -28,10 +28,6 @@
   "errClassCancelled": "Это занятие отменено",
   "errClassStarted": "Занятие уже началось",
   "errTooLate": "Отменить запись уже нельзя — слишком поздно",
-  "errFreezeLimit": "Лимит заморозок по этому абонементу исчерпан",
-  "errFreezePending": "Запрос на заморозку уже отправлен",
-  "errFreezeDays": "Недопустимое число дней заморозки",
-  "errFreezePast": "Дата начала не может быть в прошлом",
   "errReferralInvalid": "Этот код не подходит",
   "errAlreadyRated": "Вы уже оценили эту тренировку",
   "errProviderUnavailable": "Этот способ оплаты пока недоступен",
@@ -154,7 +150,6 @@
     }
   },
   "statusActive": "Активен",
-  "statusFrozen": "Заморожен",
   "statusExpired": "Истёк",
   "statusExhausted": "Посещения закончились",
   "statusClosed": "Закрыт",
@@ -167,14 +162,6 @@
   "streakCaption": "тренировок подряд",
   "streakBest": "Рекорд: {n}",
   "@streakBest": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
-  "streakFreezes": "Заморозок стрика: {n}",
-  "@streakFreezes": {
     "placeholders": {
       "n": {
         "type": "String"
@@ -231,10 +218,6 @@
     }
   },
   "qrUnavailable": "Не удалось получить QR",
-  "qrSimulate": "Симулировать скан",
-  "leaderboardEmpty": "Пока никого в рейтинге",
-  "leaderboardEmptySub": "Отметьтесь на тренировке — и вы появитесь в рейтинге месяца",
-  "profileFill": "Заполнить",
   "qrDemoHint": "Демо: удерживайте QR — имитация скана",
   "qrLive": "Код обновляется — скриншот не сработает",
   "checkedIn": "Засчитано!",
@@ -330,17 +313,6 @@
       }
     }
   },
-  "freezeUpTo": "Заморозка: {n} раз до {days} дн.",
-  "@freezeUpTo": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      },
-      "days": {
-        "type": "String"
-      }
-    }
-  },
   "buyNow": "Купить",
   "comboBadge": "Комбо",
   "unlimitedBadge": "Безлимит",
@@ -374,49 +346,6 @@
   "startsOn": "Начало",
   "endsOn": "Окончание",
   "afterFirstVisit": "после первого посещения",
-  "freezeAction": "Заморозить",
-  "freezeTitle": "Заморозка абонемента",
-  "freezeSub": "Срок абонемента сдвинется на время заморозки. Администратор подтвердит запрос.",
-  "freezeDaysLabel": "На сколько дней (до {max})",
-  "@freezeDaysLabel": {
-    "placeholders": {
-      "max": {
-        "type": "String"
-      }
-    }
-  },
-  "freezeFrom": "С какого дня",
-  "freezeReason": "Причина (необязательно)",
-  "freezeSendBtn": "Отправить запрос",
-  "freezeSent": "Запрос отправлен — ждите подтверждения",
-  "freezePendingNote": "Запрос на заморозку на рассмотрении",
-  "freezeRevoke": "Отозвать запрос",
-  "freezeRevoked": "Запрос отозван",
-  "freezesUsedOf": "Заморозок использовано: {used} из {limit}",
-  "@freezesUsedOf": {
-    "placeholders": {
-      "used": {
-        "type": "String"
-      },
-      "limit": {
-        "type": "String"
-      }
-    }
-  },
-  "frozenUntilDate": "Заморожен до {date}",
-  "@frozenUntilDate": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "freezeStatusPending": "На рассмотрении",
-  "freezeStatusApproved": "Подтверждена",
-  "freezeStatusRejected": "Отклонена",
-  "freezeStatusEnded": "Завершена",
-  "freezeHistory": "Заморозки",
-  "freezeNotAvailable": "Заморозка недоступна для этого абонемента",
   "historyTitle": "История",
   "tabVisits": "Посещения",
   "tabPayments": "Оплаты",
@@ -824,5 +753,9 @@
   "errProfileIncomplete": "Для плана питания укажите пол, рост, вес и дату рождения в профиле",
   "errBadImage": "Нужна фотография (JPEG, PNG или WebP) до 5 МБ",
   "gramsShort": "г",
-  "aiDisclaimerShort": "ИИ не заменяет врача и тренера"
+  "aiDisclaimerShort": "ИИ не заменяет врача и тренера",
+  "qrSimulate": "Симулировать скан",
+  "leaderboardEmpty": "Пока никого в рейтинге",
+  "leaderboardEmptySub": "Отметьтесь на тренировке — и вы появитесь в рейтинге месяца",
+  "profileFill": "Заполнить"
 }
