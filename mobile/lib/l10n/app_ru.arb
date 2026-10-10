@@ -118,7 +118,7 @@
       }
     }
   },
-  "helloNoName": "Привет, боец!",
+  "helloNoName": "Привет!",
   "membershipCard": "Абонемент",
   "visitsOfTotal": "из {total}",
   "@visitsOfTotal": {
@@ -231,6 +231,10 @@
     }
   },
   "qrUnavailable": "Не удалось получить QR",
+  "qrSimulate": "Симулировать скан",
+  "leaderboardEmpty": "Пока никого в рейтинге",
+  "leaderboardEmptySub": "Отметьтесь на тренировке — и вы появитесь в рейтинге месяца",
+  "profileFill": "Заполнить",
   "qrDemoHint": "Демо: удерживайте QR — имитация скана",
   "qrLive": "Код обновляется — скриншот не сработает",
   "checkedIn": "Засчитано!",

@@ -12,6 +12,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/demo_client.dart';
+
 http.Response _json(int status, Object body) =>
     http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json; charset=utf-8'});
 
@@ -22,6 +24,7 @@ Future<(SessionController, DemoGymRepository)> _session() async {
   final s = SessionController(DemoAuthRepository(store), repo);
   await s.boot();
   await s.verify('+77011000001', '0000');
+  await onboardClient(repo, session: s);
   return (s, repo);
 }
 
@@ -101,8 +104,8 @@ void main() {
 
   group('QR-контроллер', () {
     test('уход с экрана до ответа запросов — таймеры не создаются', () async {
-      final (session, _) = await _session();
-      final repo = _SlowRepo(DemoStore(latency: Duration.zero))..attDelay = const Duration(milliseconds: 80);
+      final (session, base) = await _session();
+      final repo = _SlowRepo(base.s)..attDelay = const Duration(milliseconds: 80);
       final qr = QrController(session, repo, pollEvery: const Duration(milliseconds: 20), refreshEvery: const Duration(milliseconds: 20));
       final started = qr.start();
       qr.dispose(); // экран закрыли, пока шёл _baseline
@@ -113,8 +116,8 @@ void main() {
     });
 
     test('сбой базовой точки при старте не превращает старую отметку в «Засчитано!»', () async {
-      final (session, _) = await _session();
-      final repo = _SlowRepo(DemoStore(latency: Duration.zero))..failAttendances = true;
+      final (session, base) = await _session();
+      final repo = _SlowRepo(base.s)..failAttendances = true;
       final qr = QrController(session, repo, pollEvery: const Duration(hours: 1), refreshEvery: const Duration(hours: 1));
       await qr.start(); // baseline упал
       repo.failAttendances = false;
@@ -124,8 +127,8 @@ void main() {
     });
 
     test('новая отметка после базовой точки замечается', () async {
-      final (session, _) = await _session();
-      final repo = _SlowRepo(DemoStore(latency: Duration.zero));
+      final (session, base) = await _session();
+      final repo = _SlowRepo(base.s);
       final qr = QrController(session, repo, pollEvery: const Duration(hours: 1), refreshEvery: const Duration(hours: 1));
       await qr.start();
       await qr.simulateScan();
@@ -136,8 +139,8 @@ void main() {
 
   group('расписание', () {
     test('ответ, обогнанный более новым запросом, не затирает свежий', () async {
-      final (session, _) = await _session();
-      final repo = _SlowRepo(DemoStore(latency: Duration.zero));
+      final (session, base) = await _session();
+      final repo = _SlowRepo(base.s);
       final c = ScheduleController(session, repo);
       await c.reload();
       final sections = c.sections;
@@ -154,8 +157,8 @@ void main() {
     });
 
     test('двойное нажатие «Записаться» не шлёт второй запрос', () async {
-      final (session, _) = await _session();
-      final repo = _SlowRepo(DemoStore(latency: Duration.zero));
+      final (session, base) = await _session();
+      final repo = _SlowRepo(base.s);
       final c = ScheduleController(session, repo);
       await c.reload();
       final item = c.items.firstWhere((i) => i.section.requiresBooking && i.myBooking == null && !i.cancelled);

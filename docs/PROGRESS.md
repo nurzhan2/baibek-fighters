@@ -168,3 +168,19 @@ Kaspi Pay / Freedom Pay, Mobizon, Firebase, ключ ИИ, iOS-сборка, а�
 
 ### Как запустить
 `cd backend && sh scripts/restart_dev.sh --reseed` (локальный PostgreSQL :5432, Docker не нужен), `python scripts/admin_fuzz.py`, `python scripts/admin_audit.py`; `cd mobile && flutter test`; эмулятор: `flutter test integration_test/app_flow_test.dart -d emulator-5554 --dart-define=DEMO=true` (AVD `bf_pixel`, API 34 x86_64; ставить с `-memory 2048`).
+
+---
+
+## Этап s8b — правки после теста заказчика ✅
+
+### Что сделано
+* Демо без фейковых личных данных: профиль только из введённого на входе/онбординге; пропуск онбординга — нейтральное приветствие, пустые поля «Заполнить», пустые состояния (абонемент, стрик 0, дети, дневник, лидерборд). Каталог зала помечен как демо-заглушка. В демо можно купить абонемент, записаться, показать QR и «симулировать скан».
+* Бэкенд: демо-сид закрыт флагом вне dev (`tests/test_seed_guard.py`).
+* Звук: новый синтезированный колокол (`gong.wav` ×1 удар, `gong_end.wav` ×3), громче warning/tick, вибрация на гонге, аудио-контексты Android/iOS. Лицензии — `docs/ASSETS_LICENSES.md`.
+* Проверено: `flutter analyze` 0, `flutter test` зелёные (в т.ч. `no_fake_data_test`), pytest 125 зелёных (на PostgreSQL :5432). Пересобраны `dist/` APK, arm64 APK, AAB.
+
+### Не сделано и почему
+Реальный CC0-семпл гонга не скачан (синтез по варианту Б).
+
+### Как запустить
+Как в s8; для pytest при остановленном Docker: `DATABASE_URL`/`TEST_DATABASE_URL` на порт 5432.

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vibration/vibration.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 /// Настройки таймера (секунды).
@@ -153,7 +154,11 @@ class RoundTimerEngine {
 
 /// Воспроизведение звуков; в тестах подменяется заглушкой.
 abstract class TimerSounds {
+  /// Старт раунда: один удар колокола.
   Future<void> gong();
+
+  /// Конец раунда: серия из трёх ударов («дзынь-дзынь-дзынь»).
+  Future<void> gongEnd();
   Future<void> warning();
   Future<void> tick();
   Future<void> dispose();
@@ -162,6 +167,8 @@ abstract class TimerSounds {
 class NoSounds implements TimerSounds {
   @override
   Future<void> gong() async {}
+  @override
+  Future<void> gongEnd() async {}
   @override
   Future<void> warning() async {}
   @override
@@ -317,9 +324,11 @@ class RoundTimerController extends ChangeNotifier {
     for (final e in events) {
       switch (e) {
         case TimerEvent.roundStart:
-        case TimerEvent.roundEnd:
-          _vibrate(heavy: true);
+          _vibrate(heavy: true, gong: true);
           if (soundOn) sounds.gong();
+        case TimerEvent.roundEnd:
+          _vibrate(heavy: true, gong: true);
+          if (soundOn) sounds.gongEnd();
         case TimerEvent.tenSeconds:
           _vibrate();
           if (soundOn) sounds.warning();
@@ -331,9 +340,17 @@ class RoundTimerController extends ChangeNotifier {
     }
   }
 
-  void _vibrate({bool heavy = false}) {
+  /// На гонге — длинная вибрация-«удар» (три импульса); в остальных случаях короткий отклик.
+  void _vibrate({bool heavy = false, bool gong = false}) {
     if (!vibration) return;
     try {
+      if (gong) {
+        Vibration.hasVibrator().then((has) {
+          if (has == true) {
+            Vibration.vibrate(pattern: const [0, 350, 120, 350, 120, 350], intensities: const [0, 255, 0, 255, 0, 255]);
+          }
+        }).catchError((_) {});
+      }
       heavy ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
     } catch (_) {}
   }

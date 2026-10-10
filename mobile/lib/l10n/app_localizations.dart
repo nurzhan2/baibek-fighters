@@ -622,7 +622,7 @@ abstract class S {
   /// No description provided for @helloNoName.
   ///
   /// In ru, this message translates to:
-  /// **'Привет, боец!'**
+  /// **'Привет!'**
   String get helloNoName;
 
   /// No description provided for @membershipCard.
@@ -858,6 +858,30 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'Не удалось получить QR'**
   String get qrUnavailable;
+
+  /// No description provided for @qrSimulate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Симулировать скан'**
+  String get qrSimulate;
+
+  /// No description provided for @leaderboardEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пока никого в рейтинге'**
+  String get leaderboardEmpty;
+
+  /// No description provided for @leaderboardEmptySub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметьтесь на тренировке — и вы появитесь в рейтинге месяца'**
+  String get leaderboardEmptySub;
+
+  /// No description provided for @profileFill.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заполнить'**
+  String get profileFill;
 
   /// No description provided for @qrDemoHint.
   ///

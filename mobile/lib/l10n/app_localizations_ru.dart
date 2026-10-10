@@ -282,7 +282,7 @@ class SRu extends S {
   }
 
   @override
-  String get helloNoName => 'Привет, боец!';
+  String get helloNoName => 'Привет!';
 
   @override
   String get membershipCard => 'Абонемент';
@@ -436,6 +436,19 @@ class SRu extends S {
 
   @override
   String get qrUnavailable => 'Не удалось получить QR';
+
+  @override
+  String get qrSimulate => 'Симулировать скан';
+
+  @override
+  String get leaderboardEmpty => 'Пока никого в рейтинге';
+
+  @override
+  String get leaderboardEmptySub =>
+      'Отметьтесь на тренировке — и вы появитесь в рейтинге месяца';
+
+  @override
+  String get profileFill => 'Заполнить';
 
   @override
   String get qrDemoHint => 'Демо: удерживайте QR — имитация скана';

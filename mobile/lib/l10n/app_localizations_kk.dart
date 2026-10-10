@@ -283,7 +283,7 @@ class SKk extends S {
   }
 
   @override
-  String get helloNoName => 'Сәлем, жауынгер!';
+  String get helloNoName => 'Сәлем!';
 
   @override
   String get membershipCard => 'Абонемент';
@@ -421,6 +421,19 @@ class SKk extends S {
 
   @override
   String get qrUnavailable => 'QR алу мүмкін болмады';
+
+  @override
+  String get qrSimulate => 'Сканерлеуді имитациялау';
+
+  @override
+  String get leaderboardEmpty => 'Рейтингте әзірге ешкім жоқ';
+
+  @override
+  String get leaderboardEmptySub =>
+      'Жаттығуға келіңіз — айлық рейтингке түсесіз';
+
+  @override
+  String get profileFill => 'Толтыру';
 
   @override
   String get qrDemoHint =>

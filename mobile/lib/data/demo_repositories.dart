@@ -7,14 +7,15 @@ import 'api_client.dart';
 import 'repositories.dart';
 
 /// Состояние демо-режима: живёт в памяти, изменяется покупками, записями, «сканами».
-/// Данные подобраны как в ТЗ: 7/12 посещений, стрик 9, пояс «жёлтый» (одно посещение до оранжевого).
+/// Личных данных тут нет: клиент создаёт их сам (вход, онбординг, покупка, «скан»).
+/// Демо-контент ЗАЛА (секции, тренеры, расписание, тарифы, новости) — заглушка, его заменит админка.
 class DemoStore {
   final Duration latency;
   DemoStore({this.latency = const Duration(milliseconds: 150)}) {
     _seed();
   }
 
-  UserInfo user = const UserInfo(id: 1, phone: '+77011000001', lang: 'ru', onboarded: true, referralCode: 'BFK7M2Q');
+  UserInfo user = const UserInfo(id: 1, phone: '', lang: 'ru', onboarded: true, referralCode: 'BFK7M2Q');
   final profiles = <Profile>[];
   final memberships = <Membership>[];
   final payments = <Payment>[];
@@ -30,7 +31,7 @@ class DemoStore {
   int discount = 0;
   bool referralApplied = false;
 
-  /// Первый вход с чужого номера показывает онбординг (как у нового клиента); номер +77011000001 — «витринный», сразу главная.
+  /// Первый вход показывает онбординг, как у нового клиента.
   bool pendingOnboarding = true;
   int _id = 100;
   int nextId() => ++_id;
@@ -102,91 +103,14 @@ class DemoStore {
     const NewsItem(id: 3, title: 'Акция: приведи друга', body: 'Другу — скидка 10% на первый абонемент, тебе — +2 посещения после его покупки.'),
   ];
 
+  /// Профиль — пустой: имя, дата рождения, рост и вес появятся только из того, что человек введёт сам.
+  /// Ни абонементов, ни посещений, ни платежей, ни уведомлений заранее нет.
   void _seed() {
-    final today = almatyToday();
-    profiles.addAll(const [
-      Profile(id: 1, name: 'Ерлан Ахметов', birthDate: '1999-09-15', gender: 'm', heightCm: 176, weightKg: 80.5, experience: '1_3', goal: 'compete', sectionIds: [1, 2], targetWeightKg: 77, targetDate: '2026-12-10', weightClass: 'до 77 кг'),
-      Profile(id: 2, isChild: true, name: 'Алихан Ахметов', birthDate: '2016-03-01', gender: 'm', sectionIds: [6]),
-    ]);
-
-    memberships.addAll([
-      Membership(
-        id: 1, profileId: 1, planId: 20, name: 'Бокс + ММА · 12 занятий', sectionIds: const [2, 1], status: 'active',
-        visitsTotal: 12, visitsLeft: 5, startsOn: isoDate(today.subtract(const Duration(days: 7))),
-        endsOn: isoDate(today.add(const Duration(days: 23))), daysLeft: 23, freezeLimit: 1, freezeMaxDays: 14,
-      ),
-      Membership(
-        id: 2, profileId: 1, planId: 12, name: 'Бокс · 12 занятий', sectionIds: const [2], status: 'expired',
-        visitsTotal: 12, visitsLeft: 0, startsOn: isoDate(today.subtract(const Duration(days: 68))),
-        endsOn: isoDate(today.subtract(const Duration(days: 38))), daysLeft: 0, freezeLimit: 1, freezesUsed: 1,
-      ),
-      Membership(
-        id: 3, profileId: 2, planId: 16, name: 'Детские группы · 12 занятий', sectionIds: const [6], status: 'active',
-        visitsTotal: 12, visitsLeft: 8, startsOn: isoDate(today.subtract(const Duration(days: 14))),
-        endsOn: isoDate(today.add(const Duration(days: 16))), daysLeft: 16, freezeLimit: 1,
-      ),
-    ]);
-
-    payments.addAll([
-      Payment(id: 1, profileId: 1, planId: 20, planName: 'Бокс + ММА · 12 занятий', membershipId: 1, amount: 32000, method: 'kaspi', createdAt: DateTime.now().subtract(const Duration(days: 7)), paidAt: DateTime.now().subtract(const Duration(days: 7))),
-      Payment(id: 2, profileId: 1, planId: 12, planName: 'Бокс · 12 занятий', membershipId: 2, amount: 20000, method: 'cash', createdAt: DateTime.now().subtract(const Duration(days: 68)), paidAt: DateTime.now().subtract(const Duration(days: 68))),
-      Payment(id: 3, profileId: 2, planId: 16, planName: 'Детские группы · 12 занятий', membershipId: 3, amount: 20000, method: 'kaspi', createdAt: DateTime.now().subtract(const Duration(days: 14)), paidAt: DateTime.now().subtract(const Duration(days: 14))),
-    ]);
-
-    // 29 посещений: самое свежее — вчера, дальше примерно через день
-    final list = <Attendance>[];
-    var day = today.subtract(const Duration(days: 1));
-    for (var i = 0; i < 29; i++) {
-      final sec = i % 3 == 1 ? sections[0] : sections[1];
-      final hour = sec.id == 1 ? 19 : 18;
-      list.add(Attendance(
-        id: 200 - i,
-        date: isoDate(day),
-        checkedAt: DateTime(day.year, day.month, day.day, hour, 5 + i % 20).subtract(const Duration(hours: 5)).toUtc(),
-        section: SectionRef(id: sec.id, name: sec.name, color: sec.color, requiresBooking: sec.requiresBooking),
-        rating: i % 4 == 0 ? null : 4 + i % 2,
-      ));
-      day = day.subtract(Duration(days: i % 3 == 2 ? 3 : 1 + i % 2));
-    }
-    attendances[1] = list;
-    attendances[2] = [
-      for (var i = 0; i < 4; i++)
-        Attendance(
-          id: 300 - i,
-          date: isoDate(today.subtract(Duration(days: 2 + i * 3))),
-          checkedAt: DateTime.now().toUtc().subtract(Duration(days: 2 + i * 3)),
-          section: const SectionRef(id: 6, name: 'Детские группы', color: '#06B6D4'),
-          rating: 5,
-        ),
-    ];
-    streaks[1] = Streak(current: 9, best: 21, weekCurrent: 5, weekBest: 8, freezesLeft: 2, freezesPerMonth: 2, lastAttendance: list.first.date);
-    streaks[2] = Streak(current: 3, best: 4, weekCurrent: 2, weekBest: 2, freezesLeft: 2, lastAttendance: attendances[2]!.first.date);
-    earned[1] = {'first_visit', 'visits_10', 'visits_25', 'streak_5', 'weeks_4', 'early_bird'};
-    earned[2] = {'first_visit'};
-
-    final w = <WeightEntry>[];
-    const vals = [84.0, 83.4, 82.9, 82.1, 81.8, 81.2, 80.9, 80.5];
-    for (var i = 0; i < vals.length; i++) {
-      w.add(WeightEntry(
-        id: 400 + i,
-        date: isoDate(today.subtract(Duration(days: (vals.length - 1 - i) * 7))),
-        weightKg: vals[i],
-        measurements: i % 3 == 0 ? {'chest': 100.0 - i * 0.4, 'waist': 88.0 - i * 0.8, 'hips': 99.0 - i * 0.3} : const {},
-      ));
-    }
-    weights[1] = w;
-    weights[2] = [];
-    targets[1] = const TargetResult(targetWeightKg: 77, targetDate: '2026-12-10', weightClass: 'до 77 кг');
-
-    final now = DateTime.now().toUtc();
-    notifications.addAll([
-      AppNotification(id: 1, kind: 'low_visits', title: 'Осталось мало посещений', body: 'По абонементу «Бокс + ММА · 12 занятий» осталось 5 посещ.', data: const {'membership_id': 1}, createdAt: now.subtract(const Duration(hours: 3))),
-      AppNotification(id: 2, kind: 'achievement', title: 'Новая ачивка!', body: '«25 тренировок» — так держать, боец!', createdAt: now.subtract(const Duration(days: 1))),
-      AppNotification(id: 3, kind: 'class', title: 'Тренировка через 2 часа', body: 'ММА, 19:30 · Большой зал. Не забудь форму!', read: true, createdAt: now.subtract(const Duration(days: 2))),
-      AppNotification(id: 4, kind: 'schedule', title: 'Изменение расписания', body: 'Занятие по грэпплингу в четверг перенесено на 18:30.', read: true, createdAt: now.subtract(const Duration(days: 4))),
-      AppNotification(id: 5, kind: 'broadcast', title: 'Открытый турнир 25 октября', body: 'Регистрация у тренера до 20 октября. Приходите болеть и драться!', read: true, createdAt: now.subtract(const Duration(days: 6))),
-      AppNotification(id: 6, kind: 'expired', title: 'Абонемент закончился', body: '«Бокс · 12 занятий» истёк — продлите, чтобы не терять стрик.', data: const {'action': 'renew'}, read: true, createdAt: now.subtract(const Duration(days: 38))),
-    ]);
+    profiles.add(const Profile(id: 1));
+    attendances[1] = [];
+    streaks[1] = const Streak();
+    weights[1] = [];
+    earned[1] = {};
   }
 
   Future<T> run<T>(T Function() fn) async {
@@ -297,9 +221,9 @@ class DemoAuthRepository implements AuthRepository {
   Future<AuthSession> verifyOtp(String phone, String code, {String? referralCode}) => store.run(() {
         if (code != '0000') throw const ApiException(400, 'otp_invalid', 'Неверный код');
         _in = true;
-        final showcase = phone.replaceAll(RegExp(r'\D'), '') == '77011000001';
+        store.user = store.user.copyWith(phone: phone);
         var isNew = false;
-        if (!showcase && store.pendingOnboarding) {
+        if (store.pendingOnboarding) {
           store.pendingOnboarding = false;
           store.user = store.user.copyWith(onboarded: false);
           isNew = true;
@@ -552,20 +476,14 @@ class DemoGymRepository extends GymRepository {
 
   @override
   Future<Leaderboard> leaderboard({int? sectionId, String? month, int? profileId}) => s.run(() {
-        const names = ['Нурсултан А.', 'Айдос К.', 'Мадина С.', 'Тимур Б.', 'Ерлан А.', 'Динара Ж.', 'Арман Т.', 'Асель М.', 'Бекзат О.', 'Алия Р.'];
-        final myMonth = (s.attendances[profileId ?? 1] ?? const []).where((a) => a.date.startsWith(isoDate(almatyToday()).substring(0, 7))).length;
-        final counts = [14, 13, 12, 11, myMonth.clamp(0, 10), 9, 8, 7, 6, 5];
-        final rows = <LeaderboardEntry>[];
-        for (var i = 0; i < names.length; i++) {
-          rows.add(LeaderboardEntry(rank: 0, profileId: 500 + i, name: names[i], visits: counts[i], me: names[i] == 'Ерлан А.'));
-        }
-        rows.sort((a, b) => b.visits.compareTo(a.visits));
-        final ranked = [
-          for (var i = 0; i < rows.length; i++)
-            LeaderboardEntry(rank: i + 1, profileId: rows[i].profileId, name: rows[i].name, visits: rows[i].visits, me: rows[i].me),
-        ];
-        final mine = ranked.firstWhere((e) => e.me);
-        return Leaderboard(month: month ?? isoDate(almatyToday()).substring(0, 7), items: ranked, myRank: mine.rank, myVisits: mine.visits, hidden: s.user.hideFromLeaderboard);
+        // выдуманных людей нет: в рейтинге только сам клиент и только если у него есть посещения за месяц
+        final pid = profileId ?? 1;
+        final mo = month ?? isoDate(almatyToday()).substring(0, 7);
+        final mine = (s.attendances[pid] ?? const []).where((a) => a.date.startsWith(mo) && (sectionId == null || a.section?.id == sectionId)).length;
+        final hidden = s.user.hideFromLeaderboard;
+        final p = s.profile(pid);
+        final items = <LeaderboardEntry>[if (mine > 0 && !hidden) LeaderboardEntry(rank: 1, profileId: pid, name: p.name.isEmpty ? '—' : p.name, visits: mine, me: true)];
+        return Leaderboard(month: mo, items: items, myRank: items.isEmpty ? null : 1, myVisits: mine, hidden: hidden);
       });
 
   @override
@@ -629,7 +547,7 @@ class DemoGymRepository extends GymRepository {
   Future<void> unregisterDevice(String token) async {}
 
   @override
-  Future<ReferralInfo> referral() => s.run(() => ReferralInfo(code: s.user.referralCode, invited: 2, rewarded: 1, bonusVisitsEarned: 2, appliedCode: s.referralApplied));
+  Future<ReferralInfo> referral() => s.run(() => ReferralInfo(code: s.user.referralCode, invited: 0, rewarded: 0, bonusVisitsEarned: 0, appliedCode: s.referralApplied));
 
   @override
   Future<int> applyReferral(String code) => s.run(() {

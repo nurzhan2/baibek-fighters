@@ -35,9 +35,9 @@ class UserInfo {
         referralCode: _s(j['referral_code']),
       );
 
-  UserInfo copyWith({String? lang, bool? onboarded, bool? pushEnabled, bool? hideFromLeaderboard}) => UserInfo(
+  UserInfo copyWith({String? phone, String? lang, bool? onboarded, bool? pushEnabled, bool? hideFromLeaderboard}) => UserInfo(
         id: id,
-        phone: phone,
+        phone: phone ?? this.phone,
         lang: lang ?? this.lang,
         onboarded: onboarded ?? this.onboarded,
         pushEnabled: pushEnabled ?? this.pushEnabled,

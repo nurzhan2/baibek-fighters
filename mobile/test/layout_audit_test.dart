@@ -2,6 +2,7 @@
 // ru и kk, обычный и увеличенный шрифт. Любая ошибка фреймворка (RenderFlex overflow,
 // исключение в build) попадает в список и роняет тест с перечнем экранов.
 import 'package:baibek_fighters/app.dart';
+import 'helpers/demo_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -19,7 +20,7 @@ Future<void> _settle(WidgetTester t) async {
   }
 }
 
-Future<List<String>> _run(WidgetTester tester, {required Size size, required String lang, required double scale, String phone = '+77011000001'}) async {
+Future<List<String>> _run(WidgetTester tester, {required Size size, required String lang, required double scale, bool populated = true, String phone = '+77011000001'}) async {
   SharedPreferences.setMockInitialValues({'lang': lang});
   tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
@@ -43,6 +44,15 @@ Future<List<String>> _run(WidgetTester tester, {required Size size, required Str
   try {
   final deps = AppDeps.demo(latency: Duration.zero);
   await deps.auth.verifyOtp(phone, '0000');
+  if (populated) {
+    // клиент с данными: профиль, абонемент, посещение, ребёнок
+    await onboardClient(deps.repo);
+    await deps.repo.simulateScan(1);
+    await deps.repo.addChild({'name': 'Тест Ребёнок', 'birth_date': '2016-03-01', 'section_ids': [6]});
+  } else {
+    // онбординг пропущен: пустой профиль и пустые состояния на всех экранах
+    await deps.repo.onboarding({});
+  }
   await tester.pumpWidget(BaibekApp(deps: deps));
   await _settle(tester);
 
@@ -80,5 +90,13 @@ void main() {
         });
       }
     }
+  }
+
+  // пустой клиент (онбординг пропущен) — честные пустые состояния без переполнений
+  for (final lang in const ['ru', 'kk']) {
+    testWidgets('вёрстка пустого клиента 360x640 $lang x1.3', (tester) async {
+      final problems = await _run(tester, size: const Size(360, 640), lang: lang, scale: 1.3, populated: false);
+      expect(problems, isEmpty, reason: problems.toSet().join('\n'));
+    });
   }
 }

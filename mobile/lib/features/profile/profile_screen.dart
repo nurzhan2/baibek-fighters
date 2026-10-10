@@ -74,6 +74,12 @@ class ProfileScreen extends StatelessWidget {
                           session.user?.phone ?? '',
                           style: AppTheme.caption.copyWith(fontSize: 14),
                         ),
+                        // имени нет — вместо выдуманного значения зовём заполнить профиль
+                        if (p.name.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(s.profileFill, style: AppTheme.title(13, color: AppColors.lime)),
+                          ),
                         if (belt != null) ...[
                           const SizedBox(height: 10),
                           Row(

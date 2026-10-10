@@ -1,5 +1,6 @@
 """Демо-данные: python -m app.seed
-Идемпотентен: если зал уже заполнен — ничего не делает (--force пересоздаёт данные)."""
+Идемпотентен: если зал уже заполнен — ничего не делает (--force пересоздаёт данные).
+Только для dev/демо-стендов: при APP_ENV != dev нужен флаг --i-know-this-is-demo; прод стартует через app.bootstrap."""
 import asyncio
 import random
 import sys
@@ -221,6 +222,11 @@ async def seed(force: bool = False) -> None:
 
 
 async def main() -> None:
+    # Сид создаёт выдуманных клиентов и известные пароли: на проде только с явным подтверждением.
+    from app.config import settings
+    if not settings.is_dev and "--i-know-this-is-demo" not in sys.argv:
+        raise SystemExit("APP_ENV != dev: демо-сид создаёт фейковых клиентов. Для прода используйте python -m app.bootstrap "
+                         "(или добавьте --i-know-this-is-demo для демо-стенда).")
     await seed(force="--force" in sys.argv)
     await engine.dispose()
 

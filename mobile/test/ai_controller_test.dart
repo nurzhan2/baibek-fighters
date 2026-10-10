@@ -6,15 +6,21 @@ import 'package:baibek_fighters/core/format.dart';
 import 'package:baibek_fighters/data/api_client.dart';
 import 'package:baibek_fighters/data/demo_ai_repository.dart';
 import 'package:baibek_fighters/data/demo_repositories.dart';
+import 'package:baibek_fighters/models/ai_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/demo_client.dart';
+
+late DemoStore store;
+
 Future<(SessionController, AiController)> setup() async {
   SharedPreferences.setMockInitialValues({});
-  final store = DemoStore(latency: Duration.zero);
+  store = DemoStore(latency: Duration.zero);
   final session = SessionController(DemoAuthRepository(store), DemoGymRepository(store));
   await session.boot();
   await session.verify('+77011000001', '0000');
+  await onboardClient(DemoGymRepository(store), session: session);
   return (session, AiController(session, DemoAiRepository(store)));
 }
 
@@ -27,9 +33,12 @@ void main() {
     final d = ai.day!;
     expect(d.norm.ready, isTrue);
     expect(d.norm.kcal, greaterThan(2000));
-    expect(d.items.length, 3);
-    expect(d.totals.kcal, 410 + 525 + 215);
-    expect(d.meal('lunch').single.name, 'Плов с говядиной');
+    // дневник нового клиента пуст; запись появляется только после того, как её добавили
+    expect(d.items, isEmpty);
+    expect(d.totals.kcal, 0);
+    await ai.saveFood([const RecognizedFood(name: 'Плов', grams: 300, kcal: 525, protein: 22, fat: 23, carbs: 57, confidence: 1)], 'lunch');
+    expect(ai.day!.totals.kcal, 525);
+    expect(ai.day!.meal('lunch').single.name, 'Плов');
   });
 
   test('распознавание → правка → сохранение попадает в дневник и считается в сумме', () async {
@@ -52,6 +61,7 @@ void main() {
   test('правка и удаление записи', () async {
     final (_, ai) = await setup();
     await ai.reload();
+    await ai.saveFood([const RecognizedFood(name: 'Плов', grams: 300, kcal: 525, protein: 22, fat: 23, carbs: 57, confidence: 1)], 'lunch');
     final e = ai.day!.items.first;
     await ai.editFood(e, kcal: 100, name: 'Каша');
     expect(ai.day!.items.firstWhere((x) => x.id == e.id).kcal, 100);
@@ -59,12 +69,12 @@ void main() {
     expect(ai.day!.items.any((x) => x.id == e.id), isFalse);
   });
 
-  test('переключение дней: вчера есть записи, в будущее нельзя', () async {
+  test('переключение дней: вчера пусто, в будущее нельзя', () async {
     final (_, ai) = await setup();
     await ai.reload();
     await ai.shiftDay(-1);
     expect(ai.isToday, isFalse);
-    expect(ai.day!.items.length, 3);
+    expect(ai.day!.items, isEmpty);
     final yesterday = ai.date;
     await ai.shiftDay(1);
     expect(ai.isToday, isTrue);
@@ -100,6 +110,8 @@ void main() {
       expect(d.meals.length, 4);
     }
     // профиль ребёнка без роста и веса — нормы нет
+    await DemoGymRepository(store).addChild({'name': 'Тест Ребёнок', 'birth_date': '2016-03-01'});
+    await session.refreshMe();
     final child = session.profiles.firstWhere((p) => p.isChild);
     session.selectProfile(child.id);
     await ai.reload();

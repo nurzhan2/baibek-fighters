@@ -94,11 +94,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _content(BuildContext context, HomeController c, HomeData d, SessionController session, S s) {
     final lang = session.lang;
     final m = d.membership;
-    // приветствие берём из существующих строк («Привет, Ерлан!») и делим на две строки героя
+    // Без имени (онбординг пропущен) приветствие нейтральное: никаких выдуманных имён и «бойцов».
     final kk = lang == 'kk';
-    final line1 = kk ? 'Жекпеге дайынсың,' : 'Готов к бою,';
-    final name = d.profile.firstName.isEmpty ? (kk ? 'чемпион' : 'боец') : d.profile.firstName;
-    final line2 = '$name?';
+    final hasName = d.profile.firstName.isNotEmpty;
+    final line1 = hasName ? (kk ? 'Жекпеге дайынсың,' : 'Готов к бою,') : (kk ? 'Сәлем!' : 'Привет!');
+    final line2 = hasName ? '${d.profile.firstName}?' : (kk ? 'Жекпеге дайынсың ба?' : 'Готов к бою?');
     final sc = context.watch<ScheduleController>();
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),

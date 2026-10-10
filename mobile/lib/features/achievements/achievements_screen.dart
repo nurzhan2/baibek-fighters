@@ -281,7 +281,7 @@ class _BoardTab extends StatelessWidget {
       Text(s.leaderboardMonth(Fmt.monthYear(c.month, lang)), style: AppTheme.title(14, color: AppColors.text2)),
       const SizedBox(height: 12),
       if (board == null || board.items.isEmpty)
-        const SizedBox(height: 200, child: EmptyState(icon: Iconsax.ranking_copy, text: '—'))
+        SizedBox(height: 260, child: EmptyState(icon: Iconsax.ranking_copy, text: s.leaderboardEmpty, sub: s.leaderboardEmptySub))
       else ...[
         for (final e in board.items) Padding(padding: const EdgeInsets.only(bottom: 8), child: LeaderboardRow(entry: e)),
         if (board.myRank != null && !board.items.any((e) => e.me))

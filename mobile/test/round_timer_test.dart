@@ -133,6 +133,8 @@ class _FakeSounds implements TimerSounds {
   @override
   Future<void> gong() async => gongs++;
   @override
+  Future<void> gongEnd() async => gongs++;
+  @override
   Future<void> warning() async => warnings++;
   @override
   Future<void> tick() async => ticks++;

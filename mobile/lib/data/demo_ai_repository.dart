@@ -11,12 +11,10 @@ import 'demo_repositories.dart';
 /// (серверная формула зеркалится в `calcNorm`), поэтому числа в демо совпадают с реальными.
 class DemoAiRepository implements AiRepository {
   final DemoStore s;
-  DemoAiRepository(this.s) {
-    _seed();
-  }
+  DemoAiRepository(this.s);
 
   static const _limit = 20;
-  int _used = 3;
+  int _used = 0;
   int _nextId = 1000;
   int _recognized = 0;
   final _food = <int, List<FoodEntry>>{};
@@ -37,21 +35,6 @@ class DemoAiRepository implements AiRepository {
       RecognizedFood(name: 'Хлеб цельнозерновой', grams: 50, kcal: 120, protein: 5, fat: 1.5, carbs: 22, confidence: 0.7),
     ],
   ];
-
-  void _seed() {
-    final today = isoDate(almatyToday());
-    _food[1] = [
-      FoodEntry(id: 1, date: today, meal: 'breakfast', name: 'Овсянка с бананом и орехами', grams: 280, kcal: 410, protein: 13, fat: 12, carbs: 62, source: 'manual'),
-      FoodEntry(id: 2, date: today, meal: 'lunch', name: 'Плов с говядиной', grams: 300, kcal: 525, protein: 22, fat: 23, carbs: 57, source: 'photo'),
-      FoodEntry(id: 3, date: today, meal: 'snack', name: 'Творог 5% с мёдом', grams: 150, kcal: 215, protein: 21, fat: 8, carbs: 14, source: 'manual'),
-    ];
-    final y = isoDate(almatyToday().subtract(const Duration(days: 1)));
-    _food[1]!.addAll([
-      FoodEntry(id: 4, date: y, meal: 'breakfast', name: 'Яичница из 3 яиц', grams: 180, kcal: 290, protein: 19, fat: 22, carbs: 3),
-      FoodEntry(id: 5, date: y, meal: 'lunch', name: 'Лагман', grams: 400, kcal: 520, protein: 26, fat: 18, carbs: 62, source: 'photo'),
-      FoodEntry(id: 6, date: y, meal: 'dinner', name: 'Гречка с курицей', grams: 330, kcal: 470, protein: 52, fat: 8, carbs: 46),
-    ]);
-  }
 
   CalorieNorm _norm(int profileId) {
     final p = s.profile(profileId);

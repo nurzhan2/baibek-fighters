@@ -4,13 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/demo_client.dart';
+
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('ru');
     await initializeDateFormatting('kk');
   });
 
-  testWidgets('главная в демо-режиме: карта абонемента, стрик, нижняя навигация', (tester) async {
+  testWidgets('главная клиента с купленным абонементом: карта абонемента, стрик, нижняя навигация', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
@@ -18,6 +20,8 @@ void main() {
 
     final deps = AppDeps.demo(latency: Duration.zero);
     await deps.auth.verifyOtp('+77011000001', '0000');
+    await onboardClient(deps.repo);
+    await deps.repo.simulateScan(1);
     await tester.pumpWidget(BaibekApp(deps: deps));
     // кольцо и счётчики анимируются, а огонёк стрика пульсирует бесконечно — pumpAndSettle не годится
     for (var i = 0; i < 8; i++) {
@@ -27,9 +31,9 @@ void main() {
     // герой: «Готов к бою» капсом в две строки, плитки абонемента и стрика
     expect(find.textContaining('ГОТОВ К БОЮ,', findRichText: true), findsOneWidget);
     expect(find.text('Абонемент'), findsOneWidget);
-    expect(find.textContaining(' / 12'), findsOneWidget);
+    expect(find.textContaining(' / 20'), findsOneWidget);
     expect(find.text('Стрик'), findsOneWidget);
-    expect(find.text('9'), findsWidgets); // стрик
+    expect(find.text('1'), findsWidgets); // стрик
     expect(find.text('Мой QR'), findsWidgets);
     // чипы секций под плитками: «Все» + секции зала
     expect(find.text('Все'), findsOneWidget);

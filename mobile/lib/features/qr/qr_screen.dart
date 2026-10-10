@@ -133,10 +133,20 @@ class _QrScreenState extends State<QrScreen> {
                     const SizedBox(height: 22),
                     _countdown(s),
                     const SizedBox(height: 18),
-                    Text(profile.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(20)),
+                    if (profile.name.isNotEmpty) Text(profile.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(20)),
                     if (home?.membership != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(home!.membership!.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.caption.copyWith(fontSize: 14))),
                     const SizedBox(height: 10),
                     Text(_qr.isDemo ? s.qrDemoHint : s.qrLive, textAlign: TextAlign.center, style: AppTheme.title(13, color: _qr.isDemo ? AppColors.warm : AppColors.text3, w: _qr.isDemo ? FontWeight.w500 : FontWeight.w400)),
+                    // Демо: видимая кнопка вместо скрытого долгого нажатия — так тренеру проще показать отметку.
+                    if (_qr.isDemo)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: OutlinedButton.icon(
+                          onPressed: _simulate,
+                          icon: const Icon(Iconsax.scan_copy, size: 18),
+                          label: Text(s.qrSimulate),
+                        ),
+                      ),
                   ]),
                 ),
               ),
@@ -148,6 +158,11 @@ class _QrScreenState extends State<QrScreen> {
         ConfettiBurst(controller: _confetti),
       ]),
     );
+  }
+
+  Future<void> _simulate() async {
+    await _qr.simulateScan();
+    if (_qr.error != null && mounted) showError(context, _qr.error!);
   }
 
   Widget _qrBox(S s, QrToken? token) {
