@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Attendance, Profile, ScheduleSlot, Section, User
 from app.security import mark_qr_used, parse_qr_token, qr_is_used
 from app.services import achievements, app_settings
+from app.services.app_config import notif_text
 from app.services.memberships import effective_status, membership_dict, profile_memberships
 from app.services.notifications import notify
 from app.services.schedule import slot_end, slot_start, slots_for_range
@@ -141,8 +142,8 @@ async def check_in(
 
     # напоминание «осталось N посещений» сразу при списании
     if chosen.visits_left is not None and chosen.visits_left == int(cfg["remind_low_visits"]) > 0:
-        await notify(session, user.id, "low_visits", "Осталось мало посещений",
-                     f"По абонементу «{chosen.name}» осталось {chosen.visits_left} посещ.",
+        await notify(session, user.id, "low_visits",
+                     *notif_text(cfg, "low_visits", plan=chosen.name, left=chosen.visits_left),
                      profile_id=profile.id, data={"membership_id": chosen.id},
                      dedupe=f"low_visits:{chosen.id}")
     for a in new_ach:

@@ -13,7 +13,7 @@ from app.services import ratelimit
 from app.services.attendance import check_in
 from app.services.memberships import create_membership
 from app.timeutil import now_utc
-from tests.helpers import login, make_plan, make_section, make_staff, make_user
+from tests.helpers import image_bytes, login, make_plan, make_section, make_staff, make_user
 from tests.test_admin import admin_login
 
 
@@ -177,8 +177,12 @@ async def test_upload_rejects_fake_image(client):
     h = await login(client)
     fake = {"file": ("a.png", b"<html><script>alert(1)</script></html>", "image/png")}
     assert (await client.post("/api/v1/me/avatar", files=fake, headers=h)).status_code == 415
-    real = {"file": ("a.png", b"\x89PNG\r\n\x1a\n" + b"0" * 20, "image/png")}
-    assert (await client.post("/api/v1/me/avatar", files=real, headers=h)).status_code == 200
+    # правильная сигнатура, но внутри мусор — Pillow не откроет
+    sig_only = {"file": ("a.png", b"\x89PNG\r\n\x1a\n" + b"0" * 20, "image/png")}
+    assert (await client.post("/api/v1/me/avatar", files=sig_only, headers=h)).status_code == 415
+    real = {"file": ("a.png", image_bytes(), "image/png")}
+    r = await client.post("/api/v1/me/avatar", files=real, headers=h)
+    assert r.status_code == 200 and r.json()["avatar_url"].endswith(".webp")
 
 
 def test_prod_flags_default_secrets():

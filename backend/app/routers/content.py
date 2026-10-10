@@ -1,8 +1,8 @@
-"""Конфиг зала, новости, уведомления, устройства, рефералы, пробное занятие, прогресс (вес)."""
+"""Конфиг зала и приложения (CMS), новости, тренажёры, уведомления, устройства, рефералы, пробное занятие, вес."""
 import datetime as dt
 from datetime import date
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -10,9 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.deps import api_error, current_user, own_profile
-from app.models import (DeviceToken, News, Notification, Referral, Section, TrialRequest, User, WeightLog)
-from app.services.ai import provider
-from app.services import app_settings, referrals
+from app.models import (DeviceToken, Equipment, News, Notification, Referral, Section, TrialRequest, User, WeightLog)
+from app.services import app_config, app_settings, referrals
 from app.timeutil import local_today, now_utc
 
 router = APIRouter(tags=["content"])
@@ -21,22 +20,55 @@ router = APIRouter(tags=["content"])
 # ---------- конфиг (без авторизации: нужен до входа — название, цвета, лого) ----------
 @router.get("/config")
 async def public_config(session: AsyncSession = Depends(get_session)):
-    cfg = await app_settings.get_all(session)
-    out = {k: cfg[k] for k in app_settings.PUBLIC_KEYS}
-    # приложению отдаём «реально работает», а не просто галочку в админке (нужен ещё ключ на сервере)
-    out["ai_enabled"] = bool(cfg["ai_enabled"]) and provider.is_configured()
-    return out
+    """Старый формат (до s9) — для уже установленных сборок. Новые читают `/app/config`."""
+    return app_config.legacy_config(await app_config.build(session))
 
 
-# ---------- новости ----------
+async def app_config_endpoint(request: Request, response: Response, session: AsyncSession = Depends(get_session)):
+    """Бренд + фото-слоты + тексты + версия. ETag = версия: если не менялось — 304 без тела."""
+    doc = await app_config.build(session)
+    etag = f'"{doc["version"]}"'
+    # приложение каждый раз переспрашивает сервер, но качает тело только после правок в админке
+    headers = {"ETag": etag, "Cache-Control": "no-cache"}
+    if etag in [t.strip() for t in request.headers.get("if-none-match", "").split(",")]:
+        return Response(status_code=304, headers=headers)
+    response.headers.update(headers)
+    return doc
+
+
+router.add_api_route("/app/config", app_config_endpoint, methods=["GET"])
+
+
+# ---------- новости и баннеры ----------
+def published_news():
+    now = now_utc()
+    return select(News).where(
+        News.active.is_(True), (News.starts_at.is_(None)) | (News.starts_at <= now),
+        (News.ends_at.is_(None)) | (News.ends_at >= now)).order_by(
+        (News.kind == "banner").desc(), News.sort, News.id.desc())
+
+
+def news_dict(n: News) -> dict:
+    return {"id": n.id, "kind": n.kind, "title": n.title, "title_kk": n.title_kk, "body": n.body, "body_kk": n.body_kk,
+            "image_url": n.image_url, "link_url": n.link_url, "button_label": n.button_label,
+            "button_label_kk": n.button_label_kk,
+            "starts_at": n.starts_at.isoformat() if n.starts_at else None,
+            "created_at": n.created_at.isoformat() if n.created_at else None}
+
+
 @router.get("/news")
 async def list_news(user: User = Depends(current_user), session: AsyncSession = Depends(get_session)):
-    now = now_utc()
-    rows = (await session.execute(select(News).where(
-        News.active.is_(True), (News.starts_at.is_(None)) | (News.starts_at <= now),
-        (News.ends_at.is_(None)) | (News.ends_at >= now)).order_by(News.id.desc()))).scalars().all()
-    return {"items": [{"id": n.id, "title": n.title, "body": n.body, "image_url": n.image_url,
-                       "link_url": n.link_url, "created_at": n.created_at.isoformat()} for n in rows]}
+    rows = (await session.execute(published_news())).scalars().all()
+    return {"items": [news_dict(n) for n in rows]}
+
+
+# ---------- тренажёры и инвентарь (для ИИ-планов и экрана зала) ----------
+@router.get("/equipment")
+async def list_equipment(user: User = Depends(current_user), session: AsyncSession = Depends(get_session)):
+    rows = (await session.execute(select(Equipment).where(Equipment.active.is_(True))
+            .order_by(Equipment.sort, Equipment.id))).scalars().all()
+    return {"items": [{"id": e.id, "name": e.name, "name_kk": e.name_kk, "photo_url": e.photo_url,
+                       "quantity": e.quantity, "muscle_group": e.muscle_group} for e in rows]}
 
 
 # ---------- уведомления ----------

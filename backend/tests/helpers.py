@@ -1,4 +1,7 @@
+import io
 from datetime import time, timedelta
+
+from PIL import Image
 
 from app.models import Plan, Profile, ScheduleSlot, Section, Staff, User
 from app.security import hash_password
@@ -55,3 +58,10 @@ async def login(client, phone="+77001112233") -> dict:
     r = await client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": "0000"})
     assert r.status_code == 200, r.text
     return {"Authorization": "Bearer " + r.json()["access_token"]}
+
+
+def image_bytes(w: int = 40, h: int = 30, fmt: str = "PNG", mode: str = "RGB") -> bytes:
+    """Настоящая картинка: сервер теперь открывает и перекодирует загрузки, сигнатуры мало."""
+    buf = io.BytesIO()
+    Image.new(mode, (w, h), (200, 30, 30) if mode == "RGB" else (200, 30, 30, 120)).save(buf, fmt)
+    return buf.getvalue()

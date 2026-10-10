@@ -5,27 +5,42 @@
 <form method="post" action="/admin/plans/save"><input type="hidden" name="csrf" value="{{ csrf }}">
   {% if p %}<input type="hidden" name="id" value="{{ p.id }}">{% endif %}
   <div class="row">
-    <div style="flex:2"><label>Название</label><input name="name" value="{{ p.name if p else '' }}" required></div>
+    <div style="flex:2"><label>Название (рус.)</label><input name="name" maxlength="120" value="{{ p.name if p else '' }}" required></div>
+    <div style="flex:2"><label>Название (каз.)</label><input name="name_kk" maxlength="120" value="{{ p.name_kk if p else '' }}" placeholder="пусто = как по-русски"></div>
+  </div>
+  <div class="row">
     <div><label>Цена, ₸</label><input type="number" min="0" name="price" value="{{ p.price if p else 20000 }}" required></div>
     <div><label>Посещений (пусто = безлимит)</label><input type="number" min="1" name="visits" value="{{ p.visits if p and p.visits else ('' if p else 12) }}"></div>
     <div><label>Срок, дней</label><input type="number" min="1" name="duration_days" value="{{ p.duration_days if p else 30 }}"></div>
-  </div>
-  <div class="row">
+    <div><label>Для кого</label><select name="audience">{% for k, n in [('all', 'Все'), ('adults', 'Взрослые'), ('kids', 'Дети')] %}<option value="{{ k }}" {{ 'selected' if p and p.audience == k }}>{{ n }}</option>{% endfor %}</select></div>
     <div><label>Порядок</label><input type="number" name="sort" value="{{ p.sort if p else 0 }}"></div>
   </div>
   <label>Секции (несколько = комбо)</label>
   <div class="row">{% for s in sections %}<label class="chk auto"><input type="checkbox" name="section_ids" value="{{ s.id }}" {{ 'checked' if p and s.id in p.section_ids }}> {{ s.name }}</label>{% endfor %}</div>
-  <label>Описание</label><textarea name="description">{{ p.description if p else '' }}</textarea>
+  <div class="grid g2">
+    <div><label>Описание (рус.)</label><textarea name="description">{{ p.description if p else '' }}</textarea></div>
+    <div><label>Описание (каз.)</label><textarea name="description_kk">{{ p.description_kk if p else '' }}</textarea></div>
+  </div>
+  <details><summary>Акция</summary>
+    <p class="muted" style="font-size:13px">Старая цена показывается зачёркнутой рядом с текущей, ярлык — на фото тарифа. После даты окончания акция исчезает сама.</p>
+    <div class="row">
+      <div><label>Старая цена, ₸</label><input type="number" min="1" name="old_price" value="{{ p.old_price if p and p.old_price else '' }}"></div>
+      <div><label>Ярлык (рус.)</label><input name="promo_label" maxlength="60" value="{{ p.promo_label if p else '' }}" placeholder="−20 % до 31 октября"></div>
+      <div><label>Ярлык (каз.)</label><input name="promo_label_kk" maxlength="60" value="{{ p.promo_label_kk if p else '' }}"></div>
+      <div><label>Акция до</label><input type="date" name="promo_until" value="{{ p.promo_until or '' if p else '' }}"></div>
+    </div>
+  </details>
   <div class="row" style="margin-top:8px">
     <label class="chk auto"><input type="checkbox" name="start_on_first_visit" {{ 'checked' if p and p.start_on_first_visit }}> Срок считать с первого посещения</label>
-    <label class="chk auto"><input type="checkbox" name="active" {{ 'checked' if not p or p.active }}> Активен</label>
+    <label class="chk auto"><input type="checkbox" name="active" {{ 'checked' if not p or p.active }}> Показывать в приложении</label>
     <div class="auto"><button>Сохранить</button></div></div>
 </form>
 {% endmacro %}
 <h1>Тарифы</h1>
 {% for p in plans %}
-<div class="card"><b>{{ p.name }}</b> — {{ p.price|money }} · {{ p.visits or 'безлимит' }}{% if p.visits %} посещ.{% endif %} · {{ p.duration_days }} дн.
-  {% if not p.active %}<span class="pill expired">скрыт</span>{% endif %}
+<div class="card"><b>{{ p.name }}</b> — {% if p.old_price and p.old_price > p.price %}<s class="muted">{{ p.old_price|money }}</s> {% endif %}{{ p.price|money }} · {{ p.visits or 'безлимит' }}{% if p.visits %} посещ.{% endif %} · {{ p.duration_days }} дн.
+  · {{ {'all': 'все', 'adults': 'взрослые', 'kids': 'дети'}[p.audience] }}
+  {% if not p.active %}<span class="pill expired">скрыт</span>{% endif %}{% if p.promo_label %} <span class="pill new">{{ p.promo_label }}</span>{% endif %}
   <div class="muted">{% for sid in p.section_ids %}{{ snames.get(sid, sid) }}{{ ', ' if not loop.last }}{% endfor %}</div>
   <details><summary>Изменить</summary>{{ form(p) }}</details></div>
 {% endfor %}

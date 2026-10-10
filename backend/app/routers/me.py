@@ -201,9 +201,8 @@ async def home(profile_id: int | None = None, user: User = Depends(current_user)
                 next_class["minutes_until"] = int((slot_start(slot, d) - now).total_seconds() // 60)
                 break
 
-    news = (await session.execute(select(News).where(
-        News.active.is_(True), (News.starts_at.is_(None)) | (News.starts_at <= now_utc()),
-        (News.ends_at.is_(None)) | (News.ends_at >= now_utc())).order_by(News.id.desc()).limit(10))).scalars().all()
+    from app.routers.content import news_dict, published_news
+    news = (await session.execute(published_news().limit(10))).scalars().all()
     unread = (await session.execute(select(func.count()).select_from(Notification).where(
         Notification.user_id == user.id, Notification.read_at.is_(None)))).scalar_one()
     total = await achievements.total_visits(session, p.id)
@@ -213,8 +212,7 @@ async def home(profile_id: int | None = None, user: User = Depends(current_user)
         "memberships_count": len(mems),
         "streak": streak_dict(state),
         "week": week, "next_class": next_class,
-        "news": [{"id": n.id, "title": n.title, "body": n.body, "image_url": n.image_url,
-                  "link_url": n.link_url} for n in news],
+        "news": [news_dict(n) for n in news],
         "unread_notifications": unread, "level": await achievements.belt_for(session, total),
         "total_visits": total,
     }

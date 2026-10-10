@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Фото приложения{% endblock %}
+{% block content %}
+<h1>Фото приложения</h1>
+<p class="muted">Каждое место в приложении — «слот». Загрузите своё фото — приложение покажет его вместо встроенного (сервер уменьшит до 1600 px и сожмёт в WebP). «Вернуть встроенное» — удалить своё. Фото секций и тренеров меняются в их разделах.</p>
+<div class="slots">
+{% for key, title, where, aspect in slots %}{% set own = current.get(key) %}
+  <div class="slotcard" id="{{ key }}">
+    <div class="ph" style="background-image:url('{{ own or '/admin/static/slots/' ~ key ~ '.webp' }}');aspect-ratio:{{ aspect|replace(':', '/') }};{% if key == 'hero_inline' %}background-size:contain;background-color:#E9B07F{% endif %}">
+      <span class="tag">{{ 'своё фото' if own else 'встроенное' }}</span></div>
+    <div class="body">
+      <b>{{ title }}</b><span class="muted" style="font-size:13px">{{ where }} · {{ aspect }}</span>
+      <form method="post" action="/admin/photos/{{ key }}/upload" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required onchange="this.form.submit()"></form>
+      {% if own %}<form method="post" action="/admin/photos/{{ key }}/reset"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Вернуть встроенное</button></form>{% endif %}
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}

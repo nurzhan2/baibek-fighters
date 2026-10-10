@@ -10,14 +10,21 @@ from app.deps import api_error, current_user, own_profile
 from app.models import Membership, Payment, Plan, Profile, User
 from app.services.memberships import membership_dict, membership_query, profile_memberships, record_sale
 from app.services.payments import ProviderUnavailable, get_provider
+from app.timeutil import local_today
 
 router = APIRouter(tags=["billing"])
 
 
 def plan_dict(p: Plan) -> dict:
-    return {"id": p.id, "name": p.name, "description": p.description, "section_ids": list(p.section_ids),
+    promo = p.old_price is not None and p.old_price > p.price and (p.promo_until is None or p.promo_until >= local_today())
+    return {"id": p.id, "name": p.name, "name_kk": p.name_kk, "description": p.description,
+            "description_kk": p.description_kk, "section_ids": list(p.section_ids), "audience": p.audience,
             "price": p.price, "visits": p.visits, "duration_days": p.duration_days,
-            "start_on_first_visit": p.start_on_first_visit}
+            "start_on_first_visit": p.start_on_first_visit,
+            # акция: старая цена зачёркнута; после promo_until ярлык и старая цена исчезают сами
+            "old_price": p.old_price if promo else None, "promo_label": p.promo_label if promo else "",
+            "promo_label_kk": p.promo_label_kk if promo else "",
+            "promo_until": p.promo_until.isoformat() if promo and p.promo_until else None}
 
 
 def payment_dict(p: Payment) -> dict:

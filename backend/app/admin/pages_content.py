@@ -1,4 +1,4 @@
-"""Новости, рассылки, настройки, сотрудники, платежи, журнал действий."""
+"""Новости и баннеры, рассылки, настройки, сотрудники и роли, платежи, журнал действий."""
 import re
 from datetime import datetime
 
@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.admin.common import flash, render, require
+from app.admin.common import ROLE_RIGHTS, flash, render, require
 from app.config import settings
 from app.db import get_session
 from app.services.ai import provider
@@ -16,8 +16,8 @@ from app.security import hash_password
 from app.services import app_settings
 from app.services.audit import audit
 from app.services.broadcast import all_user_ids, notify_many, phones_user_ids, section_user_ids
-from app.services.uploads import save_image
-from app.timeutil import TZ
+from app.services.uploads import remove_uploaded, save_image
+from app.timeutil import TZ, now_utc
 
 router = APIRouter()
 
@@ -38,12 +38,15 @@ def _parse_local(v: str) -> datetime | None:
 @router.get("/news")
 async def news_page(request: Request, staff: Staff = Depends(require("admin")),
                     session: AsyncSession = Depends(get_session)):
-    items = (await session.execute(select(News).order_by(News.id.desc()))).scalars().all()
-    return await render(request, "news.html", staff, session, active="news", items=items)
+    items = (await session.execute(select(News).order_by((News.kind == "banner").desc(), News.sort,
+                                                         News.id.desc()))).scalars().all()
+    return await render(request, "news.html", staff, session, active="news", items=items, now=now_utc())
 
 
 @router.post("/news/save")
 async def news_save(request: Request, id: int | None = Form(None), title: str = Form(...), body: str = Form(""),
+                    title_kk: str = Form(""), body_kk: str = Form(""), kind: str = Form("news"), sort: int = Form(0),
+                    button_label: str = Form(""), button_label_kk: str = Form(""),
                     link_url: str = Form(""), starts_at: str = Form(""), ends_at: str = Form(""),
                     active: bool = Form(False), image: UploadFile | None = File(None),
                     staff: Staff = Depends(require("admin")), session: AsyncSession = Depends(get_session)):
@@ -58,10 +61,19 @@ async def news_save(request: Request, id: int | None = Form(None), title: str = 
     if link and not link.lower().startswith(("http://", "https://")):
         flash(request, "Ссылка должна начинаться с http:// или https://", "err")
         return _redir("/admin/news")
-    n.title, n.body, n.link_url = title.strip(), body, link or None
-    n.starts_at, n.ends_at, n.active = _parse_local(starts_at), _parse_local(ends_at), active or not id
+    start, end = _parse_local(starts_at), _parse_local(ends_at)
+    if start and end and end <= start:
+        flash(request, "«Показывать до» должно быть позже начала публикации", "err")
+        return _redir("/admin/news")
+    n.title, n.body, n.link_url = title.strip()[:160], body.strip(), link or None
+    n.title_kk, n.body_kk = title_kk.strip()[:160], body_kk.strip()
+    n.kind, n.sort = kind if kind in ("news", "banner") else "news", max(0, min(10000, sort))
+    n.button_label, n.button_label_kk = button_label.strip()[:40], button_label_kk.strip()[:40]
+    n.starts_at, n.ends_at, n.active = start, end, active or not id
     if image is not None and image.filename:
+        old = n.image_url
         n.image_url = await save_image(image, "news")
+        remove_uploaded(old)
     if not id:
         session.add(n)
     await session.flush()
@@ -126,12 +138,10 @@ RANGES = {
     "referral_friend_discount_percent": (0, 100), "referral_referrer_bonus_visits": (0, 100),
     "remind_low_visits": (0, 100), "remind_days_before_end": (0, 365),
     "remind_before_class_hours": (0, 168), "remind_inactive_days": (1, 365), "ai_daily_limit": (0, 1000),
+    "ai_price_monthly": (0, 1_000_000), "ai_price_yearly": (0, 10_000_000), "config_refresh_minutes": (1, 1440),
 }
 
 FIELDS = [
-    ("Зал", [("gym_name", "Название"), ("logo_url", "Лого (ссылка)"), ("color_primary", "Основной цвет"),
-             ("color_accent", "Цвет акцента (золото)"), ("color_bg", "Фон"), ("contact_phone", "Телефон"),
-             ("contact_address", "Адрес"), ("contact_instagram", "Instagram"), ("about_text", "О зале")]),
     ("Напоминания", [("remind_low_visits", "Осталось посещений (порог)"),
                      ("remind_days_before_end", "Дней до окончания (порог)"),
                      ("remind_before_class_hours", "За сколько часов до записанной тренировки"),
@@ -142,7 +152,10 @@ FIELDS = [
                              ("carry_over_visits", "Переносить остаток посещений при продлении")]),
     ("Рефералы", [("referral_friend_discount_percent", "Скидка другу, %"),
                   ("referral_referrer_bonus_visits", "Бонус пригласившему, посещений")]),
-    ("ИИ-помощник", [("ai_enabled", "ИИ-помощник включён"), ("ai_daily_limit", "Запросов в день на клиента")]),
+    ("ИИ-помощник", [("ai_enabled", "ИИ-помощник включён"), ("ai_daily_limit", "Запросов в день на клиента"),
+                     ("ai_price_monthly", "Цена подписки в месяц, ₸ (только показ, продаётся в App Store / Google Play)"),
+                     ("ai_price_yearly", "Цена подписки в год, ₸ (только показ)")]),
+    ("Приложение", [("config_refresh_minutes", "Как часто приложение проверяет изменения из админки, мин")]),
 ]
 
 
@@ -155,7 +168,7 @@ async def settings_page(request: Request, staff: Staff = Depends(require()),
 
 
 @router.post("/settings/save")
-async def settings_save(request: Request, logo: UploadFile | None = File(None), staff: Staff = Depends(require()),
+async def settings_save(request: Request, staff: Staff = Depends(require()),
                         session: AsyncSession = Depends(get_session)):
     form = await request.form()
     for _, items in FIELDS:
@@ -173,8 +186,6 @@ async def settings_save(request: Request, logo: UploadFile | None = File(None), 
             else:
                 value = str(form.get(key, "")).strip()
             await app_settings.set_value(session, key, value)
-    if logo is not None and logo.filename:
-        await app_settings.set_value(session, "logo_url", await save_image(logo, "branding"))
     audit(session, staff.id, "settings_save")
     await session.commit()
     flash(request, "Настройки сохранены")
@@ -186,7 +197,8 @@ async def settings_save(request: Request, logo: UploadFile | None = File(None), 
 async def staff_page(request: Request, staff: Staff = Depends(require()), session: AsyncSession = Depends(get_session)):
     rows = (await session.execute(select(Staff).order_by(Staff.id))).scalars().all()
     trainers = (await session.execute(select(Trainer).order_by(Trainer.name))).scalars().all()
-    return await render(request, "staff.html", staff, session, active="staff", rows=rows, trainers=trainers)
+    return await render(request, "staff.html", staff, session, active="staff", rows=rows, trainers=trainers,
+                        rights=ROLE_RIGHTS)
 
 
 @router.post("/staff/save")

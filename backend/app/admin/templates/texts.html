@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Тексты приложения{% endblock %}
+{% block content %}
+<h1>Тексты приложения</h1>
+<p class="muted">Ключевые маркетинговые тексты. Пустое поле — текст из сборки (показан серым). Остальные надписи интерфейса меняются только новой версией приложения.</p>
+<div class="split">
+<form method="post" action="/admin/texts/save" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for key, where, ru, kk in texts %}{% set cur = current.get(key, {}) %}
+  <div style="border-top:1px solid var(--line);padding:10px 0">
+    <b>{{ where }}</b>
+    <div class="grid g2">
+      <div><label>рус.</label><input name="{{ key }}__ru" value="{{ cur.get('ru', '') }}" placeholder="{{ ru }}" maxlength="300" data-key="{{ key }}" data-lang="ru"></div>
+      <div><label>каз.</label><input name="{{ key }}__kk" value="{{ cur.get('kk', '') }}" placeholder="{{ kk }}" maxlength="300"></div>
+    </div>
+  </div>{% endfor %}
+  <p><button>Сохранить тексты</button></p>
+</form>
+<div>
+  <div class="phone" style="--pv-a:var(--lime-a);--pv-m:var(--lime);--pv-b:var(--lime-b);--pv-s:var(--lime-stroke);--pv-on:var(--on-lime);--pv-ht:{{ palette.hero_top }};--pv-hm:{{ palette.hero_mid }}">
+    <div class="hero"><div class="ttl"><span id="t_homeHeroNamed"></span><br>{имя}?</div></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><div class="kpi" style="flex:1;padding:10px;font-size:12px" id="t_membershipCard"></div><div class="kpi" style="flex:1;padding:10px;font-size:12px" id="t_streak"></div></div>
+    <div style="margin-top:14px;font-size:18px" id="t_loginTitle"></div>
+    <div class="muted" style="font-size:12px" id="t_loginSub"></div>
+    <div class="cta">Получить код</div>
+  </div>
+  <p class="muted" style="font-size:12px;text-align:center">Предпросмотр (рус.)</p>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('input[data-lang="ru"]').forEach(i=>{ const el=document.getElementById('t_'+i.dataset.key); if(!el) return;
+  const u=()=>el.textContent=i.value||i.placeholder; i.addEventListener('input',u); u(); });
+</script>
+{% endblock %}

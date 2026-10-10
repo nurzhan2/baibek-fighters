@@ -2,6 +2,7 @@
 {% block title %}Настройки{% endblock %}
 {% block content %}
 <h1>Настройки</h1>
+<p class="muted">Название, лого, цвет, контакты и тексты зала — в разделе <a class="link" href="/admin/brand">«Бренд и контакты»</a>.</p>
 <form method="post" action="/admin/settings/save" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
 {% for group, items in fields %}
 <div class="card"><h2>{{ group }}</h2><div class="grid g2">
@@ -9,12 +10,9 @@
   <div>
     {% if defaults[key] is boolean %}<label class="chk"><input type="checkbox" name="{{ key }}" {{ 'checked' if v }}> {{ label }}</label>
     {% elif defaults[key] is number %}<label>{{ label }}</label><input type="number" name="{{ key }}" value="{{ v }}">
-    {% elif key.startswith('color_') %}<label>{{ label }}</label><input type="color" name="{{ key }}" value="{{ v }}">
-    {% elif key == 'about_text' %}<label>{{ label }}</label><textarea name="{{ key }}">{{ v }}</textarea>
     {% else %}<label>{{ label }}</label><input name="{{ key }}" value="{{ v }}">{% endif %}
   </div>{% endfor %}
   {% if group.startswith('ИИ') %}<div class="muted" style="grid-column:1/-1">Ключ провайдера на сервере: <b>{{ 'задан ✓' if ai_key else 'не задан — ИИ выключен (AI_API_KEY в .env)' }}</b>. Модель: {{ ai_model }}.</div>{% endif %}
-  {% if group == 'Зал' %}<div><label>Загрузить лого</label><input type="file" name="logo" accept="image/*"></div>{% endif %}
 </div></div>
 {% endfor %}
 <p><button>Сохранить настройки</button></p>

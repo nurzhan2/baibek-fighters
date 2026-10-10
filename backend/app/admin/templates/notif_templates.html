@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Шаблоны уведомлений{% endblock %}
+{% block content %}
+<h1>Шаблоны уведомлений</h1>
+<p class="muted">Тексты автоматических пушей и ленты уведомлений. Пустое поле — текст по умолчанию (серым). Подстановки в фигурных скобках заменяются на данные клиента.</p>
+<form method="post" action="/admin/templates/save" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+  {% for kind, where, title, body, vars in items %}{% set cur = current.get(kind, {}) %}
+  <div style="border-top:1px solid var(--line);padding:10px 0">
+    <b>{{ where }}</b> <span class="muted" style="font-size:13px">· подстановки: {{ vars }}</span>
+    <div class="grid g2">
+      <div><label>Заголовок</label><input name="{{ kind }}__title" value="{{ cur.get('title', '') }}" placeholder="{{ title }}" maxlength="160"></div>
+      <div><label>Текст</label><input name="{{ kind }}__body" value="{{ cur.get('body', '') }}" placeholder="{{ body }}" maxlength="500"></div>
+    </div>
+  </div>{% endfor %}
+  <p><button>Сохранить шаблоны</button></p>
+</form>
+{% endblock %}

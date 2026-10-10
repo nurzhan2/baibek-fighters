@@ -1,26 +1,60 @@
 {% extends "base.html" %}
-{% block title %}Новости{% endblock %}
+{% block title %}Новости и баннеры{% endblock %}
 {% block content %}
 {% macro form(n) %}
-<form method="post" action="/admin/news/save" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
+<form method="post" action="/admin/news/save" enctype="multipart/form-data" class="newsform"><input type="hidden" name="csrf" value="{{ csrf }}">
   {% if n %}<input type="hidden" name="id" value="{{ n.id }}">{% endif %}
-  <label>Заголовок</label><input name="title" value="{{ n.title if n else '' }}" required>
-  <label>Текст</label><textarea name="body">{{ n.body if n else '' }}</textarea>
-  <div class="row"><div><label>Картинка</label><input type="file" name="image" accept="image/*"></div>
-    <div><label>Ссылка</label><input name="link_url" value="{{ n.link_url or '' if n else '' }}"></div></div>
-  <div class="row"><div><label>Показывать с</label><input type="datetime-local" name="starts_at" value="{{ n.starts_at.astimezone(tz).strftime('%Y-%m-%dT%H:%M') if n and n.starts_at else '' }}"></div>
-    <div><label>Показывать до</label><input type="datetime-local" name="ends_at" value="{{ n.ends_at.astimezone(tz).strftime('%Y-%m-%dT%H:%M') if n and n.ends_at else '' }}"></div></div>
-  <div class="row" style="margin-top:8px"><label class="chk auto"><input type="checkbox" name="active" {{ 'checked' if not n or n.active }}> Показывать</label>
-    <div class="auto"><button>Сохранить</button></div></div>
+  <div class="split">
+  <div>
+    <div class="row"><div class="auto"><label>Тип</label><select name="kind">{% for k, t in [('news', 'Новость'), ('banner', 'Баннер (первым на главной)')] %}<option value="{{ k }}" {{ 'selected' if n and n.kind == k }}>{{ t }}</option>{% endfor %}</select></div>
+      <div class="auto"><label>Порядок</label><input type="number" name="sort" min="0" value="{{ n.sort if n else 0 }}" style="width:90px"></div></div>
+    <div class="grid g2">
+      <div><label>Заголовок (рус.)</label><input name="title" maxlength="160" value="{{ n.title if n else '' }}" required data-pv="title"></div>
+      <div><label>Заголовок (каз.)</label><input name="title_kk" maxlength="160" value="{{ n.title_kk if n else '' }}"></div>
+      <div><label>Текст (рус.)</label><textarea name="body" data-pv="body">{{ n.body if n else '' }}</textarea></div>
+      <div><label>Текст (каз.)</label><textarea name="body_kk">{{ n.body_kk if n else '' }}</textarea></div>
+    </div>
+    <div class="row"><div><label>Картинка (16:9)</label><input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-pv="image"></div>
+      <div><label>Ссылка кнопки (https://…)</label><input name="link_url" value="{{ n.link_url or '' if n else '' }}"></div></div>
+    <div class="row"><div><label>Текст кнопки (рус.)</label><input name="button_label" maxlength="40" value="{{ n.button_label if n else '' }}" placeholder="Подробнее" data-pv="button"></div>
+      <div><label>Текст кнопки (каз.)</label><input name="button_label_kk" maxlength="40" value="{{ n.button_label_kk if n else '' }}"></div></div>
+    <div class="row"><div><label>Опубликовать с (пусто = сразу)</label><input type="datetime-local" name="starts_at" value="{{ n.starts_at.astimezone(tz).strftime('%Y-%m-%dT%H:%M') if n and n.starts_at else '' }}"></div>
+      <div><label>Показывать до</label><input type="datetime-local" name="ends_at" value="{{ n.ends_at.astimezone(tz).strftime('%Y-%m-%dT%H:%M') if n and n.ends_at else '' }}"></div></div>
+    <div class="row" style="margin-top:8px"><label class="chk auto"><input type="checkbox" name="active" {{ 'checked' if not n or n.active }}> Показывать</label>
+      <div class="auto"><button>Сохранить</button></div></div>
+  </div>
+  <div class="phone" style="padding:10px;--pv-a:var(--lime-a);--pv-m:var(--lime);--pv-b:var(--lime-b);--pv-s:var(--lime-stroke);--pv-on:var(--on-lime)">
+    <div class="pvimg" style="aspect-ratio:16/9;border-radius:14px;background:#1a1a1a center/cover no-repeat;{% if n and n.image_url %}background-image:url('{{ n.image_url }}'){% endif %}"></div>
+    <div class="pvtitle" style="margin-top:8px;font-size:16px">{{ n.title if n else 'Заголовок' }}</div>
+    <div class="pvbody muted" style="font-size:12px;max-height:70px;overflow:hidden">{{ n.body if n else '' }}</div>
+    <div class="cta pvbtn" style="padding:8px;{{ '' if n and n.link_url else 'display:none' }}">{{ n.button_label if n and n.button_label else 'Подробнее' }}</div>
+  </div>
+  </div>
 </form>
 {% endmacro %}
 <h1>Новости и баннеры</h1>
+<p class="muted">Баннеры показываются первыми в ленте на главной. Публикация по времени: укажите «с» — новость появится сама.</p>
 {% for n in items %}
 <div class="card"><div class="row" style="align-items:center;flex-wrap:nowrap">
   {% if n.image_url %}<img src="{{ n.image_url }}" style="width:90px;height:60px;border-radius:12px;object-fit:cover;flex:0 0 90px">{% endif %}
-  <div><b>{{ n.title }}</b> {% if not n.active %}<span class="pill expired">скрыта</span>{% endif %}<div class="muted">{{ n.created_at|dt }}</div></div></div>
+  <div><b>{{ n.title }}</b> {% if n.kind == 'banner' %}<span class="pill new">баннер</span>{% endif %}{% if not n.active %}<span class="pill expired">скрыта</span>{% endif %}
+    {% if n.starts_at and n.starts_at > now %}<span class="pill">с {{ n.starts_at|dt }}</span>{% endif %}
+    <div class="muted">{{ n.created_at|dt }}</div></div></div>
   <details><summary>Изменить</summary>{{ form(n) }}
     <form method="post" action="/admin/news/{{ n.id }}/delete" onsubmit="return confirm('Удалить новость?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Удалить</button></form></details></div>
 {% endfor %}
-<div class="card"><h2>Новая новость</h2>{{ form(none) }}</div>
+<div class="card"><h2>Новая новость или баннер</h2>{{ form(none) }}</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.newsform').forEach(f=>{
+  const q=s=>f.querySelector(s);
+  const bind=(sel,fn)=>{ const el=q('[data-pv="'+sel+'"]'); if(el) el.addEventListener('input',()=>fn(el)); };
+  bind('title',el=>q('.pvtitle').textContent=el.value||'Заголовок');
+  bind('body',el=>q('.pvbody').textContent=el.value);
+  bind('button',el=>q('.pvbtn').textContent=el.value||'Подробнее');
+  q('[name=link_url]').addEventListener('input',e=>q('.pvbtn').style.display=e.target.value?'':'none');
+  q('[data-pv="image"]').addEventListener('change',e=>{ const file=e.target.files[0]; if(file) q('.pvimg').style.backgroundImage='url('+URL.createObjectURL(file)+')'; });
+});
+</script>
 {% endblock %}

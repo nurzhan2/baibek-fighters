@@ -9,7 +9,7 @@ from datetime import datetime, time, timedelta
 from sqlalchemy import select, text
 
 from app.db import Base, SessionLocal, engine
-from app.models import (Attendance, Membership, News, Notification, Payment, Plan, Profile, ScheduleSlot, Section,
+from app.models import (Attendance, Membership, News, Notification, Payment, Plan, Profile, Room, ScheduleSlot, Section,
                         SectionTrainer, Staff, StreakState, Trainer, TrialRequest, User, WeightLog)
 from app.security import hash_password
 from app.services import achievements
@@ -46,6 +46,7 @@ SCHEDULE = {
     "Детские группы": [(0, "16:00", "17:00", "Борцовский ковёр"), (2, "16:00", "17:00", "Борцовский ковёр"),
                        (4, "16:00", "17:00", "Борцовский ковёр")],
 }
+KK_NAMES = {"Вольная борьба": "Еркін күрес", "Детские группы": "Балалар топтары"}
 ADULTS = ["Ерлан Ахметов", "Айдос Кенжебаев", "Нурсултан Абдрахманов", "Арман Беков", "Диас Турсынов",
           "Мадина Исабекова", "Алибек Сейтказин", "Рустем Калиев", "Жандос Муратов", "Тимур Нигматуллин",
           "Дана Оразбаева", "Санжар Жумагулов", "Бекзат Кусаинов", "Айгерим Сапарова", "Ильяс Мукашев",
@@ -80,8 +81,9 @@ async def seed(force: bool = False) -> None:
                         role="trainer", trainer_id=t.id))
         sections: dict[str, Section] = {}
         for i, (name, color, icon, cap, booking, kids, ti) in enumerate(SECTIONS):
-            sec = Section(name=name, color=color, icon=icon, capacity=cap, requires_booking=booking,
-                          is_kids=kids, sort=i, description=f"Секция «{name}» в Baibek Fighters")
+            sec = Section(name=name, name_kk=KK_NAMES.get(name, ""), color=color, icon=icon, capacity=cap,
+                          requires_booking=booking, is_kids=kids, sort=i, description=f"Секция «{name}» в Baibek Fighters",
+                          age_min=6 if kids else 16, age_max=12 if kids else None)
             s.add(sec)
             await s.flush()
             s.add(SectionTrainer(section_id=sec.id, trainer_id=trainers[ti].id))
@@ -92,12 +94,13 @@ async def seed(force: bool = False) -> None:
         plans: dict[str, Plan] = {}
         for i, (name, *_rest) in enumerate(SECTIONS):
             p = Plan(name=f"{name} · 12 занятий", section_ids=[sections[name].id], price=20000, visits=12,
-                     duration_days=30, sort=i)
+                     duration_days=30, sort=i, audience="kids" if sections[name].is_kids else "all")
             s.add(p)
             plans[name] = p
         combo = Plan(name="Бокс + ММА · 20 занятий", section_ids=[sections["Бокс"].id, sections["ММА"].id],
-                     price=32000, visits=20, duration_days=30, sort=10,
-                     description="Комбо на две секции")
+                     price=32000, visits=20, duration_days=30, sort=10, audience="adults",
+                     description="Комбо на две секции", old_price=40000, promo_label="−20 % до конца месяца",
+                     promo_label_kk="Ай соңына дейін −20 %")
         unlim = Plan(name="Безлимит · все секции", section_ids=[x.id for x in sections.values() if not x.is_kids],
                      price=38000, visits=None, duration_days=30, sort=11,
                      description="Любые взрослые секции без ограничений")
@@ -106,12 +109,17 @@ async def seed(force: bool = False) -> None:
 
         # --- расписание (действует задолго до сегодняшнего дня — стрик считается по нему) ---
         valid_from = today - timedelta(days=75)
+        rooms: dict[str, Room] = {}
+        for i, rn in enumerate(dict.fromkeys(r[3] for rows in SCHEDULE.values() for r in rows)):
+            rooms[rn] = Room(name=rn, sort=i)
+            s.add(rooms[rn])
+        await s.flush()
         for name, rows in SCHEDULE.items():
             tr = trainers[[x[6] for x in SECTIONS if x[0] == name][0]]
             for wd, a, b, room in rows:
                 s.add(ScheduleSlot(section_id=sections[name].id, trainer_id=tr.id, weekday=wd,
                                    start_time=time(*map(int, a.split(":"))), end_time=time(*map(int, b.split(":"))),
-                                   room=room, valid_from=valid_from))
+                                   room=room, room_id=rooms[room].id, valid_from=valid_from))
         await s.flush()
         await achievements.ensure_catalog(s)
 

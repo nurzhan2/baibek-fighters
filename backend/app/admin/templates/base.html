@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}Админка{% endblock %} · {{ cfg.get('gym_name', 'Baibek Fighters') }}</title>
 <link rel="stylesheet" href="/admin/static/admin.css">
+<style>:root{--lime:{{ palette.accent }};--lime-a:{{ palette.grad_a }};--lime-b:{{ palette.grad_b }};--lime-stroke:{{ palette.stroke }};--on-lime:{{ palette.on_accent }}}</style>
 </head>
 <body>
 {% macro csrf_field() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
@@ -13,8 +14,8 @@
   <button class="ghost small" onclick="document.querySelector('.side').classList.toggle('open')">Меню</button></div>
 <div class="layout">
 <nav class="side">
-  <div class="brand">{{ (cfg.get('gym_name') or 'BAIBEK FIGHTERS') }}</div>
-  {% for key, title, url in nav %}<a href="{{ url }}" class="{{ 'on' if key == active }}">{{ title }}</a>{% endfor %}
+  <div class="brand">{% if cfg.get('logo_url') %}<img src="{{ cfg.logo_url }}" alt="" class="logo">{% endif %}{{ (cfg.get('gym_name') or 'BAIBEK FIGHTERS') }}</div>
+  {% for key, title, url in nav %}{% if key %}<a href="{{ url }}" class="{{ 'on' if key == active }}">{{ title }}</a>{% else %}<div class="navh">{{ title }}</div>{% endif %}{% endfor %}
   <div class="who">{{ staff.name }} · {{ ROLES[staff.role] }}</div>
   <form method="post" action="/admin/logout" style="padding:6px 12px">{{ csrf_field() }}<button class="ghost small">Выйти</button></form>
 </nav>

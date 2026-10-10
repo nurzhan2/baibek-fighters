@@ -8,7 +8,7 @@ from app.db import get_session
 from app.deps import current_user, own_profile
 from app.models import Booking, ScheduleSlot, Section, Trainer, User
 from app.services import app_settings
-from app.services.schedule import slot_end, slot_start, slots_for_range
+from app.services.schedule import SlotView, slot_end, slot_start, slots_for_range
 from app.timeutil import local_now, local_today, week_start
 
 router = APIRouter(tags=["schedule"])
@@ -22,9 +22,10 @@ def trainer_dict(t: Trainer, sections: list[Section] | None = None) -> dict:
 
 
 def section_dict(s: Section) -> dict:
-    return {"id": s.id, "name": s.name, "description": s.description, "color": s.color, "icon": s.icon,
-            "capacity": s.capacity, "requires_booking": s.requires_booking, "is_kids": s.is_kids,
-            "trainer_ids": [t.id for t in s.trainers]}
+    return {"id": s.id, "name": s.name, "name_kk": s.name_kk, "description": s.description,
+            "description_kk": s.description_kk, "photo_url": s.photo_url, "age_min": s.age_min, "age_max": s.age_max,
+            "color": s.color, "icon": s.icon, "capacity": s.capacity, "requires_booking": s.requires_booking,
+            "is_kids": s.is_kids, "sort": s.sort, "trainer_ids": [t.id for t in s.trainers]}
 
 
 async def booked_counts(session: AsyncSession, keys: list[tuple[int, date]]) -> dict[tuple[int, date], int]:
@@ -48,7 +49,9 @@ def slot_item(slot: ScheduleSlot, d: date, cancelled: bool, booked: int, mine: B
                     "requires_booking": slot.section.requires_booking},
         "trainer": None if slot.trainer is None else {"id": slot.trainer.id, "name": slot.trainer.name,
                                                       "photo_url": slot.trainer.photo_url},
-        "room": slot.room, "capacity": cap, "booked": booked, "cancelled": cancelled,
+        "room": slot.room_name, "room_id": slot.room_id, "capacity": cap, "booked": booked, "cancelled": cancelled,
+        # изменение на эту дату (s9): время/тренер/зал уже подставлены, приложение показывает пометку
+        "changed": isinstance(slot, SlotView), "note": slot.exception.reason if isinstance(slot, SlotView) else "",
         "my_booking": None if mine is None else {"id": mine.id, "status": mine.status},
     }
 

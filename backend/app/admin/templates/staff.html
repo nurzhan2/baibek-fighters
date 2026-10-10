@@ -15,7 +15,9 @@
     <div class="auto"><button>Сохранить</button></div></div>
 </form>
 {% endmacro %}
-<h1>Сотрудники</h1>
+<h1>Сотрудники и роли</h1>
+<div class="card"><h2>Что может каждая роль</h2>
+  {% for k, n in ROLES.items() %}<p><b>{{ n }}</b> — <span class="muted">{{ rights[k] }}</span></p>{% endfor %}</div>
 {% for s in rows %}
 <div class="card"><b>{{ s.name }}</b> <span class="muted">· {{ s.login }} · {{ ROLES[s.role] }}</span> {% if not s.active %}<span class="pill expired">отключён</span>{% endif %}
   <details><summary>Изменить</summary>{{ form(s) }}</details></div>

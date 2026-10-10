@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Бренд и контакты{% endblock %}
+{% block content %}
+<h1>Бренд и контакты</h1>
+<p class="muted">Всё на этой странице приложение берёт с сервера: менять сборку не нужно. Иконку на рабочем столе и название в магазине приложений можно сменить только новой версией в сторах.</p>
+<div class="tabs">
+  {% for k, t in [('brand', 'Бренд'), ('contacts', 'Контакты и часы'), ('legal', 'Реквизиты'), ('texts', 'Тексты зала')] %}
+  <a href="?tab={{ k }}" class="{{ 'on' if tab == k }}">{{ t }}</a>{% endfor %}
+</div>
+
+{% if tab == 'brand' %}
+<div class="split">
+<form method="post" action="/admin/brand/save" enctype="multipart/form-data" class="card" id="brandform">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="part" value="brand">
+  <label>Название зала</label><input name="gym_name" id="f_name" maxlength="60" value="{{ cfg.gym_name }}" required>
+  <label>Фирменный акцент</label>
+  <div class="row"><div class="auto"><input type="color" id="f_color" value="{{ cfg.brand_accent }}" style="width:70px"></div>
+    <div><input name="brand_accent" id="f_accent" value="{{ cfg.brand_accent }}" pattern="#[0-9A-Fa-f]{6}" maxlength="7"></div>
+    <div class="auto"><button type="button" class="ghost small" onclick="setAccent('#51D33A')">Лайм по умолчанию</button></div></div>
+  <p class="muted" style="font-size:13px">Градиент кнопок, обводка, цвет текста на кнопке и зелёная шапка главной считаются из акцента автоматически.</p>
+  <label>Логотип (SVG или PNG с прозрачным фоном, до 5 МБ; SVG — до 300 КБ, без скриптов)</label>
+  {% if cfg.logo_url %}<div class="row" style="align-items:center"><div class="auto"><img src="{{ cfg.logo_url }}" style="max-height:56px;max-width:200px;background:#000;border-radius:8px;padding:6px"></div>
+    <label class="chk auto"><input type="checkbox" name="logo_remove"> Убрать логотип (будет текстовое название)</label></div>{% endif %}
+  <input type="file" name="logo" id="f_logo" accept=".svg,image/svg+xml,image/png,image/jpeg,image/webp">
+  <p style="margin-top:14px"><button>Сохранить бренд</button></p>
+</form>
+<div>
+  <div class="phone" id="pv">
+    <div class="hero">
+      <div id="pv_logo">{% if cfg.logo_url %}<img class="logo" src="{{ cfg.logo_url }}">{% else %}<b id="pv_name" style="font-family:var(--display);text-transform:uppercase">{{ cfg.gym_name }}</b>{% endif %}</div>
+      <div class="ttl">Готов к бою?</div>
+      <div class="muted" style="font-size:12px">Так выглядит шапка главной</div>
+    </div>
+    <div class="cta">Купить абонемент</div>
+    <div class="tabbar"><div class="island"><b>Главная</b><span>Занятия</span><span>ИИ</span><span>Прогресс</span></div><div class="qr"></div></div>
+  </div>
+  <p class="muted" style="font-size:12px;text-align:center">Предпросмотр меняется сразу, сохраняется кнопкой</p>
+</div>
+</div>
+
+{% elif tab == 'contacts' %}
+<form method="post" action="/admin/brand/save" class="card"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="part" value="contacts">
+  <h2>Адрес</h2>
+  <div class="row"><div><label>Адрес (рус.)</label><input name="address" value="{{ cfg.address }}" placeholder="г. Алматы, ул. …"></div>
+    <div><label>Адрес (каз.)</label><input name="address_kk" value="{{ cfg.address_kk }}"></div></div>
+  <label>Ссылка на 2GIS / Google Maps</label><input name="map_url" value="{{ cfg.map_url }}" placeholder="https://2gis.kz/almaty/firm/…">
+  <div class="row"><div><label>Широта</label><input name="geo_lat" value="{{ cfg.geo_lat }}" placeholder="43.238949"></div>
+    <div><label>Долгота</label><input name="geo_lng" value="{{ cfg.geo_lng }}" placeholder="76.889709"></div></div>
+  <h2 style="margin-top:18px">Связь</h2>
+  <div class="row"><div><label>Телефоны (по одному в строке, до 5)</label><textarea name="phones" rows="3">{{ cfg.phones|join('\n') }}</textarea></div>
+    <div><label>WhatsApp (номер)</label><input name="whatsapp" value="{{ cfg.whatsapp }}" placeholder="+7 700 000 00 00">
+      <label>Instagram</label><input name="instagram" value="{{ cfg.instagram }}" placeholder="@baibek.fighters">
+      <label>Telegram</label><input name="telegram" value="{{ cfg.telegram }}" placeholder="@baibek_fighters"></div></div>
+  <h2 style="margin-top:18px">Часы работы</h2>
+  <div class="grid g2">{% for d in weekdays %}<div><label>{{ d }}</label><input name="hours_{{ loop.index0 }}" maxlength="40" value="{{ cfg.work_hours[loop.index0] if cfg.work_hours|length == 7 else '' }}" placeholder="07:00–22:00 (пусто = выходной)"></div>{% endfor %}</div>
+  <label>Примечание</label><input name="work_hours_note" value="{{ cfg.work_hours_note }}" placeholder="В праздники — по отдельному расписанию">
+  <p style="margin-top:14px"><button>Сохранить контакты</button></p>
+</form>
+
+{% elif tab == 'legal' %}
+<form method="post" action="/admin/brand/save" class="card"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="part" value="legal">
+  <p class="muted">Нужны для чеков, оферты и политики конфиденциальности (Kaspi Pay тоже попросит).</p>
+  <div class="row"><div class="auto"><label>Форма</label><select name="legal_form">{% for f in ['ИП', 'ТОО'] %}<option {{ 'selected' if cfg.legal_form == f }}>{{ f }}</option>{% endfor %}</select></div>
+    <div><label>Наименование</label><input name="legal_name" value="{{ cfg.legal_name }}" placeholder="ИП Байбеков"></div>
+    <div><label>БИН / ИИН</label><input name="bin" value="{{ cfg.bin }}" maxlength="14" placeholder="12 цифр"></div></div>
+  <div class="row"><div><label>Банк</label><input name="bank_name" value="{{ cfg.bank_name }}" placeholder="АО «Kaspi Bank»"></div>
+    <div><label>IBAN</label><input name="iban" value="{{ cfg.iban }}" placeholder="KZ…"></div>
+    <div><label>БИК</label><input name="bik" value="{{ cfg.bik }}" placeholder="CASPKZKA"></div></div>
+  <label>Юридический адрес</label><input name="legal_address" value="{{ cfg.legal_address }}">
+  <p style="margin-top:14px"><button>Сохранить реквизиты</button></p>
+</form>
+
+{% else %}
+<form method="post" action="/admin/brand/save" class="card"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="part" value="texts">
+  <p class="muted">Разметка: <code># Заголовок</code>, <code>- пункт списка</code>, <code>**жирный**</code>, пустая строка — новый абзац. Справа — как увидит клиент.</p>
+  {% for key, title in [('about_text', 'О зале'), ('rules_text', 'Правила зала'), ('offer_text', 'Публичная оферта'), ('privacy_text', 'Политика конфиденциальности')] %}
+  <h2 style="margin-top:14px">{{ title }}</h2>
+  <div class="grid g2">
+    {% for suffix, lang in [('', 'рус.'), ('_kk', 'каз.')] %}
+    <div><label>{{ lang }}</label>
+      <div class="toolbar"><button type="button" class="ghost" onclick="md(this,'# ')">Заголовок</button><button type="button" class="ghost" onclick="md(this,'- ')">Список</button><button type="button" class="ghost" onclick="md(this,'**','**')">Жирный</button></div>
+      <textarea name="{{ key }}{{ suffix }}" rows="8" class="mdsrc">{{ cfg[key ~ suffix] }}</textarea>
+      <div class="md-preview"></div></div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  <p style="margin-top:14px"><button>Сохранить тексты</button></p>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+// предпросмотр бренда: палитру считает сервер (та же функция, что для приложения)
+const pv = document.getElementById('pv');
+function applyPal(p){ if(!pv) return; const s=pv.style;
+  s.setProperty('--pv-a',p.grad_a); s.setProperty('--pv-m',p.accent); s.setProperty('--pv-b',p.grad_b);
+  s.setProperty('--pv-s',p.stroke); s.setProperty('--pv-on',p.on_accent); s.setProperty('--pv-ht',p.hero_top); s.setProperty('--pv-hm',p.hero_mid); }
+applyPal({{ palette_now|tojson }});
+let timer;
+function setAccent(v){ const a=document.getElementById('f_accent'), c=document.getElementById('f_color'); a.value=v.toUpperCase(); c.value=v; refresh(); }
+function refresh(){ clearTimeout(timer); timer=setTimeout(async()=>{ const v=document.getElementById('f_accent').value;
+  if(!/^#[0-9a-fA-F]{6}$/.test(v)) return; const r=await fetch('/admin/brand/palette?accent='+encodeURIComponent(v)); if(r.ok) applyPal(await r.json()); },150); }
+const fc=document.getElementById('f_color'), fa=document.getElementById('f_accent');
+if(fc){ fc.addEventListener('input',()=>{ fa.value=fc.value.toUpperCase(); refresh(); }); fa.addEventListener('input',()=>{ if(/^#[0-9a-fA-F]{6}$/.test(fa.value)) fc.value=fa.value; refresh(); }); }
+const fn=document.getElementById('f_name'); if(fn) fn.addEventListener('input',()=>{ const n=document.getElementById('pv_name'); if(n) n.textContent=fn.value; });
+const fl=document.getElementById('f_logo'); if(fl) fl.addEventListener('change',()=>{ const f=fl.files[0]; if(!f) return;
+  document.getElementById('pv_logo').innerHTML='<img class="logo" src="'+URL.createObjectURL(f)+'">'; });
+// мини-markdown для предпросмотра текстов (тот же набор, что понимает приложение)
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function render(src){ let html='', list=false;
+  for(const raw of src.split('\n')){ const l=raw.trim();
+    const inline=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+    if(l.startsWith('- ')){ if(!list){html+='<ul>';list=true;} html+='<li>'+inline(l.slice(2))+'</li>'; continue; }
+    if(list){html+='</ul>';list=false;}
+    if(l.startsWith('#')) html+='<h3>'+inline(l.replace(/^#+\s*/,''))+'</h3>';
+    else if(l) html+='<p style="margin:4px 0">'+inline(l)+'</p>'; }
+  return html+(list?'</ul>':''); }
+document.querySelectorAll('.mdsrc').forEach(t=>{ const p=t.nextElementSibling; const u=()=>p.innerHTML=render(t.value)||'<span class="muted">пусто — раздел в приложении не показывается</span>'; t.addEventListener('input',u); u(); });
+function md(btn,pre,post=''){ const t=btn.parentElement.nextElementSibling; const a=t.selectionStart,b=t.selectionEnd;
+  t.setRangeText(pre+t.value.slice(a,b)+post,a,b,'end'); t.focus(); t.dispatchEvent(new Event('input')); }
+</script>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Тренажёры{% endblock %}
+{% block content %}
+{% macro form(e) %}
+<form method="post" action="/admin/equipment/save" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if e %}<input type="hidden" name="id" value="{{ e.id }}">{% endif %}
+  <div class="row">
+    <div style="flex:2"><label>Название</label><input name="name" value="{{ e.name if e else '' }}" maxlength="120" required></div>
+    <div style="flex:2"><label>Название (каз.)</label><input name="name_kk" value="{{ e.name_kk if e else '' }}" maxlength="120"></div>
+    <div><label>Количество</label><input type="number" name="quantity" min="0" max="1000" value="{{ e.quantity if e else 1 }}"></div>
+  </div>
+  <div class="row">
+    <div style="flex:2"><label>Группа мышц / назначение</label><input name="muscle_group" value="{{ e.muscle_group if e else '' }}" maxlength="80" placeholder="ноги, ягодицы · кардио · удары"></div>
+    <div><label>Порядок</label><input type="number" name="sort" min="0" value="{{ e.sort if e else 0 }}"></div>
+    <div><label>Фото</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></div>
+  </div>
+  <div class="row" style="margin-top:8px"><label class="chk auto"><input type="checkbox" name="active" {{ 'checked' if not e or e.active }}> Есть в зале</label>
+    <div class="auto"><button>Сохранить</button></div></div>
+</form>
+{% endmacro %}
+<h1>Тренажёры и инвентарь</h1>
+<p class="muted">Список нужен ИИ-помощнику: планы тренировок строятся только из того, что реально есть в зале.</p>
+{% for e in items %}
+<div class="card"><div class="row" style="align-items:center;flex-wrap:nowrap">
+  {% if e.photo_url %}<img src="{{ e.photo_url }}" class="thumb">{% else %}<div class="thumb"></div>{% endif %}
+  <div><b>{{ e.name }}</b> <span class="muted">· {{ e.quantity }} шт.{% if e.muscle_group %} · {{ e.muscle_group }}{% endif %}</span>
+    {% if not e.active %}<span class="pill expired">нет в зале</span>{% endif %}</div></div>
+  <details><summary>Изменить</summary>{{ form(e) }}
+    <form method="post" action="/admin/equipment/{{ e.id }}/delete" onsubmit="return confirm('Удалить из списка?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Удалить</button></form></details></div>
+{% else %}<div class="card muted">Список пуст — добавьте первый тренажёр.</div>{% endfor %}
+<div class="card"><h2>Добавить</h2>{{ form(none) }}</div>
+{% endblock %}

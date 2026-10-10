@@ -88,7 +88,12 @@ class Section(Base):
     __tablename__ = "sections"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(80))
+    name_kk: Mapped[str] = mapped_column(String(80), default="")
     description: Mapped[str] = mapped_column(Text, default="")
+    description_kk: Mapped[str] = mapped_column(Text, default="")
+    photo_url: Mapped[Optional[str]] = mapped_column(String(300))  # фото плитки секции (s9 CMS); нет — встроенное
+    age_min: Mapped[Optional[int]] = mapped_column(Integer)  # возраст группы, «с 6 лет» / «6–12 лет»
+    age_max: Mapped[Optional[int]] = mapped_column(Integer)
     color: Mapped[str] = mapped_column(String(9), default="#E10600")
     icon: Mapped[str] = mapped_column(String(32), default="sports_mma")
     capacity: Mapped[int] = mapped_column(Integer, default=20)
@@ -106,6 +111,16 @@ class SectionTrainer(Base):
     trainer_id: Mapped[int] = mapped_column(ForeignKey("trainers.id", ondelete="CASCADE"), primary_key=True)
 
 
+class Room(Base):
+    """Зал / ринг / площадка — выбирается в слоте расписания (s9)."""
+    __tablename__ = "rooms"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60))
+    name_kk: Mapped[str] = mapped_column(String(60), default="")
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
 class ScheduleSlot(Base):
     __tablename__ = "schedule_slots"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -114,7 +129,8 @@ class ScheduleSlot(Base):
     weekday: Mapped[int] = mapped_column(Integer)  # 0=Пн … 6=Вс
     start_time: Mapped[time] = mapped_column(Time)
     end_time: Mapped[time] = mapped_column(Time)
-    room: Mapped[str] = mapped_column(String(60), default="")
+    room: Mapped[str] = mapped_column(String(60), default="")  # устаревшее текстовое поле (до s9), см. room_id
+    room_id: Mapped[Optional[int]] = mapped_column(ForeignKey("rooms.id", ondelete="SET NULL"))
     capacity: Mapped[Optional[int]] = mapped_column(Integer)  # None = вместимость секции
     # Период действия нужен стрику: прошлое считается по тому расписанию, что действовало тогда.
     valid_from: Mapped[date] = mapped_column(Date, server_default=func.current_date())
@@ -122,14 +138,26 @@ class ScheduleSlot(Base):
 
     section: Mapped[Section] = relationship(lazy="joined")
     trainer: Mapped[Optional[Trainer]] = relationship(lazy="joined")
+    room_ref: Mapped[Optional[Room]] = relationship(lazy="joined")
+
+    @property
+    def room_name(self) -> str:
+        return self.room_ref.name if self.room_ref is not None else self.room
 
 
 class SlotCancellation(Base):
+    """Исключение из недельного шаблона на конкретную дату: отмена (kind=cancel) или изменение
+    (kind=change: другое время, тренер или зал). Название таблицы историческое — раньше были только отмены."""
     __tablename__ = "slot_cancellations"
     __table_args__ = (UniqueConstraint("slot_id", "date"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     slot_id: Mapped[int] = mapped_column(ForeignKey("schedule_slots.id", ondelete="CASCADE"))
     date: Mapped[date] = mapped_column(Date)
+    kind: Mapped[str] = mapped_column(String(8), default="cancel", server_default="cancel")  # cancel / change
+    trainer_id: Mapped[Optional[int]] = mapped_column(ForeignKey("trainers.id", ondelete="SET NULL"))
+    start_time: Mapped[Optional[time]] = mapped_column(Time)
+    end_time: Mapped[Optional[time]] = mapped_column(Time)
+    room_id: Mapped[Optional[int]] = mapped_column(ForeignKey("rooms.id", ondelete="SET NULL"))
     reason: Mapped[str] = mapped_column(String(200), default="")
     created_by: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
@@ -139,7 +167,15 @@ class Plan(Base):
     __tablename__ = "plans"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
+    name_kk: Mapped[str] = mapped_column(String(120), default="")
     description: Mapped[str] = mapped_column(Text, default="")
+    description_kk: Mapped[str] = mapped_column(Text, default="")
+    audience: Mapped[str] = mapped_column(String(8), default="all", server_default="all")  # all / adults / kids
+    # акция: старая цена зачёркнута, ярлык «−20 % до 31.10»; после promo_until цена старая не показывается
+    old_price: Mapped[Optional[int]] = mapped_column(Integer)
+    promo_label: Mapped[str] = mapped_column(String(60), default="", server_default="")
+    promo_label_kk: Mapped[str] = mapped_column(String(60), default="", server_default="")
+    promo_until: Mapped[Optional[date]] = mapped_column(Date)
     section_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer))  # несколько = комбо
     price: Mapped[int] = mapped_column(Integer)  # тенге
     visits: Mapped[Optional[int]] = mapped_column(Integer)  # None = безлимит
@@ -266,9 +302,15 @@ class News(Base):
     __tablename__ = "news"
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(160))
+    title_kk: Mapped[str] = mapped_column(String(160), default="", server_default="")
     body: Mapped[str] = mapped_column(Text, default="")
+    body_kk: Mapped[str] = mapped_column(Text, default="", server_default="")
+    kind: Mapped[str] = mapped_column(String(8), default="news", server_default="news")  # news / banner
     image_url: Mapped[Optional[str]] = mapped_column(String(300))
     link_url: Mapped[Optional[str]] = mapped_column(String(300))
+    button_label: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    button_label_kk: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    sort: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     starts_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -425,3 +467,17 @@ class AiUsage(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     date: Mapped[date] = mapped_column(Date)
     count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+# ---------- CMS (этап s9) ----------
+class Equipment(Base):
+    """Тренажёры и инвентарь зала — ИИ-помощник составляет планы из того, что реально есть."""
+    __tablename__ = "equipment"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    name_kk: Mapped[str] = mapped_column(String(120), default="")
+    photo_url: Mapped[Optional[str]] = mapped_column(String(300))
+    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    muscle_group: Mapped[str] = mapped_column(String(80), default="")  # «ноги, ягодицы», «кардио», …
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)

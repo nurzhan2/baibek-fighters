@@ -55,7 +55,7 @@ async def test_home_schedule_sections_trainers_news_config(client, db):
     assert (await client.get("/api/v1/trainers", headers=h)).json()["items"][0]["name"] == "Сериков"
     assert len((await client.get("/api/v1/news", headers=h)).json()["items"]) == 1
     cfg = (await client.get("/api/v1/config")).json()  # без авторизации
-    assert cfg["gym_name"] == "BAIBEK FIGHTERS" and cfg["color_primary"] == "#E10600"
+    assert cfg["gym_name"] == "BAIBEK FIGHTERS" and cfg["color_primary"] == "#51D33A"
 
 
 async def test_progress_rating_leaderboard_trial_and_level(client, db):

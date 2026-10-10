@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends
 from fastapi.staticfiles import StaticFiles
 
-from app.admin import pages_catalog, pages_clients, pages_content, pages_core
+from app.admin import pages_catalog, pages_clients, pages_cms, pages_content, pages_core
 from app.admin.common import BASE, verify_csrf
 
 # CSRF-проверка на все POST внутри админки (логин исключён внутри verify_csrf)
 router = APIRouter(dependencies=[Depends(verify_csrf)], include_in_schema=False)
-for module in (pages_core, pages_clients, pages_catalog, pages_content):
+for module in (pages_core, pages_clients, pages_catalog, pages_content, pages_cms):
     router.include_router(module.router)

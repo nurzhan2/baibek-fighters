@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_session
 from app.models import Section, Staff
 from app.services import app_settings
+from app.services.app_config import brand_palette, section_slot
 from app.timeutil import TZ, to_local
 
 BASE = Path(__file__).parent
@@ -50,26 +51,45 @@ def fmt_date(v) -> str:
 
 templates.env.filters.update(money=money, dt=fmt_dt, d=fmt_date,
                              status_ru=lambda s: STATUS_RU.get(s, s), method_ru=lambda s: METHOD_RU.get(s, s))
-templates.env.globals.update(ROLES=ROLES, WEEKDAYS=WEEKDAYS, tz=TZ)
+templates.env.globals.update(ROLES=ROLES, WEEKDAYS=WEEKDAYS, tz=TZ,
+                             slot_for=lambda s: section_slot(s.name, s.is_kids))
 
-# какие разделы доступны ролям (владелец — всё)
+# какие разделы доступны ролям (владелец — всё); (None, заголовок) — подзаголовок группы в меню
 NAV = [
+    (None, "Работа", None, None),
     ("dashboard", "Дашборд", "/admin/", ("owner", "admin", "trainer")),
     ("scanner", "Сканер", "/admin/scanner", ("owner", "admin")),
     ("clients", "Клиенты", "/admin/clients", ("owner", "admin", "trainer")),
     ("requests", "Заявки", "/admin/requests", ("owner", "admin")),
     ("schedule", "Расписание", "/admin/schedule", ("owner", "admin", "trainer")),
     ("journal", "Журнал", "/admin/journal", ("owner", "admin", "trainer")),
-    ("sections", "Секции", "/admin/sections", ("owner", "admin")),
-    ("plans", "Тарифы", "/admin/plans", ("owner",)),
-    ("trainers", "Тренеры", "/admin/trainers", ("owner", "admin")),
-    ("news", "Новости", "/admin/news", ("owner", "admin")),
     ("broadcast", "Рассылка", "/admin/broadcast", ("owner", "admin")),
+    (None, "Приложение", None, None),
+    ("sections", "Секции", "/admin/sections", ("owner", "admin")),
+    ("trainers", "Тренеры", "/admin/trainers", ("owner", "admin")),
+    ("plans", "Тарифы", "/admin/plans", ("owner",)),
+    ("news", "Новости и баннеры", "/admin/news", ("owner", "admin")),
+    ("photos", "Фото приложения", "/admin/photos", ("owner", "admin")),
+    ("texts", "Тексты приложения", "/admin/texts", ("owner", "admin")),
+    ("equipment", "Тренажёры", "/admin/equipment", ("owner", "admin")),
+    (None, "Зал", None, None),
+    ("brand", "Бренд и контакты", "/admin/brand", ("owner",)),
+    ("gamification", "Ачивки и пояса", "/admin/gamification", ("owner",)),
+    ("templates", "Шаблоны уведомлений", "/admin/templates", ("owner",)),
+    (None, "Управление", None, None),
     ("payments", "Платежи", "/admin/payments", ("owner",)),
-    ("staff", "Сотрудники", "/admin/staff", ("owner",)),
+    ("staff", "Сотрудники и роли", "/admin/staff", ("owner",)),
     ("settings", "Настройки", "/admin/settings", ("owner",)),
     ("audit", "Журнал действий", "/admin/audit", ("owner",)),
 ]
+
+# Права ролей — показываются на странице сотрудников (источник — NAV + проверки require() в обработчиках).
+ROLE_RIGHTS = {
+    "owner": "Всё: цены и тарифы, бренд, реквизиты, сотрудники, платежи, настройки, шаблоны уведомлений.",
+    "admin": "Ресепшен и контент: сканер, клиенты, продажи, расписание и залы, секции, тренеры, новости, "
+             "фото и тексты приложения, тренажёры, рассылки. Не может менять цены, бренд, сотрудников и настройки.",
+    "trainer": "Только свои секции: расписание (просмотр), журнал посещений, карточки своих учеников, заметки.",
+}
 
 
 def redirect_exc(url: str) -> HTTPException:
@@ -124,11 +144,21 @@ def flash(request: Request, message: str, kind: str = "ok") -> None:
 async def render(request: Request, name: str, staff: Staff | None, session: AsyncSession | None = None,
                  **ctx):
     cfg = await app_settings.get_all(session) if session is not None else {}
-    nav = [(k, t, u) for k, t, u, roles in NAV if staff and (staff.role == "owner" or staff.role in roles)]
+    nav, header = [], None
+    for k, t, u, roles in NAV:
+        if k is None:
+            header = t
+        elif staff and (staff.role == "owner" or staff.role in roles):
+            if header:  # подзаголовок группы — только если в ней есть доступный раздел
+                nav.append((None, header, None))
+                header = None
+            nav.append((k, t, u))
     messages = request.session.pop("flash", [])
+    # админка в цветах зала: тот же акцент, что и в приложении
+    palette = brand_palette(cfg.get("brand_accent", ""))
     return templates.TemplateResponse(request, name, {
         "staff": staff, "nav": nav, "cfg": cfg, "csrf": csrf_token(request), "messages": messages,
-        "active": ctx.pop("active", ""), **ctx})
+        "palette": palette, "active": ctx.pop("active", ""), **ctx})
 
 
 async def allowed_section_ids(session: AsyncSession, staff: Staff) -> list[int] | None:

@@ -58,6 +58,9 @@ async def security_headers(request: Request, call_next):
     if request.url.path.startswith("/admin"):
         resp.headers.setdefault("X-Frame-Options", "DENY")
         resp.headers.setdefault("Referrer-Policy", "same-origin")
+    if request.url.path.startswith("/uploads/"):
+        # загруженный SVG-лого, открытый напрямую, не должен исполнять ничего (плюс фильтр при загрузке)
+        resp.headers.setdefault("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox")
     return resp
 
 
@@ -115,6 +118,8 @@ async def bad_value_exc(request: Request, exc: Exception):
 API = "/api/v1"
 for r in (auth.router, me.router, schedule.router, billing.router, activity.router, bookings.router, content.router, ai.router):
     app.include_router(r, prefix=API)
+# короткий адрес конфига приложения (s9): тот же обработчик, что и /api/v1/app/config
+app.add_api_route("/api/app/config", content.app_config_endpoint, methods=["GET"], include_in_schema=False)
 app.mount("/admin/static", StaticFiles(directory=ADMIN_BASE / "static"), name="admin-static")
 app.include_router(admin_router, prefix="/admin")
 app.mount("/uploads", StaticFiles(directory=upload_root()), name="uploads")

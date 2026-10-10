@@ -16,6 +16,8 @@ h1{font-family:var(--display);font-weight:700;text-transform:uppercase;line-heig
 .side a{display:block;padding:10px 14px;border-radius:12px;color:var(--muted);margin-bottom:2px}
 .side a:hover{background:var(--card2);color:var(--text)}
 .side a.on{background:linear-gradient(90deg,var(--lime-a),var(--lime-b));color:var(--on-lime);font-weight:500}
+.side .navh{padding:14px 14px 4px;color:var(--muted2);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.brand img.logo{display:block;max-height:40px;max-width:160px;margin-bottom:8px}
 .side .who{padding:14px 12px 4px;color:var(--muted);font-size:13px}
 .main{flex:1;min-width:0;padding:22px;max-width:1200px}
 .top{display:none}
@@ -93,3 +95,30 @@ summary{cursor:pointer;font-weight:500;color:var(--muted)}
  h1{font-size:20px}
  .week{grid-template-columns:repeat(7,200px)}
 }
+
+/* CMS (s9) */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.tabs a{background:var(--card2);padding:8px 16px;border-radius:10px;color:var(--muted)}
+.tabs a.on{background:linear-gradient(90deg,var(--lime-a),var(--lime-b));color:var(--on-lime)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.slotcard{background:var(--card2);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.slotcard .ph{background:#111 center/cover no-repeat;aspect-ratio:3/2;position:relative}
+.slotcard .ph .tag{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);border-radius:8px;padding:2px 8px;font-size:12px}
+.slotcard .body{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.slotcard form{margin:0}
+.thumb{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 64px;background:var(--card3)}
+.phone{width:260px;border-radius:34px;background:#000;border:6px solid #222;padding:16px 14px;position:sticky;top:20px}
+.phone .ttl{font-family:var(--display);font-weight:700;text-transform:uppercase;font-size:30px;line-height:.95;margin:10px 0}
+.phone .cta{background:linear-gradient(90deg,var(--pv-a),var(--pv-m),var(--pv-b));color:var(--pv-on);border:1.5px solid var(--pv-s);border-radius:12px;padding:12px;text-align:center;font-weight:500;margin-top:14px}
+.phone .hero{border-radius:18px;padding:14px;background:linear-gradient(180deg,var(--pv-ht),var(--pv-hm) 60%,#000)}
+.phone .tabbar{display:flex;gap:8px;align-items:center;margin-top:16px}
+.phone .island{flex:1;height:44px;border-radius:22px;background:rgba(21,21,21,.8);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-around;font-size:10px;color:var(--muted)}
+.phone .island b{color:var(--pv-m);font-weight:400;background:#2A2A2A;border-radius:16px;padding:6px 8px}
+.phone .qr{width:44px;height:44px;border-radius:50%;background:linear-gradient(90deg,var(--pv-a),var(--pv-b));border:1.5px solid var(--pv-s)}
+.phone img.logo{max-height:34px;max-width:140px}
+.split{display:grid;grid-template-columns:1fr 280px;gap:18px;align-items:start}
+.md-preview{background:var(--bg);border-radius:12px;padding:12px;min-height:60px;font-size:14px}
+.md-preview h3{margin:8px 0 4px}
+.toolbar{display:flex;gap:6px;margin:6px 0}
+.toolbar button{padding:2px 10px;font-size:12px}
+@media(max-width:860px){.split{grid-template-columns:1fr}.phone{position:static;margin:0 auto}}

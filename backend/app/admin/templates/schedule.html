@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Расписание{% endblock %}
 {% block content %}
+{% macro room_select(selected, empty='—') %}<select name="room_id"><option value="">{{ empty }}</option>{% for r in rooms if r.active or r.id == selected %}<option value="{{ r.id }}" {{ 'selected' if r.id == selected }}>{{ r.name }}</option>{% endfor %}</select>{% endmacro %}
 {% macro slot_form(s, back) %}
 <form method="post" action="/admin/schedule/slot/save"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}">
   {% if s %}<input type="hidden" name="id" value="{{ s.id }}">{% endif %}
@@ -9,9 +10,9 @@
   <div class="row"><div><label>Начало</label><input type="time" name="start_time" value="{{ s.start_time.strftime('%H:%M') if s else '18:00' }}" required></div>
     <div><label>Конец</label><input type="time" name="end_time" value="{{ s.end_time.strftime('%H:%M') if s else '19:30' }}" required></div></div>
   <label>Тренер</label><select name="trainer_id"><option value="">—</option>{% for t in trainers %}<option value="{{ t.id }}" {{ 'selected' if s and s.trainer_id == t.id }}>{{ t.name }}</option>{% endfor %}</select>
-  <div class="row"><div><label>Зал / ринг</label><input name="room" value="{{ s.room if s else '' }}"></div>
+  <div class="row"><div><label>Зал / площадка</label>{{ room_select(s.room_id if s else none) }}</div>
     <div><label>Мест (пусто = как в секции)</label><input type="number" name="capacity" min="1" value="{{ s.capacity if s and s.capacity else '' }}"></div></div>
-  <p><button class="small">Сохранить</button></p>
+  <p><button class="small">Сохранить в сетку</button></p>
 </form>
 {% endmacro %}
 {% set back = '/admin/schedule?week=' ~ monday ~ ('&section_id=' ~ section_id if section_id else '') %}
@@ -27,20 +28,33 @@
 <div class="week">
 {% for day in days %}{% set dt = dates[loop.index0] %}
   <div class="day"><h3 class="{{ 'red' if dt == today }}">{{ WEEKDAYS[loop.index0] }} {{ dt.strftime('%d.%m') }}</h3>
-  {% for s, d, cancelled in day %}
+  {% for s, d, cancelled in day %}{% set exc = cancels.get((s.id, d)) %}{% set changed = exc and exc.kind == 'change' %}
     <div class="slot {{ 'cancelled' if cancelled }}" style="border-left-color:{{ s.section.color }}">
       <b>{{ s.start_time.strftime('%H:%M') }}–{{ s.end_time.strftime('%H:%M') }}</b><br>{{ s.section.name }}
-      <div class="muted">{{ s.trainer.name if s.trainer else 'без тренера' }}{% if s.room %} · {{ s.room }}{% endif %}</div>
-      {% if cancelled %}<div class="red">Отменено{% if cancels[(s.id, d)].reason %}: {{ cancels[(s.id, d)].reason }}{% endif %}</div>{% endif %}
+      <div class="muted">{{ s.trainer.name if s.trainer else 'без тренера' }}{% if s.room_name %} · {{ s.room_name }}{% endif %}</div>
+      {% if cancelled %}<div class="red">Отменено{% if exc.reason %}: {{ exc.reason }}{% endif %}</div>{% endif %}
+      {% if changed %}<div class="gold">Изменено на эту дату{% if exc.reason %}: {{ exc.reason }}{% endif %}</div>{% endif %}
       {% if can_edit %}
       <details><summary>Изменить</summary>
-        {{ slot_form(s, back) }}
+        {% if not cancelled and d >= today %}
+        <form method="post" action="/admin/schedule/slot/{{ s.id }}/change"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="day" value="{{ d }}"><input type="hidden" name="back" value="{{ back }}">
+          <b style="font-size:13px">Только {{ d.strftime('%d.%m') }}: перенос / замена</b>
+          <div class="row"><div><label>Начало</label><input type="time" name="start_time" value="{{ s.start_time.strftime('%H:%M') }}"></div>
+            <div><label>Конец</label><input type="time" name="end_time" value="{{ s.end_time.strftime('%H:%M') }}"></div></div>
+          <label>Тренер</label><select name="trainer_id"><option value="">как в сетке</option>{% for t in trainers %}<option value="{{ t.id }}" {{ 'selected' if t.id == s.trainer_id }}>{{ t.name }}</option>{% endfor %}</select>
+          <label>Зал</label>{{ room_select(s.room_id, 'как в сетке') }}
+          <input name="reason" placeholder="Комментарий для клиентов" maxlength="200" style="margin-top:6px">
+          <p><button class="small">Сохранить на {{ d.strftime('%d.%m') }} и уведомить</button></p></form>
+        {% endif %}
         {% if cancelled %}
         <form method="post" action="/admin/schedule/slot/{{ s.id }}/restore"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="day" value="{{ d }}"><input type="hidden" name="back" value="{{ back }}"><button class="small ghost">Вернуть занятие</button></form>
         {% else %}
         <form method="post" action="/admin/schedule/slot/{{ s.id }}/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="day" value="{{ d }}"><input type="hidden" name="back" value="{{ back }}">
-          <input name="reason" placeholder="Причина (необязательно)"><p><button class="small ghost">Отменить на {{ d.strftime('%d.%m') }}</button></p></form>{% endif %}
-        <form method="post" action="/admin/schedule/slot/{{ s.id }}/delete" onsubmit="return confirm('Убрать занятие из расписания насовсем?')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}"><button class="small grey">Удалить из расписания</button></form>
+          <input name="reason" placeholder="Причина отмены (необязательно)" maxlength="200"><p><button class="small ghost">Отменить на {{ d.strftime('%d.%m') }}</button></p></form>{% endif %}
+        <details><summary>Недельная сетка (все недели)</summary>
+          {{ slot_form(s._slot if changed else s, back) }}
+          <form method="post" action="/admin/schedule/slot/{{ s.id }}/delete" onsubmit="return confirm('Убрать занятие из расписания насовсем?')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}"><button class="small grey">Удалить из расписания</button></form>
+        </details>
       </details>{% endif %}
     </div>
   {% else %}<div class="muted">—</div>{% endfor %}
@@ -49,6 +63,21 @@
 </div>
 
 {% if can_edit %}
-<div class="card" style="margin-top:16px"><h2>Добавить занятие</h2>{{ slot_form(none, back) }}</div>
+<div class="card" style="margin-top:16px"><h2>Добавить занятие в сетку</h2>{{ slot_form(none, back) }}</div>
+<div class="card" id="rooms"><h2>Залы и площадки</h2>
+  {% for r in rooms %}
+  <form method="post" action="/admin/rooms/save" class="row" style="border-top:1px solid var(--line);padding:8px 0"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ r.id }}">
+    <div style="flex:2"><input name="name" value="{{ r.name }}" maxlength="60" required></div>
+    <div style="flex:2"><input name="name_kk" value="{{ r.name_kk }}" maxlength="60" placeholder="каз."></div>
+    <div><input type="number" name="sort" value="{{ r.sort }}" min="0"></div>
+    <label class="chk auto"><input type="checkbox" name="active" {{ 'checked' if r.active }}> работает</label>
+    <div class="auto"><button class="small">Сохранить</button></div></form>
+  {% else %}<p class="muted">Залов пока нет.</p>{% endfor %}
+  <form method="post" action="/admin/rooms/save" class="row" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div style="flex:2"><label>Новый зал</label><input name="name" maxlength="60" placeholder="Ринг" required></div>
+    <div style="flex:2"><label>каз.</label><input name="name_kk" maxlength="60"></div>
+    <div><label>Порядок</label><input type="number" name="sort" value="0" min="0"></div>
+    <div class="auto"><button class="small">Добавить</button></div></form>
+</div>
 {% endif %}
 {% endblock %}

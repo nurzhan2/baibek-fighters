@@ -26,12 +26,13 @@ async def bootstrap(login: str, password: str) -> None:
             print(f"Создан владелец «{login}»")
         if (await s.execute(select(Section.id).limit(1))).first() is None:
             for i, (name, color, icon) in enumerate(SECTIONS):
-                sec = Section(name=name, color=color, icon=icon, sort=i, is_kids=name == "Детские группы",
-                              description=f"Секция «{name}»")
+                kids = name == "Детские группы"
+                sec = Section(name=name, name_kk={"Вольная борьба": "Еркін күрес", "Детские группы": "Балалар топтары"}.get(name, ""),
+                              color=color, icon=icon, sort=i, is_kids=kids, description=f"Секция «{name}»")
                 s.add(sec)
                 await s.flush()
                 s.add(Plan(name=f"{name} · 12 занятий", section_ids=[sec.id], price=20000, visits=12,
-                           duration_days=30, sort=i))
+                           duration_days=30, sort=i, audience="kids" if kids else "all"))
             print("Созданы 6 секций и тарифы 20 000 ₸ / 12 посещений / 30 дней — поправьте в админке")
         await achievements.ensure_catalog(s)
         await s.commit()

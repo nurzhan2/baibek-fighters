@@ -8,11 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.deps import api_error, current_user, own_profile
-from app.models import Booking, Profile, ScheduleSlot, SlotCancellation, User
+from app.models import Booking, Profile, ScheduleSlot, User
 from app.services import app_settings
 from app.services.memberships import effective_status, profile_memberships
 from app.services.notifications import notify
-from app.services.schedule import slot_active_on, slot_start
+from app.services.schedule import occurrence, slot_active_on, slot_start
 from app.timeutil import local_now, local_today
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
@@ -23,7 +23,7 @@ def booking_dict(b: Booking) -> dict:
     return {"id": b.id, "slot_id": b.slot_id, "profile_id": b.profile_id, "date": b.date.isoformat(),
             "status": b.status, "start_time": s.start_time.strftime("%H:%M"),
             "end_time": s.end_time.strftime("%H:%M"), "section": {"id": s.section.id, "name": s.section.name},
-            "trainer": s.trainer.name if s.trainer else None, "room": s.room}
+            "trainer": s.trainer.name if s.trainer else None, "room": s.room_name}
 
 
 class BookingBody(BaseModel):
@@ -52,11 +52,11 @@ async def create_booking(body: BookingBody, user: User = Depends(current_user),
     today = local_today()
     if body.date < today or body.date > today + timedelta(days=int(cfg["booking_days_ahead"])):
         raise api_error(400, "date_out_of_range", "Дата вне допустимого периода записи")
-    if slot_start(slot, body.date) <= local_now():
-        raise api_error(400, "class_started", "Занятие уже началось")
-    if (await session.execute(select(SlotCancellation.id).where(
-            SlotCancellation.slot_id == slot.id, SlotCancellation.date == body.date))).first():
+    occ, cancelled = await occurrence(session, slot, body.date)  # время могли перенести на эту дату
+    if cancelled:
         raise api_error(409, "class_cancelled", "Занятие отменено")
+    if slot_start(occ, body.date) <= local_now():
+        raise api_error(400, "class_started", "Занятие уже началось")
     if not any(effective_status(m, body.date) == "active" and slot.section_id in m.section_ids
                for m in await profile_memberships(session, profile.id)):
         raise api_error(403, "no_membership", "Нужен действующий абонемент на эту секцию")
@@ -98,7 +98,8 @@ async def cancel_booking(booking_id: int, user: User = Depends(current_user),
     if b is None or b.status == "cancelled":
         raise api_error(404, "booking_not_found", "Запись не найдена")
     hours = float(await app_settings.get(session, "booking_cancel_hours"))
-    if b.status == "booked" and (slot_start(b.slot, b.date) - local_now()).total_seconds() < hours * 3600:
+    occ, _ = await occurrence(session, b.slot, b.date)
+    if b.status == "booked" and (slot_start(occ, b.date) - local_now()).total_seconds() < hours * 3600:
         raise api_error(409, "too_late_to_cancel", f"Отмена возможна не позднее чем за {hours:g} ч до начала")
     was_booked = b.status == "booked"
     b.status = "cancelled"

@@ -7,16 +7,46 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import AppSetting
 
 DEFAULTS: dict[str, Any] = {
-    # брендинг и контакты
+    # бренд (s9: всё про зал — только из админки, приложение строит тему от акцента)
     "gym_name": "BAIBEK FIGHTERS",
     "logo_url": "",
-    "color_primary": "#E10600",
-    "color_accent": "#F5B301",
-    "color_bg": "#0B0B0D",
-    "contact_phone": "",
-    "contact_address": "",
-    "contact_instagram": "",
+    "brand_accent": "#51D33A",
+    # контакты и часы работы
+    "address": "",
+    "address_kk": "",
+    "map_url": "",  # ссылка 2GIS / Google Maps
+    "geo_lat": "",
+    "geo_lng": "",
+    "phones": [],
+    "whatsapp": "",
+    "instagram": "",
+    "telegram": "",
+    "work_hours": ["", "", "", "", "", "", ""],  # Пн…Вс, «07:00–22:00», пусто = выходной
+    "work_hours_note": "",
+    # реквизиты (чеки, оферта, политика)
+    "legal_form": "ИП",
+    "legal_name": "",
+    "bin": "",
+    "bank_name": "",
+    "iban": "",
+    "bik": "",
+    "legal_address": "",
+    # тексты зала (простая разметка: # заголовок, - список, **жирный**)
     "about_text": "",
+    "about_text_kk": "",
+    "rules_text": "",
+    "rules_text_kk": "",
+    "offer_text": "",
+    "offer_text_kk": "",
+    "privacy_text": "",
+    "privacy_text_kk": "",
+    # CMS приложения
+    "photo_slots": {},  # слот → /uploads/...
+    "app_strings": {},  # ключ строки → {"ru": …, "kk": …}
+    "notif_templates": {},  # kind → {"title": …, "body": …}
+    "config_refresh_minutes": 15,
+    "ai_price_monthly": 2490,  # только отображение: продаётся через App Store / Google Play
+    "ai_price_yearly": 19900,
     # напоминания (ТЗ 4.5)
     "remind_low_visits": 2,
     "remind_days_before_end": 3,
@@ -46,13 +76,6 @@ DEFAULTS: dict[str, Any] = {
     "ai_enabled": False,
     "ai_daily_limit": 20,
 }
-
-# какие ключи видны мобильному приложению без авторизации
-PUBLIC_KEYS = [
-    "gym_name", "logo_url", "color_primary", "color_accent", "color_bg", "contact_phone",
-    "contact_address", "contact_instagram", "about_text", "booking_cancel_hours", "ai_enabled",
-    "weekly_streak_norm", "belts",
-]
 
 
 async def get_all(session: AsyncSession) -> dict[str, Any]:

@@ -6,9 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Attendance, Booking, Membership, Profile, ScheduleSlot
 from app.services import app_settings
+from app.services.app_config import notif_text
 from app.services.memberships import effective_status, membership_query
 from app.services.notifications import notify
-from app.services.schedule import slot_start
+from app.services.schedule import occurrence, slot_start
 from app.timeutil import local_now
 
 
@@ -37,22 +38,20 @@ async def run_reminders(session: AsyncSession, now: datetime | None = None) -> d
             renewed = any(o.profile_id == m.profile_id and o.id != m.id and set(o.section_ids) & set(m.section_ids)
                           for o in live)
             fresh = m.ends_on is None or (today - m.ends_on).days <= 7
-            if not renewed and fresh and await notify(session, p.user_id, "expired", "Абонемент закончился",
-                            f"«{m.name}» закончился. Продлите, чтобы продолжить тренировки",
+            if not renewed and fresh and await notify(session, p.user_id, "expired",
+                            *notif_text(cfg, "expired", plan=m.name),
                             profile_id=p.id, data={**base, "action": "renew"}, dedupe=f"expired:{m.id}"):
                 counts["expired"] += 1
             if st == "expired":
                 m.status = "expired"
             continue
         if m.visits_left is not None and 0 < m.visits_left <= low:
-            if await notify(session, p.user_id, "low_visits", "Осталось мало посещений",
-                            f"По абонементу «{m.name}» осталось {m.visits_left} посещ.",
+            if await notify(session, p.user_id, "low_visits", *notif_text(cfg, "low_visits", plan=m.name, left=m.visits_left),
                             profile_id=p.id, data=base, dedupe=f"low_visits:{m.id}"):
                 counts["low_visits"] += 1
         if m.ends_on is not None and 0 <= (m.ends_on - today).days <= days_before:
             left = (m.ends_on - today).days
-            if await notify(session, p.user_id, "ending", "Абонемент скоро закончится",
-                            f"«{m.name}»: осталось дней — {left}", profile_id=p.id,
+            if await notify(session, p.user_id, "ending", *notif_text(cfg, "ending", plan=m.name, days=left), profile_id=p.id,
                             data={**base, "action": "renew"}, dedupe=f"ending:{m.id}"):
                 counts["ending"] += 1
 
@@ -62,9 +61,14 @@ async def run_reminders(session: AsyncSession, now: datetime | None = None) -> d
         Booking.status == "booked", Booking.date >= today))).all()
     for b, slot, p in bookings:
         delta = (slot_start(slot, b.date) - now).total_seconds() / 3600
-        if 0 < delta <= hours_before:
-            if await notify(session, p.user_id, "class", "Скоро тренировка",
-                            f"Начало в {slot.start_time:%H:%M}", profile_id=p.id,
+        if delta > hours_before + 24:  # перенос на дату не сдвигает занятие больше чем на сутки — дальние не трогаем
+            continue
+        occ, cancelled = await occurrence(session, slot, b.date)
+        delta = (slot_start(occ, b.date) - now).total_seconds() / 3600
+        if not cancelled and 0 < delta <= hours_before:
+            if await notify(session, p.user_id, "class",
+                            *notif_text(cfg, "class", time=f"{occ.start_time:%H:%M}", section=slot.section.name),
+                            profile_id=p.id,
                             data={"slot_id": slot.id, "date": b.date.isoformat()}, dedupe=f"class:{b.id}"):
                 counts["class"] += 1
 
@@ -77,8 +81,7 @@ async def run_reminders(session: AsyncSession, now: datetime | None = None) -> d
         if d is None or (today - d).days < inactive_days:
             continue
         p = profiles[pid]
-        if await notify(session, p.user_id, "inactive", "Мы скучаем!",
-                        f"Ты не был в зале уже {(today - d).days} дн. Самое время вернуться",
+        if await notify(session, p.user_id, "inactive", *notif_text(cfg, "inactive", days=(today - d).days),
                         profile_id=pid, dedupe=f"inactive:{pid}:{d.isoformat()}"):
             counts["inactive"] += 1
     return counts
