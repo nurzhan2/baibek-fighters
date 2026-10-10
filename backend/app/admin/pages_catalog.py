@@ -10,6 +10,7 @@ from app.admin.common import allowed_section_ids, current_staff, flash, render, 
 from app.db import get_session
 from app.models import (Booking, Plan, ScheduleSlot, Section, SectionTrainer, SlotCancellation, Staff, Trainer)
 from app.services.audit import audit
+from app.services.booking_cleanup import cancel_future_bookings
 from app.services.broadcast import notify_many, section_user_ids
 from app.services.notifications import notify
 from app.services.schedule import slots_for_range
@@ -113,6 +114,7 @@ async def slot_save(request: Request, id: int | None = Form(None), section_id: i
         return _redir(back)
     today = local_today()
     changed_time = False
+    moved_from = None
     if id:
         old = await session.get(ScheduleSlot, id)
         if old is None:
@@ -125,6 +127,8 @@ async def slot_save(request: Request, id: int | None = Form(None), section_id: i
             session.add(slot)
         else:
             slot = old
+        # записи на прежнее время уже не соответствуют сетке — отменим их после сохранения слота и предупредим
+        moved_from = old.id if moved else None
         changed_time = moved
     else:
         slot = ScheduleSlot(valid_from=today)
@@ -134,6 +138,9 @@ async def slot_save(request: Request, id: int | None = Form(None), section_id: i
     slot.start_time, slot.end_time, slot.room, slot.capacity = start, end, room, capacity or None
     slot.valid_to = None
     await session.flush()
+    if moved_from is not None:
+        await cancel_future_bookings(session, slot_ids=[moved_from], title="Занятие перенесено",
+                                     body=f"{section.name}: время занятия изменилось, запись отменена. Запишитесь заново")
     audit(session, staff.id, "slot_save", f"slot:{slot.id}", f"{section.name} {weekday} {start_time}-{end_time}")
     if changed_time:
         from app.admin.common import WEEKDAYS
@@ -153,6 +160,8 @@ async def slot_delete(slot_id: int, request: Request, back: str = Form("/admin/s
         today = local_today()
         # прошлые недели сохраняем для стрика, с сегодняшнего дня занятия больше нет
         slot.valid_to = today - timedelta(days=1)
+        await cancel_future_bookings(session, slot_ids=[slot_id], title="Занятие убрано из расписания",
+                                     body=f"{slot.section.name}: запись на занятие в {slot.start_time:%H:%M} отменена")
         audit(session, staff.id, "slot_delete", f"slot:{slot_id}", slot.section.name)
         await notify_many(session, await section_user_ids(session, slot.section_id), "schedule", "Изменение расписания",
                           f"{slot.section.name}: занятие в {slot.start_time:%H:%M} убрано из расписания")

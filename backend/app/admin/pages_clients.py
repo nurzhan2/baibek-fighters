@@ -247,6 +247,17 @@ async def freeze(mid: int, request: Request, days: int = Form(...), start_date: 
         flash(request, "Неверные параметры заморозки", "err")
         return RedirectResponse("/admin/clients", status_code=303)
     start = date.fromisoformat(start_date) if start_date else local_today()
+    today = local_today()
+    if effective_status(m, today) in ("expired", "closed"):
+        flash(request, "Абонемент уже не действует — заморозка невозможна", "err")
+        return _back(m.profile_id)
+    if not today - timedelta(days=7) <= start <= today + timedelta(days=365):
+        flash(request, "Дата начала заморозки вне допустимого диапазона", "err")
+        return _back(m.profile_id)
+    end = start + timedelta(days=days - 1)
+    if any(fz.status == "approved" and fz.start_date <= end and fz.end_date >= start for fz in m.freezes):
+        flash(request, "Заморозка пересекается с уже оформленной", "err")
+        return _back(m.profile_id)
     f = MembershipFreeze(membership_id=m.id, reason="Оформлено администратором", start_date=start, days=days,
                          end_date=start + timedelta(days=days - 1), status="pending")
     session.add(f)
@@ -303,7 +314,8 @@ async def trial_status(tid: int, status: str = Form(...), staff: Staff = Depends
 @router.post("/freezes/{fid}/{decision}")
 async def freeze_decision(fid: int, decision: str, request: Request, staff: Staff = Depends(require("admin")),
                           session: AsyncSession = Depends(get_session)):
-    f = await session.get(MembershipFreeze, fid)
+    # блокируем строку: двойной клик / два администратора не должны дважды сдвинуть конец абонемента
+    f = (await session.execute(select(MembershipFreeze).where(MembershipFreeze.id == fid).with_for_update())).scalar_one_or_none()
     if f is None or f.status != "pending" or decision not in ("approve", "reject"):
         return RedirectResponse("/admin/requests", status_code=303)
     m = (await session.execute(membership_query().where(Membership.id == f.membership_id))).scalar_one()

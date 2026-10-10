@@ -2,7 +2,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Membership, Profile, Referral, User
+from app.models import Membership, Payment, Profile, Referral, User
 from app.services import app_settings
 from app.services.notifications import notify
 from app.timeutil import local_today, now_utc
@@ -17,8 +17,17 @@ async def apply_code(session: AsyncSession, user: User, code: str) -> Referral |
         select(Referral).where(Referral.referred_user_id == user.id))).scalar_one_or_none()
     if exists:
         return None
+    # код — для новичков: после первой оплаты скидка бессмысленна, а взаимные коды двух аккаунтов — накрутка бонусов
+    paid = (await session.execute(select(Payment.id).where(
+        Payment.user_id == user.id, Payment.status == "paid").limit(1))).first()
+    if paid:
+        return None
+    mutual = (await session.execute(select(Referral.id).where(
+        Referral.referrer_user_id == user.id, Referral.referred_user_id == referrer.id))).first()
+    if mutual:
+        return None
     cfg = await app_settings.get_all(session)
-    user.discount_percent = int(cfg["referral_friend_discount_percent"])
+    user.discount_percent = max(0, min(100, int(cfg["referral_friend_discount_percent"])))
     ref = Referral(referrer_user_id=referrer.id, referred_user_id=user.id,
                    bonus_visits=int(cfg["referral_referrer_bonus_visits"]))
     session.add(ref)

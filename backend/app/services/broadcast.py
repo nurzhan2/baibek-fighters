@@ -24,7 +24,15 @@ async def all_user_ids(session: AsyncSession) -> set[int]:
 
 
 async def phones_user_ids(session: AsyncSession, phones: list[str]) -> set[int]:
-    clean = {("+" + "".join(c for c in p if c.isdigit())) for p in phones if p.strip()}
+    clean = set()
+    for p in phones:
+        d = "".join(c for c in p if c.isdigit())
+        if len(d) == 11 and d[0] in "78":  # 8XXXXXXXXXX и 7XXXXXXXXXX → +7XXXXXXXXXX, как при входе
+            d = "7" + d[1:]
+        elif len(d) == 10:
+            d = "7" + d
+        if d:
+            clean.add("+" + d)
     if not clean:
         return set()
     return set((await session.execute(select(User.id).where(User.phone.in_(clean)))).scalars())

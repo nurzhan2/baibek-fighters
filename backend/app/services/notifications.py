@@ -55,9 +55,14 @@ async def send_push(session: AsyncSession, user_id: int, title: str, body: str, 
                 "token": t.token, "notification": {"title": title, "body": body},
                 "data": {k: str(v) for k, v in (data or {}).items()},
             }}
-            resp = await client.post(
-                f"https://fcm.googleapis.com/v1/projects/{project}/messages:send",
-                headers={"Authorization": f"Bearer {access}"}, json=payload)
+            try:
+                resp = await client.post(
+                    f"https://fcm.googleapis.com/v1/projects/{project}/messages:send",
+                    headers={"Authorization": f"Bearer {access}"}, json=payload)
+            except httpx.HTTPError:
+                # таймаут/обрыв FCM: пуш потерян, но отметка посещения и ночной пересчёт должны дойти до commit
+                log.warning("FCM: сеть недоступна, пуш пропущен")
+                continue
             if resp.status_code == 200:
                 sent = True
             elif resp.status_code in (400, 404) and "UNREGISTERED" in resp.text:

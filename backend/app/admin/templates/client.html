@@ -62,9 +62,11 @@
   <div class="card"><h2>Посещения</h2><div class="tablewrap"><table>
     {% for a in atts %}<tr><td>{{ a.checked_at|dt }}</td><td>{{ a.section.name }}</td><td class="muted">{{ 'QR' if a.method == 'qr' else 'вручную' }}</td></tr>
     {% else %}<tr><td class="muted">Пока нет</td></tr>{% endfor %}</table></div></div>
+  {% if staff.role != 'trainer' %}
   <div class="card"><h2>Оплаты</h2><div class="tablewrap"><table>
     {% for pay in payments %}<tr><td>{{ pay.created_at|dt }}</td><td>{{ pay.plan.name if pay.plan else '—' }}</td><td>{{ pay.amount|money }}</td><td class="muted">{{ pay.method|method_ru }}</td></tr>
     {% else %}<tr><td class="muted">Нет оплат</td></tr>{% endfor %}</table></div></div>
+  {% endif %}
 </div>
 
 <div class="card"><h2>Заметки тренера</h2>

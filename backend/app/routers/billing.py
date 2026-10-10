@@ -119,9 +119,12 @@ async def purchase(body: PurchaseBody, user: User = Depends(current_user),
     except ProviderUnavailable as e:
         raise api_error(400, "provider_unknown", str(e))
     # скидка по реферальному коду действует на первую покупку
+    # строка пользователя блокируем: две параллельные покупки иначе обе получили бы скидку и дважды наградили пригласившего
+    await session.execute(select(User.id).where(User.id == user.id).with_for_update())
+    await session.refresh(user)
     amount = plan.price
     if user.discount_percent:
-        amount = plan.price * (100 - user.discount_percent) // 100
+        amount = plan.price * (100 - max(0, min(100, user.discount_percent))) // 100
     payment, _ = await record_sale(session, profile, plan, method=provider.name, amount=amount, status="pending")
     try:
         result = await provider.create(payment)

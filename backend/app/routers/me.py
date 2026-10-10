@@ -13,6 +13,7 @@ from app.models import (AiChatMessage, AiPlan, Attendance, Booking, ClassRating,
 from app.routers.schedule import booked_counts, slot_item
 from app.security import QR_TTL_SECONDS, make_qr_token
 from app.services import achievements, app_settings
+from app.services.booking_cleanup import cancel_future_bookings
 from app.services.memberships import effective_status, membership_dict, profile_memberships
 from app.services.schedule import slot_start, slots_for_range
 from app.services.streaks import recalculate, streak_dict
@@ -151,6 +152,7 @@ async def delete_child(profile_id: int, user: User = Depends(current_user),
         raise api_error(400, "cannot_delete_self", "Свой профиль удаляется вместе с аккаунтом")
     p.deleted_at = now_utc()
     p.name = "Удалён"
+    await cancel_future_bookings(session, profile_ids=[p.id])  # иначе место в группе занято «призраком»
     await session.commit()
     return {"ok": True}
 
@@ -241,6 +243,7 @@ async def delete_account(user: User = Depends(current_user), session: AsyncSessi
         name="Удалён", phone="", comment=""))
     for t in (await session.execute(select(DeviceToken).where(DeviceToken.user_id == user.id))).scalars():
         await session.delete(t)
+    await cancel_future_bookings(session, profile_ids=pids)
     user.phone = f"deleted-{user.id}"
     user.referral_code = f"DEL{user.id}"
     user.deleted_at = now_utc()

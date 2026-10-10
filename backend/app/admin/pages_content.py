@@ -3,7 +3,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.common import flash, render, require
@@ -53,7 +53,11 @@ async def news_save(request: Request, id: int | None = Form(None), title: str = 
     if n is None:
         flash(request, "Новость не найдена", "err")
         return _redir("/admin/news")
-    n.title, n.body, n.link_url = title.strip(), body, link_url.strip() or None
+    link = link_url.strip()
+    if link and not link.lower().startswith(("http://", "https://")):
+        flash(request, "Ссылка должна начинаться с http:// или https://", "err")
+        return _redir("/admin/news")
+    n.title, n.body, n.link_url = title.strip(), body, link or None
     n.starts_at, n.ends_at, n.active = _parse_local(starts_at), _parse_local(ends_at), active or not id
     if image is not None and image.filename:
         n.image_url = await save_image(image, "news")
@@ -88,12 +92,25 @@ async def broadcast_page(request: Request, staff: Staff = Depends(require("admin
 async def broadcast_send(request: Request, audience: str = Form(...), section_id: int | None = Form(None),
                          phones: str = Form(""), title: str = Form(...), body: str = Form(""),
                          staff: Staff = Depends(require("admin")), session: AsyncSession = Depends(get_session)):
-    if audience == "section" and section_id:
+    if not title.strip():
+        flash(request, "Укажите заголовок", "err")
+        return _redir("/admin/broadcast")
+    # раньше «секция» без выбранной секции молча уходила ВСЕМ клиентам
+    if audience == "section":
+        if not section_id or await session.get(Section, section_id) is None:
+            flash(request, "Выберите секцию для рассылки", "err")
+            return _redir("/admin/broadcast")
         users = await section_user_ids(session, section_id)
     elif audience == "selected":
         users = await phones_user_ids(session, phones.replace(",", "\n").split())
-    else:
+        if not users:
+            flash(request, "Ни один номер не найден среди клиентов", "err")
+            return _redir("/admin/broadcast")
+    elif audience == "all":
         users = await all_user_ids(session)
+    else:
+        flash(request, "Неизвестная аудитория рассылки", "err")
+        return _redir("/admin/broadcast")
     n = await notify_many(session, users, "broadcast", title.strip(), body.strip())
     audit(session, staff.id, "broadcast", audience, f"{title} → {n}")
     await session.commit()
@@ -102,6 +119,14 @@ async def broadcast_send(request: Request, audience: str = Form(...), section_id
 
 
 # ---------- настройки ----------
+# допустимые диапазоны целых настроек (min, max); остальные — 0…1000. Отрицательные пороги ломали напоминания и стрики
+RANGES = {
+    "weekly_streak_norm": (1, 14), "booking_days_ahead": (1, 90), "booking_cancel_hours": (0, 168),
+    "referral_friend_discount_percent": (0, 100), "referral_referrer_bonus_visits": (0, 100),
+    "streak_freezes_per_month": (0, 31), "remind_low_visits": (0, 100), "remind_days_before_end": (0, 365),
+    "remind_before_class_hours": (0, 168), "remind_inactive_days": (1, 365), "ai_daily_limit": (0, 1000),
+}
+
 FIELDS = [
     ("Зал", [("gym_name", "Название"), ("logo_url", "Лого (ссылка)"), ("color_primary", "Основной цвет"),
              ("color_accent", "Цвет акцента (золото)"), ("color_bg", "Фон"), ("contact_phone", "Телефон"),
@@ -143,6 +168,8 @@ async def settings_save(request: Request, logo: UploadFile | None = File(None), 
                     value = int(form.get(key, default))
                 except ValueError:
                     value = default
+                lo, hi = RANGES.get(key, (0, 1000))
+                value = max(lo, min(hi, value))
             else:
                 value = str(form.get(key, "")).strip()
             await app_settings.set_value(session, key, value)
@@ -181,8 +208,8 @@ async def staff_save(request: Request, id: int | None = Form(None), login: str =
     if id == staff.id and role != "owner":  # иначе владелец случайно лишит систему владельца
         flash(request, "Свою роль владельца менять нельзя", "err")
         return _redir("/admin/staff")
-    if not id and len(password) < 6:
-        flash(request, "Пароль нового сотрудника — не короче 6 символов", "err")
+    if (not id and len(password) < 6) or (password and len(password) < 6) or not login.strip() or not name.strip():
+        flash(request, "Укажите логин и имя; пароль — не короче 6 символов", "err")
         return _redir("/admin/staff")
     s.login, s.name, s.role = login.strip(), name.strip(), role
     s.trainer_id = trainer_id if role == "trainer" else None
@@ -206,12 +233,17 @@ async def payments_page(request: Request, method: str = "", staff: Staff = Depen
     if method:
         q = q.where(Payment.method == method)
     rows = (await session.execute(q)).scalars().all()
+    # итог считаем по всей выборке, а не по 300 показанным строкам
+    tq = select(func.coalesce(func.sum(Payment.amount), 0)).where(Payment.status == "paid")
+    if method:
+        tq = tq.where(Payment.method == method)
+    grand_total = (await session.execute(tq)).scalar_one()
     names = {p.id: p.name for p in (await session.execute(select(Profile).where(
         Profile.id.in_([r.profile_id for r in rows if r.profile_id] or [0])))).scalars()}
     staff_names = {s.id: s.name for s in (await session.execute(select(Staff))).scalars()}
     return await render(request, "payments.html", staff, session, active="payments", rows=rows, names=names,
                         staff_names=staff_names, method=method,
-                        total=sum(r.amount for r in rows if r.status == "paid"))
+                        total=grand_total)
 
 
 @router.get("/audit")

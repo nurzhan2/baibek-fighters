@@ -102,6 +102,7 @@ async def validation_exc(request: Request, exc: RequestValidationError):
 
 
 @app.exception_handler(ValueError)
+@app.exception_handler(OverflowError)
 @app.exception_handler(DBAPIError)
 async def bad_value_exc(request: Request, exc: Exception):
     """Невалидное значение, дошедшее до БД/парсера (слишком большое число, кривая дата и т.п.) — не 500."""

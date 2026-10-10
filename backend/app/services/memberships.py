@@ -134,6 +134,8 @@ async def request_freeze(session: AsyncSession, m: Membership, *, days: int, sta
     start = start or today
     if start < today:
         raise DomainError("freeze_start_past", "Дата начала не может быть в прошлом")
+    if start > today + timedelta(days=365):
+        raise DomainError("freeze_start_invalid", "Дата начала слишком далеко")
     f = MembershipFreeze(membership_id=m.id, reason=reason, start_date=start, days=days,
                          end_date=start + timedelta(days=days - 1), status="pending")
     session.add(f)
