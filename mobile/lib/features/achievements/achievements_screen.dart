@@ -12,12 +12,11 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/forms.dart';
 import '../../core/widgets/pressable.dart';
-import '../../core/widgets/ring.dart';
 import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 
-/// Ачивки, пояса и лидерборд (ТЗ 4.6).
+/// Ачивки и лидерборд (ТЗ 4.6; поясов нет — решение 11.10).
 class AchievementsScreen extends StatefulWidget {
   const AchievementsScreen({super.key});
 
@@ -46,7 +45,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
           AppHeader(s.achTitle),
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 12),
-            child: SegmentSwitch<int>(options: [(0, s.tabAchievements), (1, s.tabBelts), (2, s.tabLeaderboard)], value: _tab, onChanged: (v) => setState(() => _tab = v)),
+            child: SegmentSwitch<int>(options: [(0, s.tabAchievements), (1, s.tabLeaderboard)], value: _tab, onChanged: (v) => setState(() => _tab = v)),
           ),
           Expanded(
             child: c.loading && c.achievements.isEmpty
@@ -55,8 +54,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                     ? ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload)
                     : AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: switch (_tab) {
                         0 => _AchievementsTab(c: c, key: const ValueKey(0)),
-                        1 => _BeltsTab(c: c, key: const ValueKey(1)),
-                        _ => _BoardTab(c: c, key: const ValueKey(2)),
+                        _ => _BoardTab(c: c, key: const ValueKey(1)),
                       }),
           ),
         ]),
@@ -177,66 +175,6 @@ class _Badge extends StatelessWidget {
         ]),
       ),
     );
-  }
-}
-
-class _BeltsTab extends StatelessWidget {
-  final GamificationController c;
-  const _BeltsTab({super.key, required this.c});
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final session = context.watch<SessionController>();
-    final lang = session.lang;
-    final level = c.level;
-    final belts = session.config.belts;
-    return ListView(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40), children: [
-      if (level != null)
-        AppCard(
-          padding: const EdgeInsets.all(22),
-          child: Column(children: [
-            Text(s.currentBelt, style: AppTheme.caption.copyWith(fontSize: 14)),
-            const SizedBox(height: 14),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.3, end: 1),
-              duration: const Duration(milliseconds: 700),
-              curve: Curves.easeOutBack,
-              builder: (_, v, child) => Transform.scale(scale: v, child: child),
-              // цвет пояса — только небольшой индикатор рядом с названием
-              child: Container(
-                width: 56,
-                height: 14,
-                decoration: BoxDecoration(color: AppColors.beltColors[level.code] ?? AppColors.text2, borderRadius: BorderRadius.circular(4)),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(level.title(lang), textAlign: TextAlign.center, style: AppTheme.display(34)),
-            const SizedBox(height: 14),
-            ThinProgress(value: level.progress, color: AppColors.lime),
-            const SizedBox(height: 10),
-            Text(level.next == null ? s.beltTop : s.beltToNext(level.next!.title(lang), (level.next!.visits - level.visits).clamp(0, 9999).toString()), style: AppTheme.caption.copyWith(fontSize: 14)),
-          ]),
-        ),
-      const SizedBox(height: 16),
-      for (final b in belts)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Builder(builder: (_) {
-            final reached = (level?.visits ?? 0) >= b.visits;
-            final col = AppColors.beltColors[b.code] ?? AppColors.text2;
-            return ListRow(
-              leading: IconBadge(reached ? Iconsax.medal_star_copy : Iconsax.lock_1_copy, size: 56, color: reached ? AppColors.lime : AppColors.text3),
-              badge: Container(width: 18, height: 18, decoration: BoxDecoration(shape: BoxShape.circle, color: col, border: Border.all(color: AppColors.surface2, width: 2))),
-              title: b.title(lang),
-              titleColor: reached ? AppColors.text : AppColors.text3,
-              pill: s.beltVisitsFrom(b.visits.toString()),
-              selected: b.code == level?.code,
-              height: 72,
-            );
-          }),
-        ),
-    ]);
   }
 }
 

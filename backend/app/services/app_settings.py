@@ -62,16 +62,6 @@ DEFAULTS: dict[str, Any] = {
     # рефералы
     "referral_friend_discount_percent": 10,
     "referral_referrer_bonus_visits": 2,
-    # пояса: суммарное число тренировок для каждого уровня
-    "belts": [
-        {"code": "white", "name": "Белый", "name_kk": "Ақ", "visits": 0},
-        {"code": "yellow", "name": "Жёлтый", "name_kk": "Сары", "visits": 10},
-        {"code": "orange", "name": "Оранжевый", "name_kk": "Қызғылт сары", "visits": 30},
-        {"code": "green", "name": "Зелёный", "name_kk": "Жасыл", "visits": 60},
-        {"code": "blue", "name": "Синий", "name_kk": "Көк", "visits": 100},
-        {"code": "brown", "name": "Коричневый", "name_kk": "Қоңыр", "visits": 175},
-        {"code": "black", "name": "Чёрный", "name_kk": "Қара", "visits": 300},
-    ],
     # ИИ (этап s3)
     "ai_enabled": False,
     "ai_daily_limit": 20,

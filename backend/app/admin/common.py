@@ -74,7 +74,7 @@ NAV = [
     ("equipment", "Тренажёры", "/admin/equipment", ("owner", "admin")),
     (None, "Зал", None, None),
     ("brand", "Бренд и контакты", "/admin/brand", ("owner",)),
-    ("gamification", "Ачивки и пояса", "/admin/gamification", ("owner",)),
+    ("gamification", "Ачивки", "/admin/gamification", ("owner",)),
     ("templates", "Шаблоны уведомлений", "/admin/templates", ("owner",)),
     (None, "Управление", None, None),
     ("payments", "Платежи", "/admin/payments", ("owner",)),

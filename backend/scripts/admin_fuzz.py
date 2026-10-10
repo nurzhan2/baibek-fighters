@@ -103,7 +103,7 @@ cases = [
     ("/admin/brand/save", {"part": "contacts", "phones": "x" * 500, "geo_lat": "abc", "hours_0": "x" * 200}),
     ("/admin/brand/save", {"part": "legal", "bin": "abc", "iban": "123"}), ("/admin/brand/save", {"part": "evil"}),
     ("/admin/photos/evil/upload", {}), ("/admin/photos/qr_bg/reset", {}), ("/admin/texts/save", {"loginTitle__ru": "x" * 5000}),
-    ("/admin/templates/save", {"low_visits__title": "{"}), ("/admin/belts/save", {"visits_1": "abc"}),
+    ("/admin/templates/save", {"low_visits__title": "{"}),
     ("/admin/achievements/save", {"sort_1": "abc"}), ("/admin/equipment/save", {"quantity": "abc"}),
     ("/admin/equipment/999999/delete", {}), ("/admin/rooms/save", {"name": "", "sort": "-1"}),
     ("/admin/schedule/slot/1/change", {"day": "bad"}), ("/admin/schedule/slot/1/change", {"day": "2099-01-01", "start_time": "xx"}),

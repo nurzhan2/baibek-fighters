@@ -126,7 +126,6 @@ async def build(session: AsyncSession) -> dict[str, Any]:
         "ai": {"enabled": bool(cfg["ai_enabled"]) and provider.is_configured(),
                "price_monthly": int(cfg["ai_price_monthly"]), "price_yearly": int(cfg["ai_price_yearly"])},
         "booking_cancel_hours": cfg["booking_cancel_hours"], "weekly_streak_norm": cfg["weekly_streak_norm"],
-        "belts": cfg["belts"],
         "refresh_minutes": int(cfg["config_refresh_minutes"]),
     }
     doc["version"] = version_of(doc)
@@ -147,7 +146,7 @@ def legacy_config(doc: dict[str, Any]) -> dict[str, Any]:
         "contact_phone": c["phones"][0] if c["phones"] else "", "contact_address": c["address"],
         "contact_instagram": c["instagram"], "about_text": doc["texts"]["about_text"],
         "booking_cancel_hours": doc["booking_cancel_hours"], "ai_enabled": doc["ai"]["enabled"],
-        "weekly_streak_norm": doc["weekly_streak_norm"], "belts": doc["belts"], "version": doc["version"],
+        "weekly_streak_norm": doc["weekly_streak_norm"], "version": doc["version"],
     }
 
 

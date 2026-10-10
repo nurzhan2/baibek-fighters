@@ -149,19 +149,6 @@ class MeData {
       );
 }
 
-class Belt {
-  final String code;
-  final String name;
-  final String nameKk;
-  final int visits;
-  const Belt({required this.code, required this.name, required this.nameKk, required this.visits});
-
-  factory Belt.fromJson(Map<String, dynamic> j) =>
-      Belt(code: _s(j['code']), name: _s(j['name']), nameKk: _s(j['name_kk'], _s(j['name'])), visits: _i(j['visits']));
-
-  String title(String lang) => lang == 'kk' && nameKk.isNotEmpty ? nameKk : name;
-}
-
 /// Конфиг приложения из админки (GET /app/config, s9 CMS): бренд, контакты, часы, реквизиты, тексты зала,
 /// фото-слоты, переопределённые строки. Кэшируется на устройстве ([toJson] = исходный JSON сервера).
 class AppConfig {
@@ -193,7 +180,6 @@ class AppConfig {
   final int aiPriceYearly;
   final int bookingCancelHours;
   final int weeklyStreakNorm;
-  final List<Belt> belts;
   final int refreshMinutes;
   final Map<String, dynamic> raw;
 
@@ -222,7 +208,6 @@ class AppConfig {
     this.aiPriceYearly = 0,
     this.bookingCancelHours = 2,
     this.weeklyStreakNorm = 2,
-    this.belts = const [],
     this.refreshMinutes = 15,
     this.raw = const {},
   });
@@ -264,7 +249,6 @@ class AppConfig {
       aiPriceYearly: _i(ai['price_yearly']),
       bookingCancelHours: _i(j['booking_cancel_hours'], 2),
       weeklyStreakNorm: _i(j['weekly_streak_norm'], 2),
-      belts: _list(j['belts']).map(Belt.fromJson).toList(),
       refreshMinutes: _i(j['refresh_minutes'], 15).clamp(1, 1440),
       raw: j,
     );
@@ -403,35 +387,6 @@ class WeekDay {
 
   factory WeekDay.fromJson(Map<String, dynamic> j) =>
       WeekDay(date: _s(j['date']), weekday: _i(j['weekday']), trained: j['trained'] == true, today: j['today'] == true);
-}
-
-class Level {
-  final String code;
-  final String name;
-  final String nameKk;
-  final int visits;
-  final int fromVisits;
-  final Level? next;
-
-  const Level({required this.code, required this.name, required this.nameKk, this.visits = 0, this.fromVisits = 0, this.next});
-
-  factory Level.fromJson(Map<String, dynamic> j) => Level(
-        code: _s(j['code'], 'white'),
-        name: _s(j['name']),
-        nameKk: _s(j['name_kk'], _s(j['name'])),
-        visits: _i(j['visits']),
-        fromVisits: _i(j['from_visits']),
-        next: j['next'] == null ? null : Level.fromJson(j['next'] as Map<String, dynamic>),
-      );
-
-  String title(String lang) => lang == 'kk' && nameKk.isNotEmpty ? nameKk : name;
-
-  /// Прогресс до следующего пояса (0..1).
-  double get progress {
-    if (next == null) return 1;
-    final span = next!.visits - fromVisits;
-    return span <= 0 ? 1 : ((visits - fromVisits) / span).clamp(0, 1).toDouble();
-  }
 }
 
 class SectionRef {
@@ -634,7 +589,6 @@ class HomeData {
   final ScheduleItem? nextClass;
   final List<NewsItem> news;
   final int unreadNotifications;
-  final Level level;
   final int totalVisits;
 
   const HomeData({
@@ -646,7 +600,6 @@ class HomeData {
     this.nextClass,
     this.news = const [],
     this.unreadNotifications = 0,
-    required this.level,
     this.totalVisits = 0,
   });
 
@@ -659,11 +612,10 @@ class HomeData {
         nextClass: j['next_class'] == null ? null : ScheduleItem.fromJson(j['next_class'] as Map<String, dynamic>),
         news: _list(j['news']).map(NewsItem.fromJson).toList(),
         unreadNotifications: _i(j['unread_notifications']),
-        level: Level.fromJson((j['level'] as Map<String, dynamic>?) ?? const {'code': 'white', 'name': 'Белый'}),
         totalVisits: _i(j['total_visits']),
       );
 
-  HomeData copyWith({Membership? membership, Streak? streak, List<WeekDay>? week, Level? level, int? totalVisits, int? unreadNotifications, Profile? profile}) =>
+  HomeData copyWith({Membership? membership, Streak? streak, List<WeekDay>? week, int? totalVisits, int? unreadNotifications, Profile? profile}) =>
       HomeData(
         profile: profile ?? this.profile,
         membership: membership ?? this.membership,
@@ -673,7 +625,6 @@ class HomeData {
         nextClass: nextClass,
         news: news,
         unreadNotifications: unreadNotifications ?? this.unreadNotifications,
-        level: level ?? this.level,
         totalVisits: totalVisits ?? this.totalVisits,
       );
 }

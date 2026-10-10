@@ -383,9 +383,6 @@ class SRu extends S {
   String get news => 'Новости зала';
 
   @override
-  String get beltLabel => 'Пояс';
-
-  @override
   String get roundTimer => 'Таймер раундов';
 
   @override
@@ -396,6 +393,9 @@ class SRu extends S {
 
   @override
   String get totalVisits => 'Всего тренировок';
+
+  @override
+  String get seeAchievements => 'Смотреть ачивки';
 
   @override
   String get switchProfile => 'Профиль';
@@ -437,11 +437,6 @@ class SRu extends S {
   @override
   String streakNow(String n) {
     return 'Стрик: $n';
-  }
-
-  @override
-  String newBelt(String name) {
-    return 'Новый пояс: $name!';
   }
 
   @override
@@ -696,9 +691,6 @@ class SRu extends S {
   String get tabAchievements => 'Ачивки';
 
   @override
-  String get tabBelts => 'Пояса';
-
-  @override
   String get tabLeaderboard => 'Рейтинг';
 
   @override
@@ -712,22 +704,6 @@ class SRu extends S {
   @override
   String achEarnedOn(String date) {
     return 'Получено $date';
-  }
-
-  @override
-  String get currentBelt => 'Ваш пояс';
-
-  @override
-  String beltToNext(String name, String n) {
-    return 'До пояса «$name»: ещё $n';
-  }
-
-  @override
-  String get beltTop => 'Высший пояс — вы легенда!';
-
-  @override
-  String beltVisitsFrom(String n) {
-    return 'от $n тренировок';
   }
 
   @override

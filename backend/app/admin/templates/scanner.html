@@ -69,7 +69,7 @@ function show(res) {
       <h1>✔ Пропущен</h1><div class="big"><b>${esc(res.profile.name)}</b></div>
       <div class="big">${esc(res.section.name)}</div>
       <div class="big">Осталось: <b>${left}</b>${m.ends_on ? ' · до ' + esc(m.ends_on.split('-').reverse().join('.')) : ''}</div>
-      <div class="big">🔥 Стрик: ${res.streak.current} · пояс: ${esc(res.level.name)}</div>
+      <div class="big">🔥 Стрик: ${res.streak.current} · всего тренировок: ${res.total_visits}</div>
       ${res.new_achievements.length ? `<div class="big gold">🏆 ${res.new_achievements.map(a => esc(a.title)).join(', ')}</div>` : ''}
       <button class="btn" onclick="hide()">Закрыть</button>`;
     hideTimer = setTimeout(hide, 3500);

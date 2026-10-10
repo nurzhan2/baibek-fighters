@@ -28,7 +28,7 @@ void main() {
       final fetched = await repo.appConfig();
       final cfg = AppConfig.fromJson(fetched.json!);
       expect(cfg.gymName, isNotEmpty);
-      expect(cfg.belts, isNotEmpty);
+      expect(cfg.raw.containsKey('belts'), isFalse); // поясов нет (11.10)
       expect(cfg.palette, isNotNull);
       // тот же ETag — сервер отвечает 304, тело не качаем
       expect((await repo.appConfig(etag: fetched.etag)).notModified, isTrue);
@@ -68,7 +68,6 @@ void main() {
       expect(att.items.length, lessThanOrEqualTo(5));
 
       expect((await repo.achievements(pid)).any((a) => a.earned), isTrue);
-      expect((await repo.level(pid)).code, isNotEmpty);
       final board = await repo.leaderboard(profileId: pid);
       expect(board.items, isNotEmpty);
 

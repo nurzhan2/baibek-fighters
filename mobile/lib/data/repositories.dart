@@ -55,7 +55,6 @@ abstract class GymRepository {
   Future<AttendancePage> attendances(int profileId, {int limit = 50, int offset = 0});
   Future<void> rate(int attendanceId, int stars, String comment);
   Future<List<Achievement>> achievements(int profileId);
-  Future<Level> level(int profileId);
   Future<Leaderboard> leaderboard({int? sectionId, String? month, int? profileId});
 
   // запись

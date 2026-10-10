@@ -93,7 +93,7 @@ void main() {
     expect(home.streak.current, 0);
     expect(home.totalVisits, 0);
     expect(home.week.any((d) => d.trained), isFalse);
-    expect(home.level.code, 'white');
+    expect(home.totalVisits, 0);
   });
 
   test('демо-путь: купить абонемент → записаться → скан → появляются уже собственные данные', () async {

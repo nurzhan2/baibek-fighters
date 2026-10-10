@@ -757,12 +757,6 @@ abstract class S {
   /// **'Новости зала'**
   String get news;
 
-  /// No description provided for @beltLabel.
-  ///
-  /// In ru, this message translates to:
-  /// **'Пояс'**
-  String get beltLabel;
-
   /// No description provided for @roundTimer.
   ///
   /// In ru, this message translates to:
@@ -786,6 +780,12 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'Всего тренировок'**
   String get totalVisits;
+
+  /// No description provided for @seeAchievements.
+  ///
+  /// In ru, this message translates to:
+  /// **'Смотреть ачивки'**
+  String get seeAchievements;
 
   /// No description provided for @switchProfile.
   ///
@@ -858,12 +858,6 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'Стрик: {n}'**
   String streakNow(String n);
-
-  /// No description provided for @newBelt.
-  ///
-  /// In ru, this message translates to:
-  /// **'Новый пояс: {name}!'**
-  String newBelt(String name);
 
   /// No description provided for @scheduleTitle.
   ///
@@ -1297,12 +1291,6 @@ abstract class S {
   /// **'Ачивки'**
   String get tabAchievements;
 
-  /// No description provided for @tabBelts.
-  ///
-  /// In ru, this message translates to:
-  /// **'Пояса'**
-  String get tabBelts;
-
   /// No description provided for @tabLeaderboard.
   ///
   /// In ru, this message translates to:
@@ -1326,30 +1314,6 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'Получено {date}'**
   String achEarnedOn(String date);
-
-  /// No description provided for @currentBelt.
-  ///
-  /// In ru, this message translates to:
-  /// **'Ваш пояс'**
-  String get currentBelt;
-
-  /// No description provided for @beltToNext.
-  ///
-  /// In ru, this message translates to:
-  /// **'До пояса «{name}»: ещё {n}'**
-  String beltToNext(String name, String n);
-
-  /// No description provided for @beltTop.
-  ///
-  /// In ru, this message translates to:
-  /// **'Высший пояс — вы легенда!'**
-  String get beltTop;
-
-  /// No description provided for @beltVisitsFrom.
-  ///
-  /// In ru, this message translates to:
-  /// **'от {n} тренировок'**
-  String beltVisitsFrom(String n);
 
   /// No description provided for @leaderboardTitle.
   ///

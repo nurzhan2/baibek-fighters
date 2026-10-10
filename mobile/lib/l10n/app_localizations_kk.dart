@@ -368,9 +368,6 @@ class SKk extends S {
   String get news => 'Зал жаңалықтары';
 
   @override
-  String get beltLabel => 'Белдік';
-
-  @override
   String get roundTimer => 'Раунд таймері';
 
   @override
@@ -381,6 +378,9 @@ class SKk extends S {
 
   @override
   String get totalVisits => 'Барлық жаттығу';
+
+  @override
+  String get seeAchievements => 'Жетістіктерді көру';
 
   @override
   String get switchProfile => 'Профиль';
@@ -423,11 +423,6 @@ class SKk extends S {
   @override
   String streakNow(String n) {
     return 'Стрик: $n';
-  }
-
-  @override
-  String newBelt(String name) {
-    return 'Жаңа белдік: $name!';
   }
 
   @override
@@ -666,9 +661,6 @@ class SKk extends S {
   String get tabAchievements => 'Жетістіктер';
 
   @override
-  String get tabBelts => 'Белдіктер';
-
-  @override
   String get tabLeaderboard => 'Рейтинг';
 
   @override
@@ -682,22 +674,6 @@ class SKk extends S {
   @override
   String achEarnedOn(String date) {
     return '$date алынды';
-  }
-
-  @override
-  String get currentBelt => 'Сіздің белдігіңіз';
-
-  @override
-  String beltToNext(String name, String n) {
-    return '«$name» белдігіне дейін: $n';
-  }
-
-  @override
-  String get beltTop => 'Ең жоғары белдік — сіз аңызсыз!';
-
-  @override
-  String beltVisitsFrom(String n) {
-    return '$n жаттығудан';
   }
 
   @override

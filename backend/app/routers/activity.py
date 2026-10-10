@@ -1,4 +1,4 @@
-"""Посещения, стрик, ачивки, пояс, лидерборд, оценка тренировки."""
+"""Посещения, стрик, ачивки, лидерборд, оценка тренировки."""
 from datetime import date
 
 from fastapi import APIRouter, Depends, Query
@@ -81,13 +81,6 @@ async def my_achievements(profile_id: int | None = None, user: User = Depends(cu
         {"code": a.code, "title": a.title, "title_kk": a.title_kk, "description": a.description,
          "description_kk": a.description_kk, "icon": a.icon, "earned": a.id in earned,
          "earned_at": earned[a.id].isoformat() if a.id in earned else None} for a in allach]}
-
-
-@router.get("/level")
-async def my_level(profile_id: int | None = None, user: User = Depends(current_user),
-                   session: AsyncSession = Depends(get_session)):
-    p = await own_profile(session, user, profile_id)
-    return await achievements.user_level(session, p)
 
 
 @router.get("/leaderboard")

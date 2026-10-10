@@ -1,4 +1,4 @@
-"""CMS (s9): бренд и контакты зала, фото-слоты и тексты приложения, ачивки и пояса, шаблоны уведомлений,
+"""CMS (s9): бренд и контакты зала, фото-слоты и тексты приложения, ачивки, шаблоны уведомлений,
 тренажёры, залы/площадки. Всё, что меняется здесь, приложение подтягивает через /app/config без новой сборки."""
 import re
 
@@ -192,15 +192,14 @@ async def texts_save(request: Request, staff: Staff = Depends(require("admin")),
     return _redir("/admin/texts")
 
 
-# ---------- ачивки и пояса ----------
+# ---------- ачивки ----------
 @router.get("/gamification")
 async def gamification_page(request: Request, staff: Staff = Depends(require()),
                             session: AsyncSession = Depends(get_session)):
     await ensure_catalog(session)
     await session.commit()
     items = (await session.execute(select(Achievement).order_by(Achievement.sort, Achievement.id))).scalars().all()
-    return await render(request, "gamification.html", staff, session, active="gamification", items=items,
-                        belts=await app_settings.get(session, "belts"))
+    return await render(request, "gamification.html", staff, session, active="gamification", items=items)
 
 
 @router.post("/achievements/save")
@@ -226,32 +225,6 @@ async def achievements_save(request: Request, staff: Staff = Depends(require()),
     await session.commit()
     flash(request, "Ачивки сохранены")
     return _redir("/admin/gamification")
-
-
-@router.post("/belts/save")
-async def belts_save(request: Request, staff: Staff = Depends(require()),
-                     session: AsyncSession = Depends(get_session)):
-    form = await request.form()
-    belts = await app_settings.get(session, "belts")
-    out, prev = [], -1
-    for i, b in enumerate(belts):
-        try:
-            visits = int(form.get(f"visits_{i}", b["visits"]))
-        except ValueError:
-            visits = -1
-        if i == 0:
-            visits = 0  # первый пояс — с нуля, иначе у новичка нет уровня
-        if visits <= prev or visits > 100_000:
-            flash(request, "Пороги поясов должны строго возрастать (первый — 0)", "err")
-            return _redir("/admin/gamification#belts")
-        prev = visits
-        out.append({"code": b["code"], "name": str(form.get(f"name_{i}", b["name"])).strip()[:30] or b["name"],
-                    "name_kk": str(form.get(f"name_kk_{i}", b.get("name_kk", ""))).strip()[:30], "visits": visits})
-    await app_settings.set_value(session, "belts", out)
-    audit(session, staff.id, "belts_save")
-    await session.commit()
-    flash(request, "Пояса сохранены")
-    return _redir("/admin/gamification#belts")
 
 
 # ---------- шаблоны уведомлений ----------

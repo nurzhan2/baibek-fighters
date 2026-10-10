@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
-import '../../controllers/home_controller.dart';
 import '../../controllers/session_controller.dart';
 import '../../core/app_text.dart';
 import '../../core/config.dart';
@@ -31,10 +30,8 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = context.watch<SessionController>();
-    final home = context.watch<HomeController>().data;
     final s = S.of(context);
     final p = session.ownProfile ?? session.profile;
-    final belt = home?.level;
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -81,31 +78,6 @@ class ProfileScreen extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 6),
                             child: Text(s.profileFill, style: AppTheme.title(13, color: AppColors.lime)),
                           ),
-                        if (belt != null) ...[
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Container(
-                                width: 26,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  color:
-                                      AppColors.beltColors[belt.code] ??
-                                      AppColors.warm,
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  belt.title(session.lang),
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTheme.title(13),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
                       ],
                     ),
                   ),

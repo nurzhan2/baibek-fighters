@@ -99,17 +99,7 @@ class AppColors {
   static const border = stroke;
   static const textSecondary = text2;
 
-  static const beltColors = <String, Color>{
-    'white': Color(0xFFF2F2F2),
-    'yellow': Color(0xFFFACC15),
-    'orange': Color(0xFFFB923C),
-    'green': Color(0xFF22C55E),
-    'blue': Color(0xFF3B82F6),
-    'brown': Color(0xFF92400E),
-    'black': Color(0xFF3A3A42),
-  };
-
-  /// Цвет из «#RRGGBB» (нужен там, где сервер присылает цвет, например пояс).
+  /// Цвет из «#RRGGBB» (нужен там, где сервер присылает цвет, например секции).
   static Color parse(String? hex, [Color? fallback]) {
     if (hex == null || hex.isEmpty) return fallback ?? lime;
     var h = hex.replaceAll('#', '');

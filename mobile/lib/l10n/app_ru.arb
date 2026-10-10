@@ -200,11 +200,11 @@
   },
   "startingNow": "уже начинается",
   "news": "Новости зала",
-  "beltLabel": "Пояс",
   "roundTimer": "Таймер раундов",
   "roundTimerSub": "Бокс, ММА, табата — работает без интернета",
   "notifications": "Уведомления",
   "totalVisits": "Всего тренировок",
+  "seeAchievements": "Смотреть ачивки",
   "switchProfile": "Профиль",
   "childBadge": "Ребёнок",
   "qrTitle": "Мой QR-код",
@@ -234,14 +234,6 @@
   "@streakNow": {
     "placeholders": {
       "n": {
-        "type": "String"
-      }
-    }
-  },
-  "newBelt": "Новый пояс: {name}!",
-  "@newBelt": {
-    "placeholders": {
-      "name": {
         "type": "String"
       }
     }
@@ -377,7 +369,6 @@
   "noNotifsSub": "Здесь появятся напоминания о тренировках и новости зала",
   "achTitle": "Достижения",
   "tabAchievements": "Ачивки",
-  "tabBelts": "Пояса",
   "tabLeaderboard": "Рейтинг",
   "earnedOfTotal": "Получено {a} из {b}",
   "@earnedOfTotal": {
@@ -395,27 +386,6 @@
   "@achEarnedOn": {
     "placeholders": {
       "date": {
-        "type": "String"
-      }
-    }
-  },
-  "currentBelt": "Ваш пояс",
-  "beltToNext": "До пояса «{name}»: ещё {n}",
-  "@beltToNext": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "n": {
-        "type": "String"
-      }
-    }
-  },
-  "beltTop": "Высший пояс — вы легенда!",
-  "beltVisitsFrom": "от {n} тренировок",
-  "@beltVisitsFrom": {
-    "placeholders": {
-      "n": {
         "type": "String"
       }
     }

@@ -103,7 +103,7 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => old.progress != progress || old.segments != segments || old.color != color;
 }
 
-/// Тонкий линейный индикатор прогресса пояса.
+/// Тонкий линейный индикатор прогресса (цель, ачивки).
 class ThinProgress extends StatelessWidget {
   final double value;
   final Color color;

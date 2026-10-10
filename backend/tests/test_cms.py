@@ -87,7 +87,6 @@ async def test_brand_validation(client, db):
     ("/admin/plans/save", {"name": "Дёшево", "price": "1", "section_ids": "1"}),
     ("/admin/brand/save", {"part": "brand", "gym_name": "X", "brand_accent": "#000000"}),
     ("/admin/templates/save", {"low_visits__title": "x"}),
-    ("/admin/belts/save", {}),
     ("/admin/settings/save", {}),
 ])
 async def test_admin_role_cannot_change_prices_or_brand(client, db, path, data):
@@ -324,7 +323,7 @@ def test_notif_text_survives_bad_template():
     assert body == "{unknown} дней: 9" and title == "Привет {name"
 
 
-async def test_belts_and_achievements_editable(client, db):
+async def test_achievements_editable_and_no_belts(client, db):
     csrf = await _as(client, db, "owner")
     await client.get("/admin/gamification")  # создаёт каталог ачивок
     from app.models import Achievement
@@ -332,11 +331,7 @@ async def test_belts_and_achievements_editable(client, db):
     await client.post("/admin/achievements/save", data={"csrf": csrf, f"title_{a.id}": "Старт!", f"icon_{a.id}": "bad icon!"})
     await db.refresh(a)
     assert a.title == "Старт!" and a.icon == "flag"
-    # пороги должны расти
-    await client.post("/admin/belts/save", data={"csrf": csrf, "visits_1": "500", "visits_2": "20"})
-    belts = (await client.get("/api/v1/app/config")).json()["belts"]
-    assert belts[1]["visits"] == 10
-    data = {"csrf": csrf, **{f"visits_{i}": str(v) for i, v in enumerate([0, 5, 15, 40, 80, 150, 250])}, "name_1": "Жёлтый+"}
-    await client.post("/admin/belts/save", data=data)
-    belts = (await client.get("/api/v1/app/config")).json()["belts"]
-    assert [b["visits"] for b in belts] == [0, 5, 15, 40, 80, 150, 250] and belts[1]["name"] == "Жёлтый+"
+    # поясов нет: ни в конфиге приложения, ни в админке
+    assert "belts" not in (await client.get("/api/v1/app/config")).json()
+    assert (await client.post("/admin/belts/save", data={"csrf": csrf})).status_code in (404, 405)
+    assert "пояс" not in (await client.get("/admin/gamification")).text.lower()

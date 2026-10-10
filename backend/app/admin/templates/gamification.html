@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Ачивки и пояса{% endblock %}
+{% block title %}Ачивки{% endblock %}
 {% block content %}
-<h1>Ачивки и пояса</h1>
+<h1>Ачивки</h1>
 <form method="post" action="/admin/achievements/save" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
   <h2>Ачивки</h2>
   <p class="muted">Условия получения зашиты в код ачивки (число тренировок, стрик, недели). Здесь — как они называются и в каком порядке показываются.</p>
@@ -18,18 +18,4 @@
   <p><button>Сохранить ачивки</button></p>
 </form>
 
-<form method="post" action="/admin/belts/save" class="card" id="belts"><input type="hidden" name="csrf" value="{{ csrf }}">
-  <h2>Пояса</h2>
-  <p class="muted">Уровень клиента по сумме тренировок. Пороги строго растут, первый — с 0.</p>
-  <div class="tablewrap"><table>
-    <tr><th>Цвет</th><th>Название рус.</th><th>Название каз.</th><th>С тренировки №</th></tr>
-    {% for b in belts %}<tr>
-      <td class="muted">{{ b.code }}</td>
-      <td><input name="name_{{ loop.index0 }}" value="{{ b.name }}" maxlength="30"></td>
-      <td><input name="name_kk_{{ loop.index0 }}" value="{{ b.name_kk }}" maxlength="30"></td>
-      <td><input type="number" name="visits_{{ loop.index0 }}" value="{{ b.visits }}" min="0" {{ 'readonly' if loop.first }} style="width:110px"></td>
-    </tr>{% endfor %}
-  </table></div>
-  <p><button>Сохранить пояса</button></p>
-</form>
 {% endblock %}

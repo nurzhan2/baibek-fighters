@@ -55,16 +55,6 @@ class DemoStore {
     Trainer(id: 3, name: 'Ерлан Нурпеисов', bio: 'Мастер спорта по вольной борьбе, работает с детьми и новичками.', regalia: 'МС по вольной борьбе · Судья республиканской категории', sectionIds: [3, 5, 6]),
   ];
 
-  static const belts = <Belt>[
-    Belt(code: 'white', name: 'Белый', nameKk: 'Ақ', visits: 0),
-    Belt(code: 'yellow', name: 'Жёлтый', nameKk: 'Сары', visits: 10),
-    Belt(code: 'orange', name: 'Оранжевый', nameKk: 'Қызғылт сары', visits: 30),
-    Belt(code: 'green', name: 'Зелёный', nameKk: 'Жасыл', visits: 60),
-    Belt(code: 'blue', name: 'Синий', nameKk: 'Көк', visits: 100),
-    Belt(code: 'brown', name: 'Коричневый', nameKk: 'Қоңыр', visits: 160),
-    Belt(code: 'black', name: 'Чёрный', nameKk: 'Қара', visits: 250),
-  ];
-
   /// Недельная сетка: weekday (0 = Пн), начало, конец, секция, тренер, зал.
   static const slots = <({int id, int wd, String from, String to, int section, int trainer, String room})>[
     (id: 1, wd: 0, from: '07:00', to: '08:30', section: 2, trainer: 1, room: 'Боксёрский зал'),
@@ -134,23 +124,6 @@ class DemoStore {
   }
 
   int totalVisits(int profileId) => (attendances[profileId] ?? const []).length;
-
-  Level levelFor(int total) {
-    var idx = 0;
-    for (var i = 0; i < belts.length; i++) {
-      if (total >= belts[i].visits) idx = i;
-    }
-    Level mk(int i, {int? t}) => Level(
-          code: belts[i].code,
-          name: belts[i].name,
-          nameKk: belts[i].nameKk,
-          visits: t ?? belts[i].visits,
-          fromVisits: belts[i].visits,
-          next: i + 1 < belts.length ? mk(i + 1, t: belts[i + 1].visits) : null,
-        );
-    final cur = mk(idx, t: total);
-    return cur;
-  }
 
   List<WeekDay> weekOf(int profileId) {
     final today = almatyToday();
@@ -344,7 +317,6 @@ class DemoGymRepository extends GymRepository {
           nextClass: next,
           news: DemoStore.news,
           unreadNotifications: s.notifications.where((n) => !n.read).length,
-          level: s.levelFor(s.totalVisits(profileId)),
           totalVisits: s.totalVisits(profileId),
         );
       });
@@ -447,8 +419,6 @@ class DemoGymRepository extends GymRepository {
         ];
       });
 
-  @override
-  Future<Level> level(int profileId) => s.run(() => s.levelFor(s.totalVisits(profileId)));
 
   @override
   Future<Leaderboard> leaderboard({int? sectionId, String? month, int? profileId}) => s.run(() {
@@ -575,7 +545,7 @@ class DemoGymRepository extends GymRepository {
         return r;
       });
 
-  /// «Скан» администратором: −1 посещение, +1 к стрику, запись в историю, новая ачивка/пояс при пороге.
+  /// «Скан» администратором: −1 посещение, +1 к стрику, запись в историю, новая ачивка при пороге.
   @override
   Future<void> simulateScan(int profileId) => s.run(() {
         final list = s.attendances.putIfAbsent(profileId, () => []);

@@ -153,7 +153,7 @@ async def check_in(
     return _result(
         "ok", profile=brief, section=sec_brief, attendance_id=att.id, method=method,
         membership=membership_dict(chosen, today), streak=streak_dict(state),
-        level=await achievements.belt_for(session, total), total_visits=total,
+        total_visits=total,
         new_achievements=[{"code": a.code, "title": a.title} for a in new_ach],
         checked_at=to_local(now).isoformat(),
     )

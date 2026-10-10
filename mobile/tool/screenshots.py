@@ -210,8 +210,6 @@ def main():
 
         goto('/achievements', 1.6)
         shot('29-achievements', 1.0)
-        click_text('Пояса')
-        shot('30-belts', 1.0)
         click_text('Рейтинг')
         shot('31-leaderboard', 1.0)
 

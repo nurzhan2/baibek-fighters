@@ -55,7 +55,7 @@ void main() {
     expect(session.config.gymName, 'BAIBEK FIGHTERS');
     expect(session.config.aiEnabled, isTrue);
     expect(session.config.hours, hasLength(7));
-    expect(session.config.belts, isNotEmpty);
+    expect(session.config.raw.containsKey('belts'), isFalse); // поясов нет (11.10)
     expect(AppColors.palette, BrandPalette.lime);
     expect(AppColors.lime, const Color(0xFF51D33A));
     session.dispose();

@@ -155,8 +155,6 @@ class ApiGymRepository extends GymRepository {
   Future<List<Achievement>> achievements(int profileId) async =>
       _items(await api.get('/achievements', query: _pid(profileId))).map(Achievement.fromJson).toList();
 
-  @override
-  Future<Level> level(int profileId) async => Level.fromJson(await api.get('/level', query: _pid(profileId)) as Map<String, dynamic>);
 
   @override
   Future<Leaderboard> leaderboard({int? sectionId, String? month, int? profileId}) async => Leaderboard.fromJson(

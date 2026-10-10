@@ -1,9 +1,8 @@
-"""Ачивки и уровни-«пояса»."""
+"""Ачивки (поясов нет — решение заказчика 11.10)."""
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Achievement, Attendance, Profile, UserAchievement
-from app.services import app_settings
+from app.models import Achievement, Attendance, UserAchievement
 from app.timeutil import to_local
 
 # code, title, title_kk, описание, иконка
@@ -78,22 +77,3 @@ async def evaluate(session: AsyncSession, profile_id: int, *, streak_best: int, 
         if a:
             new.append(a)
     return new
-
-
-async def belt_for(session: AsyncSession, visits: int) -> dict:
-    belts = await app_settings.get(session, "belts")
-    current, nxt = belts[0], None
-    for i, b in enumerate(belts):
-        if visits >= b["visits"]:
-            current = b
-            nxt = belts[i + 1] if i + 1 < len(belts) else None
-    return {
-        "code": current["code"], "name": current["name"], "name_kk": current.get("name_kk", current["name"]),
-        "visits": visits, "from_visits": current["visits"],
-        "next": None if nxt is None else {"code": nxt["code"], "name": nxt["name"],
-                                          "name_kk": nxt.get("name_kk", nxt["name"]), "visits": nxt["visits"]},
-    }
-
-
-async def user_level(session: AsyncSession, profile: Profile) -> dict:
-    return await belt_for(session, await total_visits(session, profile.id))

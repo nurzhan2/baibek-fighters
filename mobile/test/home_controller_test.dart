@@ -32,7 +32,7 @@ void main() {
     expect(session.profile.name, isEmpty);
   });
 
-  test('главная нового клиента: абонемента нет, стрик 0, пояс белый, неделя из 7 дней', () async {
+  test('главная нового клиента: абонемента нет, стрик 0, неделя из 7 дней', () async {
     SharedPreferences.setMockInitialValues({});
     final store = DemoStore(latency: Duration.zero);
     final repo = DemoGymRepository(store);
@@ -47,7 +47,7 @@ void main() {
     expect(d.streak.current, 0);
     expect(d.week.length, 7);
     expect(d.totalVisits, 0);
-    expect(d.level.code, 'white');
+    expect(d.totalVisits, greaterThanOrEqualTo(0));
     expect(d.profile.name, isEmpty);
     expect(d.unreadNotifications, 0);
     home.dispose();
@@ -66,7 +66,7 @@ void main() {
     home.dispose();
   });
 
-  test('имитация скана: +1 посещение, стрик 1, неделя отмечена, пояс остаётся белым', () async {
+  test('имитация скана: +1 посещение, стрик 1, неделя отмечена', () async {
     final (session, repo, home) = await setup();
     await home.reload();
     await repo.simulateScan(session.profileId);
@@ -77,7 +77,7 @@ void main() {
     expect(d.streak.current, 1);
     expect(d.totalVisits, 1);
     expect(d.week.any((w) => w.today && w.trained), isTrue);
-    expect(d.level.code, 'white');
+    expect(d.totalVisits, greaterThanOrEqualTo(0));
     // повторная отметка в тот же день запрещена
     await expectLater(repo.simulateScan(session.profileId), throwsA(isA<Object>()));
     home.dispose();

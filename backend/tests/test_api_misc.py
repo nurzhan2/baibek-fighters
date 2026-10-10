@@ -45,7 +45,7 @@ async def test_home_schedule_sections_trainers_news_config(client, db):
     home = (await client.get("/api/v1/home", headers=h)).json()
     assert home["membership"]["name"] == plan.name and len(home["week"]) == 7
     assert home["next_class"]["section"]["name"] == "Бокс" and home["next_class"]["minutes_until"] > 0
-    assert home["news"][0]["title"] == "Турнир" and home["level"]["code"] == "white"
+    assert home["news"][0]["title"] == "Турнир" and "level" not in home and home["total_visits"] == 0
 
     secs = (await client.get("/api/v1/sections", headers=h)).json()["items"]
     assert secs[0]["name"] == "Бокс"
@@ -58,7 +58,7 @@ async def test_home_schedule_sections_trainers_news_config(client, db):
     assert cfg["gym_name"] == "BAIBEK FIGHTERS" and cfg["color_primary"] == "#51D33A"
 
 
-async def test_progress_rating_leaderboard_trial_and_level(client, db):
+async def test_progress_rating_leaderboard_trial(client, db):
     box = await make_section(db, "Бокс")
     plan = await make_plan(db, [box])
     await db.commit()
@@ -96,24 +96,12 @@ async def test_progress_rating_leaderboard_trial_and_level(client, db):
 
     trial = await client.post("/api/v1/trial-requests", headers=h, json={"name": "Друг", "section_id": box.id})
     assert trial.status_code == 201
-    lvl = (await client.get("/api/v1/level", headers=h)).json()
-    assert lvl["code"] == "white" and lvl["next"]["code"] == "yellow"
+    # поясов больше нет (11.10) — эндпоинт удалён
+    assert (await client.get("/api/v1/level", headers=h)).status_code == 404
     ach = (await client.get("/api/v1/achievements", headers=h)).json()["items"]
     assert next(a for a in ach if a["code"] == "first_visit")["earned"]
     streak = (await client.get("/api/v1/streak", headers=h)).json()
     assert streak["current"] == 1 and "freezes_left" not in streak
-
-
-async def test_belt_levels_by_total_visits(client, db):
-    box = await make_section(db, "Бокс")
-    _, p = await make_user(db)
-    today = local_today()
-    for i in range(35):
-        db.add(Attendance(profile_id=p.id, section_id=box.id, date=today - timedelta(days=i + 1)))
-    await db.commit()
-    from app.services.achievements import belt_for
-    assert (await belt_for(db, 35))["code"] == "orange"
-    assert (await belt_for(db, 300))["code"] == "black" and (await belt_for(db, 300))["next"] is None
 
 
 async def test_validation_error_format(client):

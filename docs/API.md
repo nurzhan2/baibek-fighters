@@ -98,7 +98,7 @@
   "slots": { "login_hero": "/uploads/slots/….webp" },
   "strings": { "loginTitle": { "ru": "Заходи", "kk": "Кір" } },
   "ai": { "enabled": false, "price_monthly": 2490, "price_yearly": 19900 },
-  "booking_cancel_hours": 2, "weekly_streak_norm": 2, "belts": [ { "code": "white", "name": "Белый", "name_kk": "Ақ", "visits": 0 } ],
+  "booking_cancel_hours": 2, "weekly_streak_norm": 2,
   "refresh_minutes": 15
 }
 ```
@@ -111,7 +111,7 @@
 * `logo_url` — относительный путь (дополняется хостом), SVG или WebP; `null` — эмблема «BF». `ai.enabled` уже учитывает ключ на сервере.
 
 ### `GET /config` — старый формат (до s9), оставлен для установленных сборок
-`{ "gym_name", "logo_url", "color_primary", "color_accent", "color_bg", "contact_phone", "contact_address", "contact_instagram", "about_text", "booking_cancel_hours", "ai_enabled", "weekly_streak_norm", "belts", "version" }` — поля берутся из нового конфига (`color_*` = акцент).
+`{ "gym_name", "logo_url", "color_primary", "color_accent", "color_bg", "contact_phone", "contact_address", "contact_instagram", "about_text", "booking_cancel_hours", "ai_enabled", "weekly_streak_norm", "version" }` — поля берутся из нового конфига (`color_*` = акцент).
 
 ---
 
@@ -175,8 +175,6 @@
   "next_class": { "...элемент расписания (см. §4)": "", "minutes_until": 615 },
   "news": [ { "id": 1, "title": "Открытый турнир", "body": "…", "image_url": null, "link_url": null } ],
   "unread_notifications": 1,
-  "level": { "code": "yellow", "name": "Жёлтый", "name_kk": "Сары", "visits": 29, "from_visits": 10,
-             "next": { "code": "orange", "name": "Оранжевый", "name_kk": "Қызғылт сары", "visits": 30 } },
   "total_visits": 29
 }
 ```
@@ -252,7 +250,9 @@
 
 ---
 
-## 6. Посещения, стрик, ачивки, пояс, лидерборд
+## 6. Посещения, стрик, ачивки, лидерборд
+
+Поясов нет (решение заказчика 11.10, s10): `GET /level`, `home.level`, `config.belts` и `level` в ответе скана удалены — остаются только ачивки.
 
 Отметку ставит **администратор** сканером (веб-админка) — приложение клиента только показывает QR. Клиент видит результат на главной (`/home`, `/streak`) и в пуш/ленте.
 
@@ -275,9 +275,6 @@
 
 ### `GET /achievements?profile_id=` → `{ "items": [ { "code": "first_visit", "title": "Первая тренировка", "title_kk": "…", "description": "…", "description_kk": "…", "icon": "flag", "earned": true, "earned_at": "…" } ] }`
 Коды: `first_visit`, `visits_10|25|50|100|250`, `streak_5|10|25|50`, `weeks_4|12|26`, `early_bird`, `brought_friend`. `earned=false` — серый бейдж, `true` — золотой.
-
-### `GET /level?profile_id=` → уровень-«пояс»
-`{ "code": "yellow", "name": "Жёлтый", "name_kk": "Сары", "visits": 29, "from_visits": 10, "next": { "code": "orange", "name": "Оранжевый", "name_kk": "Қызғылт сары", "visits": 30 } }` (`next=null` на чёрном). Пороги — в `/config.belts`.
 
 ### `GET /leaderboard?section_id=&month=2026-10&profile_id=`
 ```json
@@ -396,7 +393,7 @@ Push (FCM) приходит с `notification{title,body}` и `data{kind,…}` (�
   "section": { "id": 2, "name": "Бокс", "color": "#F5B301" }, "attendance_id": 210, "method": "qr",
   "membership": { "...Membership после списания": "" },
   "streak": { "current": 35, "best": 35, "week_current": 6, "week_best": 6, "last_attendance": "2026-10-08" },
-  "level": { "...": "" }, "total_visits": 30, "new_achievements": [ { "code": "visits_25", "title": "25 тренировок" } ],
+  "total_visits": 30, "new_achievements": [ { "code": "visits_25", "title": "25 тренировок" } ],
   "checked_at": "2026-10-08T19:02:11+05:00" }
 ```
 Коды `code` для красного экрана: `qr_invalid`, `qr_expired`, `not_found`, `no_membership`, `expired`, `no_visits`, `already_checked_in`; `choose_section` — у клиента несколько подходящих секций (в `options`), нужно выбрать.

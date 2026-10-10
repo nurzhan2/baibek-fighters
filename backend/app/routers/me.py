@@ -213,7 +213,7 @@ async def home(profile_id: int | None = None, user: User = Depends(current_user)
         "streak": streak_dict(state),
         "week": week, "next_class": next_class,
         "news": [news_dict(n) for n in news],
-        "unread_notifications": unread, "level": await achievements.belt_for(session, total),
+        "unread_notifications": unread,
         "total_visits": total,
     }
 

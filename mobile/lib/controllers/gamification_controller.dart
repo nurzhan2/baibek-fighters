@@ -3,13 +3,12 @@ import '../data/repositories.dart';
 import '../models/models.dart';
 import 'base.dart';
 
-/// Ачивки, пояс и лидерборд.
+/// Ачивки и лидерборд.
 class GamificationController extends ProfileScoped {
   final GymRepository repo;
   GamificationController(super.session, this.repo);
 
   List<Achievement> achievements = [];
-  Level? level;
   Streak? streak;
   Leaderboard? leaderboard;
   List<Section> sections = [];
@@ -22,10 +21,9 @@ class GamificationController extends ProfileScoped {
   Future<void> reload({bool silent = false}) async {
     month = DateTime(almatyToday().year, almatyToday().month); // приложение могло пережить смену месяца
     await guard(() async {
-      final res = await Future.wait([repo.achievements(profileId), repo.level(profileId), repo.home(profileId)]);
+      final res = await Future.wait([repo.achievements(profileId), repo.home(profileId)]);
       achievements = res[0] as List<Achievement>;
-      level = res[1] as Level;
-      streak = (res[2] as HomeData).streak;
+      streak = (res[1] as HomeData).streak;
       if (sections.isEmpty) sections = await repo.sections();
       await _loadBoard();
       markLoaded();
@@ -54,7 +52,6 @@ class GamificationController extends ProfileScoped {
   void onLoggedOut() {
     achievements = [];
     leaderboard = null;
-    level = null;
     streak = null;
     boardSection = null;
     notifyListeners();

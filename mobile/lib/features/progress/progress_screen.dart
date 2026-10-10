@@ -27,7 +27,7 @@ import '../ai/calories_card.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 
-/// Прогресс (ТЗ 4.7): пояс, неделя, ачивки, вес и замеры с графиком, цель к турниру, фото до/после, рейтинг.
+/// Прогресс (ТЗ 4.7): тренировки и стрик, неделя, ачивки, вес и замеры с графиком, цель к турниру, фото до/после, рейтинг.
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
 
@@ -70,8 +70,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
               const SizedBox(height: 8),
               Padding(padding: pad, child: _Tiles(data: home, lang: lang)),
               const SizedBox(height: 12),
-              Padding(padding: pad, child: _BeltBlock(level: home.level, total: home.totalVisits, lang: lang)),
-              const SizedBox(height: 12),
               Padding(padding: pad, child: _WeekBlock(data: home, lang: lang)),
             ],
             const _AchievementStories(),
@@ -111,7 +109,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 }
 
-/// Две плитки: hot — пояс, warm — стрик.
+/// Две плитки: hot — всего тренировок (тап — ачивки), warm — стрик.
 class _Tiles extends StatelessWidget {
   final HomeData data;
   final String lang;
@@ -126,9 +124,9 @@ class _Tiles extends StatelessWidget {
         child: StatTile(
           color: AppColors.hot,
           icon: Iconsax.medal_star_copy,
-          label: s.beltLabel,
-          value: data.level.title(lang),
-          sub: data.level.next == null ? s.beltTop : s.beltToNext(data.level.next!.title(lang), (data.level.next!.visits - data.totalVisits).clamp(0, 9999).toString()),
+          label: s.totalVisits,
+          value: '${data.totalVisits}',
+          sub: s.seeAchievements,
           height: 170,
           onTap: () => context.push('/achievements'),
         ),
@@ -145,40 +143,6 @@ class _Tiles extends StatelessWidget {
         ),
       ),
     ]);
-  }
-}
-
-/// Пояс: маленький индикатор цвета пояса + лаймовый прогресс до следующего.
-class _BeltBlock extends StatelessWidget {
-  final Level level;
-  final int total;
-  final String lang;
-  const _BeltBlock({required this.level, required this.total, required this.lang});
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final color = AppColors.beltColors[level.code] ?? AppColors.text2;
-    return AppCard(
-      onTap: () => context.push('/achievements'),
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          // цвет пояса — только крошечный индикатор
-          Container(width: 28, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
-          const SizedBox(width: 10),
-          Expanded(child: Text(level.title(lang), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18, w: FontWeight.w500))),
-          const Icon(Iconsax.arrow_right_3_copy, size: 18, color: AppColors.text3),
-        ]),
-        const SizedBox(height: 14),
-        ThinProgress(value: level.progress, color: AppColors.lime),
-        const SizedBox(height: 10),
-        Text(
-          level.next == null ? s.beltTop : s.beltToNext(level.next!.title(lang), (level.next!.visits - total).clamp(0, 9999).toString()),
-          style: AppTheme.caption.copyWith(fontSize: 13),
-        ),
-      ]),
-    );
   }
 }
 
