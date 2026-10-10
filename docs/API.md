@@ -396,8 +396,50 @@ Push (FCM) приходит с `notification{title,body}` и `data{kind,…}` (�
   "total_visits": 30, "new_achievements": [ { "code": "visits_25", "title": "25 тренировок" } ],
   "checked_at": "2026-10-08T19:02:11+05:00" }
 ```
-Коды `code` для красного экрана: `qr_invalid`, `qr_expired`, `not_found`, `no_membership`, `expired`, `no_visits`, `already_checked_in`; `choose_section` — у клиента несколько подходящих секций (в `options`), нужно выбрать.
+Коды `code` для красного экрана: `qr_invalid`, `qr_expired`, `qr_used`, `not_found`, `no_membership`, `expired`, `no_visits`, `already_checked_in`, `other_section` (s10, тренер — чужая группа); `choose_section` — у клиента несколько подходящих секций (в `options`), нужно выбрать.
 Приложению клиента после отметки достаточно обновить `/home` (кольцо, стрик) — по пушу `achievement`/по таймеру на экране QR.
+
+---
+
+## 11. API приложения для сотрудников Baibek Staff (s10)
+
+Префикс `/api/v1/staff`. Токены сотрудника — **отдельные** от клиентских (`typ=staff_access/staff_refresh`): клиентский токен сюда не пускает и наоборот. Права проверяет сервер; приложение лишь прячет недоступное по `permissions`. Каждое действие пишется в журнал `audit_log` с `source=staff_app` (кто, что, когда) — для аналитики s11.
+
+Роли и права (`permissions`):
+
+| Роль | Права |
+|---|---|
+| `owner`, `admin` | `scan`, `checkin`, `sell`, `money`, `clients_create`, `clients_all`, `classes_all` |
+| `trainer` | `scan`, `checkin` — только свои секции/группы (карточка тренера привязана к сотруднику в админке), без денег и продаж |
+
+### Вход
+* `POST /staff/auth/login` — `{ "login": "+7 701 000 00 01" | "admin", "password": "…" }` → `{ "access_token", "refresh_token", "token_type", "expires_in", "staff": Staff }`. Телефон — в любом формате (8…, +7…, 10 цифр); телефон сотруднику задаёт владелец в админке («Сотрудники и роли»). Неверно → `401 bad_credentials`; 8 неудач за 15 мин → `429 too_many_attempts`.
+* `POST /staff/auth/refresh` — `{ "refresh_token" }` → новая пара. Отозван → `401 token_invalid`.
+* `POST /staff/auth/logout` — отзывает **все** токены сотрудника (`staff.token_version += 1`). Также токены отзываются при смене пароля/роли и отключении в админке.
+* `GET /staff/me` → `Staff = { "id", "name", "login", "phone", "role", "role_title", "trainer_id", "permissions": [..] }`.
+
+### Сканер и ручная отметка
+* `POST /staff/scan` — `{ "token": "bf1.…", "section_id": null, "request_id": "a1b2…" }` → **ответ как у сканера админки (§10)** плюс при отказе тоже `profile`, `membership`, `streak` (красный экран с фото и именем). Дополнительный код `other_section` — у клиента абонемент только на чужие группы (тренер). `request_id` (≤64) — один на попытку: повтор после обрыва связи вернёт **тот же** ответ с `"replayed": true`, без второго списания (кэш 10 мин).
+* `POST /staff/checkin` — `{ "profile_id", "section_id": null, "request_id" }` — ручная отметка (сел телефон), `method=manual`, `staff_id` — кто отметил. Ответ как у `scan`.
+
+### Клиенты
+* `GET /staff/clients?q=` (≥2 символов; имя или цифры телефона) → `{ "items": [ { "id", "name", "avatar_url", "is_child", "phone", "birth_date", "membership": Membership|null } ] }` (≤30; тренер — только клиенты своих секций).
+* `POST /staff/clients` (201, `clients_create`) — `{ "phone", "name" }` → клиент + `"created": true|false` (номер уже есть — вернётся существующий).
+* `POST /staff/clients/{id}/children` (201) — `{ "name", "birth_date": null }`.
+* `GET /staff/clients/{id}` → `{ "profile", "parent"|null, "children": [..], "memberships": [Membership], "streak", "total_visits", "achievements", "attendances": [ { "id", "date", "time", "section", "method", "by" } ], "notes": [ { "id", "text", "by", "created_at" } ], "payments": [ { "id", "amount", "method", "status", "plan", "comment", "by", "created_at" } ] | null }` — `payments=null` у тренера. Чужой клиент для тренера → `403 forbidden`.
+* `POST /staff/clients/{id}/notes` (201) — `{ "text" }` — заметка сотрудника (таблица `trainer_notes`).
+
+### Продажа
+* `GET /staff/plans` (`sell`) → `{ "items": [ { "id", "name", "price", "visits", "duration_days", "audience", "sections": ["Бокс"], "old_price", "promo_label" } ] }`.
+* `POST /staff/sales` (201, `sell`) — `{ "profile_id", "plan_id", "method": "cash|kaspi_transfer|kaspi_qr", "amount": 18000|null, "comment": "", "request_id": "≥8 символов" }` → **чек**: `{ "payment_id", "number": "BF-000123", "created_at", "client", "plan", "amount", "method", "comment", "staff", "membership" }`. Создаёт оплаченный платёж и абонемент, клиенту — уведомление/пуш «Абонемент оформлен». Повтор с тем же `request_id` возвращает тот же чек (`"replayed": true`) — второго платежа нет (`payments.external_id = staff:<request_id>`). Другой способ оплаты → `422 bad_method`.
+
+### Сегодня
+* `GET /staff/today?day=` → `{ "date", "checkins": [ { "id", "time", "profile", "section", "method", "by" } ], "cash": { "total", "count", "by_method": { "cash", "kaspi_transfer", "kaspi_qr", "online" } } | null, "sales": [ { "id", "time", "amount", "method", "plan", "client", "by" } ] | null }` — касса и продажи только при `money`; тренер видит отметки своих секций.
+
+### Группа на занятие
+* `GET /staff/classes?day=` → `{ "date", "items": [ { "slot_id", "date", "start_time", "end_time", "section": { "id", "name", "color", "is_kids" }, "trainer", "room", "cancelled", "state": "live|upcoming|past|cancelled", "requires_booking" } ], "focus_slot_id" }` — тренер видит только занятия, которые ведёт (с учётом замены на дату); `focus_slot_id` — текущее, иначе ближайшее.
+* `GET /staff/classes/{slot_id}?day=` → занятие + `"items": [ { "profile", "booked", "waitlist", "came", "attendance_id", "checked_at", "membership": { "name", "status", "visits_left", "ends_on" } | null } ], "came", "booked"` — записанные и все с действующим абонементом на секцию; пришедшие внизу. Чужая группа для тренера → `403`.
+* `POST /staff/classes/{slot_id}/mark` — `{ "profile_ids": [..], "request_id" }` → `{ "results": [ { "profile_id", "ok", "code", "message", "membership" } ], "marked": 2 }`. Только сегодняшнее занятие; отменённое → `409 class_cancelled`.
 
 ---
 

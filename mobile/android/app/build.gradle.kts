@@ -38,6 +38,25 @@ android {
         versionName = flutter.versionName
     }
 
+    // s10: два приложения из одного проекта. client — Baibek Fighters (по умолчанию, см. default-flavor в pubspec),
+    // staff — Baibek Staff для администраторов и тренеров (точка входа lib/main_staff.dart).
+    buildFeatures {
+        resValues = true // название приложения из флейвора (@string/app_name)
+    }
+    flavorDimensions += "app"
+    productFlavors {
+        create("client") {
+            dimension = "app"
+            applicationId = "kz.baibekfighters.app"
+            resValue("string", "app_name", "Baibek Fighters")
+        }
+        create("staff") {
+            dimension = "app"
+            applicationId = "kz.baibekfighters.staff"
+            resValue("string", "app_name", "Baibek Staff")
+        }
+    }
+
     signingConfigs {
         create("release") {
             if (keystoreProps.isNotEmpty()) {
@@ -54,6 +73,15 @@ android {
             signingConfig = if (keystoreProps.isNotEmpty()) signingConfigs.getByName("release")
                             else signingConfigs.getByName("debug")
         }
+    }
+}
+
+// Клиенту сканер не нужен: движок ML Kit (libbarhopper, ~5 МБ на ABI) и модели загружаются только при старте
+// камеры-сканера, которого в клиентском приложении нет, — не кладём их в APK/AAB флейвора client.
+androidComponents {
+    onVariants(selector().withFlavor("app" to "client")) { variant ->
+        variant.packaging.jniLibs.excludes.add("**/libbarhopper_v3.so")
+        variant.androidResources.ignoreAssetsPatterns.add("mlkit_barcode_models")
     }
 }
 

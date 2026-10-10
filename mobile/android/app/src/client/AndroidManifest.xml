@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- s10: камера нужна только Baibek Staff (сканер, mobile_scanner). Клиентскому приложению разрешение
+         не объявляем: так было до s10, и image_picker снимает фото через системную камеру без него. -->
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+    <uses-feature android:name="android.hardware.camera" tools:node="remove" />
+</manifest>

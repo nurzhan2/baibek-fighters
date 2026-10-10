@@ -100,6 +100,8 @@ flutter_native_splash:
   web: false
 
 flutter:
+  # s10: Android-флейворы client (Baibek Fighters) и staff (Baibek Staff); без --flavor собирается клиент
+  default-flavor: client
   uses-material-design: true
   generate: true
   assets:
