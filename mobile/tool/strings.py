@@ -447,3 +447,8 @@ S = [
     ("sectionAges", "{from}–{to} лет", "{from}–{to} жас"),
     ("sectionAgesFrom", "с {from} лет", "{from} жастан"),
 ]
+
+# s10: строки Baibek Staff — отдельным файлом, общий S
+from strings_staff import S_STAFF  # noqa: E402
+
+S = S + S_STAFF

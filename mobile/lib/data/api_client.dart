@@ -50,10 +50,14 @@ class MemoryTokenStore implements TokenStore {
 }
 
 /// Токены лежат в защищённом хранилище; если оно недоступно (например, веб без https) — в памяти.
+/// [prefix] разводит ключи клиента и сотрудника (Baibek Staff) — в вебе у них общее хранилище.
 class SecureTokenStore implements TokenStore {
   static const _storage = FlutterSecureStorage();
   final _fallback = MemoryTokenStore();
+  final String prefix;
   bool _broken = false;
+
+  SecureTokenStore({this.prefix = ''});
 
   Future<T> _guard<T>(Future<T> Function() secure, Future<T> Function() fallback) async {
     if (_broken) return fallback();
@@ -66,20 +70,20 @@ class SecureTokenStore implements TokenStore {
   }
 
   @override
-  Future<String?> get access => _guard(() => _storage.read(key: 'access'), () => _fallback.access);
+  Future<String?> get access => _guard(() => _storage.read(key: '${prefix}access'), () => _fallback.access);
   @override
-  Future<String?> get refresh => _guard(() => _storage.read(key: 'refresh'), () => _fallback.refresh);
+  Future<String?> get refresh => _guard(() => _storage.read(key: '${prefix}refresh'), () => _fallback.refresh);
 
   @override
   Future<void> save(String access, String refresh) => _guard(() async {
-        await _storage.write(key: 'access', value: access);
-        await _storage.write(key: 'refresh', value: refresh);
+        await _storage.write(key: '${prefix}access', value: access);
+        await _storage.write(key: '${prefix}refresh', value: refresh);
       }, () => _fallback.save(access, refresh));
 
   @override
   Future<void> clear() => _guard(() async {
-        await _storage.delete(key: 'access');
-        await _storage.delete(key: 'refresh');
+        await _storage.delete(key: '${prefix}access');
+        await _storage.delete(key: '${prefix}refresh');
       }, () => _fallback.clear());
 }
 
@@ -89,12 +93,15 @@ class ApiClient {
   final http.Client _http;
   final String base;
 
+  /// Куда ходить за новым access-токеном: клиент — `/auth/refresh`, сотрудник — `/staff/auth/refresh`.
+  final String refreshPath;
+
   /// Вызывается, когда refresh не удался — приложение уходит на экран входа.
   void Function()? onSessionExpired;
 
   Future<bool>? _refreshing;
 
-  ApiClient(this.tokens, {http.Client? client, String? baseUrl})
+  ApiClient(this.tokens, {http.Client? client, String? baseUrl, this.refreshPath = '/auth/refresh'})
       : _http = client ?? http.Client(),
         base = baseUrl ?? kApiBase;
 
@@ -162,7 +169,7 @@ class ApiClient {
       return false;
     }
     try {
-      final res = await request('POST', '/auth/refresh', body: {'refresh_token': rt}, auth: false, retry: false);
+      final res = await request('POST', refreshPath, body: {'refresh_token': rt}, auth: false, retry: false);
       final access = res is Map ? res['access_token'] : null;
       if (access is! String) return false; // странный ответ — сессию не рвём
       await tokens.save(access, (res['refresh_token'] ?? rt).toString());

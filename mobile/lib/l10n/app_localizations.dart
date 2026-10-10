@@ -2658,6 +2658,804 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'с {from} лет'**
   String sectionAgesFrom(String from);
+
+  /// No description provided for @stAppName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Baibek Staff'**
+  String get stAppName;
+
+  /// No description provided for @stLoginTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вход для сотрудников'**
+  String get stLoginTitle;
+
+  /// No description provided for @stLoginSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Администраторы и тренеры зала'**
+  String get stLoginSub;
+
+  /// No description provided for @stLoginField.
+  ///
+  /// In ru, this message translates to:
+  /// **'Телефон или логин'**
+  String get stLoginField;
+
+  /// No description provided for @stPasswordField.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пароль'**
+  String get stPasswordField;
+
+  /// No description provided for @stLoginButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Войти'**
+  String get stLoginButton;
+
+  /// No description provided for @stLoginHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Доступ выдаёт владелец зала в админке'**
+  String get stLoginHint;
+
+  /// No description provided for @stBadCredentials.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неверный телефон/логин или пароль'**
+  String get stBadCredentials;
+
+  /// No description provided for @stTooMany.
+  ///
+  /// In ru, this message translates to:
+  /// **'Слишком много попыток — подождите 15 минут'**
+  String get stTooMany;
+
+  /// No description provided for @stForbidden.
+  ///
+  /// In ru, this message translates to:
+  /// **'Недостаточно прав'**
+  String get stForbidden;
+
+  /// No description provided for @stNavToday.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сегодня'**
+  String get stNavToday;
+
+  /// No description provided for @stNavGroups.
+  ///
+  /// In ru, this message translates to:
+  /// **'Группы'**
+  String get stNavGroups;
+
+  /// No description provided for @stNavClients.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиенты'**
+  String get stNavClients;
+
+  /// No description provided for @stNavMore.
+  ///
+  /// In ru, this message translates to:
+  /// **'Профиль'**
+  String get stNavMore;
+
+  /// No description provided for @stNavScan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканер'**
+  String get stNavScan;
+
+  /// No description provided for @stHello.
+  ///
+  /// In ru, this message translates to:
+  /// **'Привет, {name}'**
+  String stHello(String name);
+
+  /// No description provided for @stCheckinsToday.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметок сегодня'**
+  String get stCheckinsToday;
+
+  /// No description provided for @stCashToday.
+  ///
+  /// In ru, this message translates to:
+  /// **'Касса за день'**
+  String get stCashToday;
+
+  /// No description provided for @stSalesN.
+  ///
+  /// In ru, this message translates to:
+  /// **'{n, plural, one{{n} продажа} few{{n} продажи} many{{n} продаж} other{{n} продажи}}'**
+  String stSalesN(int n);
+
+  /// No description provided for @stByMethod.
+  ///
+  /// In ru, this message translates to:
+  /// **'По способам оплаты'**
+  String get stByMethod;
+
+  /// No description provided for @stMethodCash.
+  ///
+  /// In ru, this message translates to:
+  /// **'Наличные'**
+  String get stMethodCash;
+
+  /// No description provided for @stMethodKaspiTransfer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Kaspi перевод'**
+  String get stMethodKaspiTransfer;
+
+  /// No description provided for @stMethodKaspiQr.
+  ///
+  /// In ru, this message translates to:
+  /// **'Kaspi QR'**
+  String get stMethodKaspiQr;
+
+  /// No description provided for @stMethodOnline.
+  ///
+  /// In ru, this message translates to:
+  /// **'Онлайн в приложении'**
+  String get stMethodOnline;
+
+  /// No description provided for @stCheckinsList.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметки'**
+  String get stCheckinsList;
+
+  /// No description provided for @stNoCheckins.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сегодня ещё никого не отмечали'**
+  String get stNoCheckins;
+
+  /// No description provided for @stNoCheckinsSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Откройте сканер — отметки появятся здесь'**
+  String get stNoCheckinsSub;
+
+  /// No description provided for @stSalesList.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продажи'**
+  String get stSalesList;
+
+  /// No description provided for @stManual.
+  ///
+  /// In ru, this message translates to:
+  /// **'вручную'**
+  String get stManual;
+
+  /// No description provided for @stByStaff.
+  ///
+  /// In ru, this message translates to:
+  /// **'отметил(а) {name}'**
+  String stByStaff(String name);
+
+  /// No description provided for @stQuickSell.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продать абонемент'**
+  String get stQuickSell;
+
+  /// No description provided for @stQuickManual.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметить вручную'**
+  String get stQuickManual;
+
+  /// No description provided for @stScanTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Наведите камеру на QR клиента'**
+  String get stScanTitle;
+
+  /// No description provided for @stScanHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканер работает постоянно — следующий клиент сразу после результата'**
+  String get stScanHint;
+
+  /// No description provided for @stScanOk.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмечен'**
+  String get stScanOk;
+
+  /// No description provided for @stScanDenied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не пропускать'**
+  String get stScanDenied;
+
+  /// No description provided for @stScanChecking.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверяем…'**
+  String get stScanChecking;
+
+  /// No description provided for @stScanNetwork.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет связи с сервером'**
+  String get stScanNetwork;
+
+  /// No description provided for @stScanNetworkSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметка не прошла. Проверьте интернет и повторите — двойного списания не будет'**
+  String get stScanNetworkSub;
+
+  /// No description provided for @stScanAgain.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканировать дальше'**
+  String get stScanAgain;
+
+  /// No description provided for @stTorch.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фонарик'**
+  String get stTorch;
+
+  /// No description provided for @stCameraDenied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет доступа к камере'**
+  String get stCameraDenied;
+
+  /// No description provided for @stCameraDeniedSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Разрешите камеру в настройках телефона или отметьте клиента вручную'**
+  String get stCameraDeniedSub;
+
+  /// No description provided for @stCameraUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Камера недоступна на этом устройстве'**
+  String get stCameraUnavailable;
+
+  /// No description provided for @stDemoScanOk.
+  ///
+  /// In ru, this message translates to:
+  /// **'Демо: успешный скан'**
+  String get stDemoScanOk;
+
+  /// No description provided for @stDemoScanFail.
+  ///
+  /// In ru, this message translates to:
+  /// **'Демо: отказ'**
+  String get stDemoScanFail;
+
+  /// No description provided for @stVisitsLeft.
+  ///
+  /// In ru, this message translates to:
+  /// **'Осталось'**
+  String get stVisitsLeft;
+
+  /// No description provided for @stUnlimited.
+  ///
+  /// In ru, this message translates to:
+  /// **'Безлимит'**
+  String get stUnlimited;
+
+  /// No description provided for @stStreak.
+  ///
+  /// In ru, this message translates to:
+  /// **'Стрик'**
+  String get stStreak;
+
+  /// No description provided for @stUntil.
+  ///
+  /// In ru, this message translates to:
+  /// **'до {date}'**
+  String stUntil(String date);
+
+  /// No description provided for @stNewAchievement.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новая ачивка: {title}'**
+  String stNewAchievement(String title);
+
+  /// No description provided for @stChooseSection.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите секцию'**
+  String get stChooseSection;
+
+  /// No description provided for @stNowLabel.
+  ///
+  /// In ru, this message translates to:
+  /// **'идёт сейчас'**
+  String get stNowLabel;
+
+  /// No description provided for @stReasonQrInvalid.
+  ///
+  /// In ru, this message translates to:
+  /// **'QR недействителен'**
+  String get stReasonQrInvalid;
+
+  /// No description provided for @stReasonQrExpired.
+  ///
+  /// In ru, this message translates to:
+  /// **'QR просрочен — пусть клиент обновит QR'**
+  String get stReasonQrExpired;
+
+  /// No description provided for @stReasonQrUsed.
+  ///
+  /// In ru, this message translates to:
+  /// **'QR уже использован — повторный или чужой скриншот'**
+  String get stReasonQrUsed;
+
+  /// No description provided for @stReasonNotFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиент не найден'**
+  String get stReasonNotFound;
+
+  /// No description provided for @stReasonNoMembership.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет абонемента на эту секцию'**
+  String get stReasonNoMembership;
+
+  /// No description provided for @stReasonExpired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Абонемент истёк'**
+  String get stReasonExpired;
+
+  /// No description provided for @stReasonNoVisits.
+  ///
+  /// In ru, this message translates to:
+  /// **'0 посещений — абонемент закончился'**
+  String get stReasonNoVisits;
+
+  /// No description provided for @stReasonAlready.
+  ///
+  /// In ru, this message translates to:
+  /// **'Уже отмечен сегодня'**
+  String get stReasonAlready;
+
+  /// No description provided for @stReasonOtherSection.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиент другой группы — отметит администратор'**
+  String get stReasonOtherSection;
+
+  /// No description provided for @stSearchHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Имя или телефон'**
+  String get stSearchHint;
+
+  /// No description provided for @stSearchEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Найдите клиента по имени или телефону'**
+  String get stSearchEmpty;
+
+  /// No description provided for @stSearchNothing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Никого не нашли'**
+  String get stSearchNothing;
+
+  /// No description provided for @stNewClient.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новый клиент'**
+  String get stNewClient;
+
+  /// No description provided for @stNewClientSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиент войдёт в приложение позже по этому номеру'**
+  String get stNewClientSub;
+
+  /// No description provided for @stClientName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Имя и фамилия'**
+  String get stClientName;
+
+  /// No description provided for @stClientPhone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Телефон'**
+  String get stClientPhone;
+
+  /// No description provided for @stCreate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Создать'**
+  String get stCreate;
+
+  /// No description provided for @stNoMembership.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет абонемента'**
+  String get stNoMembership;
+
+  /// No description provided for @stCall.
+  ///
+  /// In ru, this message translates to:
+  /// **'Позвонить'**
+  String get stCall;
+
+  /// No description provided for @stWhatsApp.
+  ///
+  /// In ru, this message translates to:
+  /// **'WhatsApp'**
+  String get stWhatsApp;
+
+  /// No description provided for @stMemberships.
+  ///
+  /// In ru, this message translates to:
+  /// **'Абонементы'**
+  String get stMemberships;
+
+  /// No description provided for @stVisits.
+  ///
+  /// In ru, this message translates to:
+  /// **'История посещений'**
+  String get stVisits;
+
+  /// No description provided for @stPayments.
+  ///
+  /// In ru, this message translates to:
+  /// **'Платежи'**
+  String get stPayments;
+
+  /// No description provided for @stChildren.
+  ///
+  /// In ru, this message translates to:
+  /// **'Дети'**
+  String get stChildren;
+
+  /// No description provided for @stParent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Родитель'**
+  String get stParent;
+
+  /// No description provided for @stAddChild.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить ребёнка'**
+  String get stAddChild;
+
+  /// No description provided for @stChildName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Имя ребёнка'**
+  String get stChildName;
+
+  /// No description provided for @stNotes.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заметки сотрудников'**
+  String get stNotes;
+
+  /// No description provided for @stNoteHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Например: травма плеча, хочет в ММА'**
+  String get stNoteHint;
+
+  /// No description provided for @stNoteAdd.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить заметку'**
+  String get stNoteAdd;
+
+  /// No description provided for @stEmptyList.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пока пусто'**
+  String get stEmptyList;
+
+  /// No description provided for @stTotalVisits.
+  ///
+  /// In ru, this message translates to:
+  /// **'Всего тренировок'**
+  String get stTotalVisits;
+
+  /// No description provided for @stCheckinConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметить {name}?'**
+  String stCheckinConfirm(String name);
+
+  /// No description provided for @stCheckinConfirmSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Спишется одно посещение. В журнале будет видно, кто отметил'**
+  String get stCheckinConfirmSub;
+
+  /// No description provided for @stCheckinDo.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметить'**
+  String get stCheckinDo;
+
+  /// No description provided for @stSellTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продажа абонемента'**
+  String get stSellTitle;
+
+  /// No description provided for @stSellClient.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиент'**
+  String get stSellClient;
+
+  /// No description provided for @stSellChooseClient.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбрать клиента'**
+  String get stSellChooseClient;
+
+  /// No description provided for @stSellPlan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тариф'**
+  String get stSellPlan;
+
+  /// No description provided for @stSellMethod.
+  ///
+  /// In ru, this message translates to:
+  /// **'Способ оплаты'**
+  String get stSellMethod;
+
+  /// No description provided for @stSellAmount.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сумма, ₸'**
+  String get stSellAmount;
+
+  /// No description provided for @stSellComment.
+  ///
+  /// In ru, this message translates to:
+  /// **'Комментарий к чеку'**
+  String get stSellComment;
+
+  /// No description provided for @stSellCommentHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Необязательно: «скидка за друга»'**
+  String get stSellCommentHint;
+
+  /// No description provided for @stSellDo.
+  ///
+  /// In ru, this message translates to:
+  /// **'Принять оплату {amount}'**
+  String stSellDo(String amount);
+
+  /// No description provided for @stSellConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата получена?'**
+  String get stSellConfirm;
+
+  /// No description provided for @stSellConfirmSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'{plan} · {amount} · {method}'**
+  String stSellConfirmSub(String plan, String amount, String method);
+
+  /// No description provided for @stReceiptDone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Абонемент оформлен'**
+  String get stReceiptDone;
+
+  /// No description provided for @stReceiptPush.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клиенту отправлено уведомление'**
+  String get stReceiptPush;
+
+  /// No description provided for @stReceiptNo.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чек № {n}'**
+  String stReceiptNo(String n);
+
+  /// No description provided for @stReceiptStaff.
+  ///
+  /// In ru, this message translates to:
+  /// **'Принял(а)'**
+  String get stReceiptStaff;
+
+  /// No description provided for @stVisitsN.
+  ///
+  /// In ru, this message translates to:
+  /// **'{n, plural, one{{n} посещение} few{{n} посещения} many{{n} посещений} other{{n} посещения}}'**
+  String stVisitsN(int n);
+
+  /// No description provided for @stDaysN.
+  ///
+  /// In ru, this message translates to:
+  /// **'{n, plural, one{{n} день} few{{n} дня} many{{n} дней} other{{n} дня}}'**
+  String stDaysN(int n);
+
+  /// No description provided for @stNoClasses.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сегодня занятий нет'**
+  String get stNoClasses;
+
+  /// No description provided for @stNoClassesTrainer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сегодня у вас нет групп'**
+  String get stNoClassesTrainer;
+
+  /// No description provided for @stClassLive.
+  ///
+  /// In ru, this message translates to:
+  /// **'СЕЙЧАС'**
+  String get stClassLive;
+
+  /// No description provided for @stClassCancelled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменено'**
+  String get stClassCancelled;
+
+  /// No description provided for @stCameN.
+  ///
+  /// In ru, this message translates to:
+  /// **'пришли {came} из {total}'**
+  String stCameN(String came, String total);
+
+  /// No description provided for @stBooked.
+  ///
+  /// In ru, this message translates to:
+  /// **'записан'**
+  String get stBooked;
+
+  /// No description provided for @stWaitlist.
+  ///
+  /// In ru, this message translates to:
+  /// **'лист ожидания'**
+  String get stWaitlist;
+
+  /// No description provided for @stCame.
+  ///
+  /// In ru, this message translates to:
+  /// **'пришёл в {time}'**
+  String stCame(String time);
+
+  /// No description provided for @stRosterCame.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пришли'**
+  String get stRosterCame;
+
+  /// No description provided for @stRosterExpected.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ждём'**
+  String get stRosterExpected;
+
+  /// No description provided for @stMarkSelected.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметить выбранных ({n})'**
+  String stMarkSelected(String n);
+
+  /// No description provided for @stMarkedN.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмечено: {n}'**
+  String stMarkedN(String n);
+
+  /// No description provided for @stMarkOnlyToday.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отмечать можно только сегодняшнее занятие'**
+  String get stMarkOnlyToday;
+
+  /// No description provided for @stRosterEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'В группе пока никого'**
+  String get stRosterEmpty;
+
+  /// No description provided for @stRole.
+  ///
+  /// In ru, this message translates to:
+  /// **'Роль'**
+  String get stRole;
+
+  /// No description provided for @stLanguage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Язык'**
+  String get stLanguage;
+
+  /// No description provided for @stLogout.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выйти'**
+  String get stLogout;
+
+  /// No description provided for @stLogoutConfirm.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выйти из аккаунта сотрудника?'**
+  String get stLogoutConfirm;
+
+  /// No description provided for @stRightsTrainer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тренер: свои группы, отметки, карточки учеников. Касса и продажи — у администратора'**
+  String get stRightsTrainer;
+
+  /// No description provided for @stRightsAdmin.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сканер, продажи, клиенты, касса за день, все группы'**
+  String get stRightsAdmin;
+
+  /// No description provided for @stDemoBadge.
+  ///
+  /// In ru, this message translates to:
+  /// **'Демо-режим: данные не настоящие'**
+  String get stDemoBadge;
+
+  /// No description provided for @stSoundOn.
+  ///
+  /// In ru, this message translates to:
+  /// **'Звук сканера'**
+  String get stSoundOn;
+
+  /// No description provided for @stDemoLoginHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Демо: admin — администратор, trainer — тренер; пароль любой'**
+  String get stDemoLoginHint;
+
+  /// No description provided for @stGroupsToday.
+  ///
+  /// In ru, this message translates to:
+  /// **'Групп сегодня'**
+  String get stGroupsToday;
+
+  /// No description provided for @stNextClass.
+  ///
+  /// In ru, this message translates to:
+  /// **'ближайшая в {time}'**
+  String stNextClass(String time);
+
+  /// No description provided for @stSaleNo.
+  ///
+  /// In ru, this message translates to:
+  /// **'Без продаж'**
+  String get stSaleNo;
+
+  /// No description provided for @stTotal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Итого'**
+  String get stTotal;
+
+  /// No description provided for @stOpenCard.
+  ///
+  /// In ru, this message translates to:
+  /// **'Карточка клиента'**
+  String get stOpenCard;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

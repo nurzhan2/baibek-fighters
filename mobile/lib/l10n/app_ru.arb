@@ -765,5 +765,259 @@
         "type": "String"
       }
     }
-  }
+  },
+  "stAppName": "Baibek Staff",
+  "stLoginTitle": "Вход для сотрудников",
+  "stLoginSub": "Администраторы и тренеры зала",
+  "stLoginField": "Телефон или логин",
+  "stPasswordField": "Пароль",
+  "stLoginButton": "Войти",
+  "stLoginHint": "Доступ выдаёт владелец зала в админке",
+  "stBadCredentials": "Неверный телефон/логин или пароль",
+  "stTooMany": "Слишком много попыток — подождите 15 минут",
+  "stForbidden": "Недостаточно прав",
+  "stNavToday": "Сегодня",
+  "stNavGroups": "Группы",
+  "stNavClients": "Клиенты",
+  "stNavMore": "Профиль",
+  "stNavScan": "Сканер",
+  "stHello": "Привет, {name}",
+  "@stHello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stCheckinsToday": "Отметок сегодня",
+  "stCashToday": "Касса за день",
+  "stSalesN": "{n, plural, one{{n} продажа} few{{n} продажи} many{{n} продаж} other{{n} продажи}}",
+  "@stSalesN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stByMethod": "По способам оплаты",
+  "stMethodCash": "Наличные",
+  "stMethodKaspiTransfer": "Kaspi перевод",
+  "stMethodKaspiQr": "Kaspi QR",
+  "stMethodOnline": "Онлайн в приложении",
+  "stCheckinsList": "Отметки",
+  "stNoCheckins": "Сегодня ещё никого не отмечали",
+  "stNoCheckinsSub": "Откройте сканер — отметки появятся здесь",
+  "stSalesList": "Продажи",
+  "stManual": "вручную",
+  "stByStaff": "отметил(а) {name}",
+  "@stByStaff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stQuickSell": "Продать абонемент",
+  "stQuickManual": "Отметить вручную",
+  "stScanTitle": "Наведите камеру на QR клиента",
+  "stScanHint": "Сканер работает постоянно — следующий клиент сразу после результата",
+  "stScanOk": "Отмечен",
+  "stScanDenied": "Не пропускать",
+  "stScanChecking": "Проверяем…",
+  "stScanNetwork": "Нет связи с сервером",
+  "stScanNetworkSub": "Отметка не прошла. Проверьте интернет и повторите — двойного списания не будет",
+  "stScanAgain": "Сканировать дальше",
+  "stTorch": "Фонарик",
+  "stCameraDenied": "Нет доступа к камере",
+  "stCameraDeniedSub": "Разрешите камеру в настройках телефона или отметьте клиента вручную",
+  "stCameraUnavailable": "Камера недоступна на этом устройстве",
+  "stDemoScanOk": "Демо: успешный скан",
+  "stDemoScanFail": "Демо: отказ",
+  "stVisitsLeft": "Осталось",
+  "stUnlimited": "Безлимит",
+  "stStreak": "Стрик",
+  "stUntil": "до {date}",
+  "@stUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "stNewAchievement": "Новая ачивка: {title}",
+  "@stNewAchievement": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "stChooseSection": "Выберите секцию",
+  "stNowLabel": "идёт сейчас",
+  "stReasonQrInvalid": "QR недействителен",
+  "stReasonQrExpired": "QR просрочен — пусть клиент обновит QR",
+  "stReasonQrUsed": "QR уже использован — повторный или чужой скриншот",
+  "stReasonNotFound": "Клиент не найден",
+  "stReasonNoMembership": "Нет абонемента на эту секцию",
+  "stReasonExpired": "Абонемент истёк",
+  "stReasonNoVisits": "0 посещений — абонемент закончился",
+  "stReasonAlready": "Уже отмечен сегодня",
+  "stReasonOtherSection": "Клиент другой группы — отметит администратор",
+  "stSearchHint": "Имя или телефон",
+  "stSearchEmpty": "Найдите клиента по имени или телефону",
+  "stSearchNothing": "Никого не нашли",
+  "stNewClient": "Новый клиент",
+  "stNewClientSub": "Клиент войдёт в приложение позже по этому номеру",
+  "stClientName": "Имя и фамилия",
+  "stClientPhone": "Телефон",
+  "stCreate": "Создать",
+  "stNoMembership": "Нет абонемента",
+  "stCall": "Позвонить",
+  "stWhatsApp": "WhatsApp",
+  "stMemberships": "Абонементы",
+  "stVisits": "История посещений",
+  "stPayments": "Платежи",
+  "stChildren": "Дети",
+  "stParent": "Родитель",
+  "stAddChild": "Добавить ребёнка",
+  "stChildName": "Имя ребёнка",
+  "stNotes": "Заметки сотрудников",
+  "stNoteHint": "Например: травма плеча, хочет в ММА",
+  "stNoteAdd": "Добавить заметку",
+  "stEmptyList": "Пока пусто",
+  "stTotalVisits": "Всего тренировок",
+  "stCheckinConfirm": "Отметить {name}?",
+  "@stCheckinConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stCheckinConfirmSub": "Спишется одно посещение. В журнале будет видно, кто отметил",
+  "stCheckinDo": "Отметить",
+  "stSellTitle": "Продажа абонемента",
+  "stSellClient": "Клиент",
+  "stSellChooseClient": "Выбрать клиента",
+  "stSellPlan": "Тариф",
+  "stSellMethod": "Способ оплаты",
+  "stSellAmount": "Сумма, ₸",
+  "stSellComment": "Комментарий к чеку",
+  "stSellCommentHint": "Необязательно: «скидка за друга»",
+  "stSellDo": "Принять оплату {amount}",
+  "@stSellDo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "stSellConfirm": "Оплата получена?",
+  "stSellConfirmSub": "{plan} · {amount} · {method}",
+  "@stSellConfirmSub": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "stReceiptDone": "Абонемент оформлен",
+  "stReceiptPush": "Клиенту отправлено уведомление",
+  "stReceiptNo": "Чек № {n}",
+  "@stReceiptNo": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "stReceiptStaff": "Принял(а)",
+  "stVisitsN": "{n, plural, one{{n} посещение} few{{n} посещения} many{{n} посещений} other{{n} посещения}}",
+  "@stVisitsN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stDaysN": "{n, plural, one{{n} день} few{{n} дня} many{{n} дней} other{{n} дня}}",
+  "@stDaysN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stNoClasses": "Сегодня занятий нет",
+  "stNoClassesTrainer": "Сегодня у вас нет групп",
+  "stClassLive": "СЕЙЧАС",
+  "stClassCancelled": "Отменено",
+  "stCameN": "пришли {came} из {total}",
+  "@stCameN": {
+    "placeholders": {
+      "came": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "stBooked": "записан",
+  "stWaitlist": "лист ожидания",
+  "stCame": "пришёл в {time}",
+  "@stCame": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stRosterCame": "Пришли",
+  "stRosterExpected": "Ждём",
+  "stMarkSelected": "Отметить выбранных ({n})",
+  "@stMarkSelected": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "stMarkedN": "Отмечено: {n}",
+  "@stMarkedN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "stMarkOnlyToday": "Отмечать можно только сегодняшнее занятие",
+  "stRosterEmpty": "В группе пока никого",
+  "stRole": "Роль",
+  "stLanguage": "Язык",
+  "stLogout": "Выйти",
+  "stLogoutConfirm": "Выйти из аккаунта сотрудника?",
+  "stRightsTrainer": "Тренер: свои группы, отметки, карточки учеников. Касса и продажи — у администратора",
+  "stRightsAdmin": "Сканер, продажи, клиенты, касса за день, все группы",
+  "stDemoBadge": "Демо-режим: данные не настоящие",
+  "stSoundOn": "Звук сканера",
+  "stDemoLoginHint": "Демо: admin — администратор, trainer — тренер; пароль любой",
+  "stGroupsToday": "Групп сегодня",
+  "stNextClass": "ближайшая в {time}",
+  "@stNextClass": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stSaleNo": "Без продаж",
+  "stTotal": "Итого",
+  "stOpenCard": "Карточка клиента"
 }

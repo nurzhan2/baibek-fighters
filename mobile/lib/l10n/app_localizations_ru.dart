@@ -1440,4 +1440,469 @@ class SRu extends S {
   String sectionAgesFrom(String from) {
     return 'с $from лет';
   }
+
+  @override
+  String get stAppName => 'Baibek Staff';
+
+  @override
+  String get stLoginTitle => 'Вход для сотрудников';
+
+  @override
+  String get stLoginSub => 'Администраторы и тренеры зала';
+
+  @override
+  String get stLoginField => 'Телефон или логин';
+
+  @override
+  String get stPasswordField => 'Пароль';
+
+  @override
+  String get stLoginButton => 'Войти';
+
+  @override
+  String get stLoginHint => 'Доступ выдаёт владелец зала в админке';
+
+  @override
+  String get stBadCredentials => 'Неверный телефон/логин или пароль';
+
+  @override
+  String get stTooMany => 'Слишком много попыток — подождите 15 минут';
+
+  @override
+  String get stForbidden => 'Недостаточно прав';
+
+  @override
+  String get stNavToday => 'Сегодня';
+
+  @override
+  String get stNavGroups => 'Группы';
+
+  @override
+  String get stNavClients => 'Клиенты';
+
+  @override
+  String get stNavMore => 'Профиль';
+
+  @override
+  String get stNavScan => 'Сканер';
+
+  @override
+  String stHello(String name) {
+    return 'Привет, $name';
+  }
+
+  @override
+  String get stCheckinsToday => 'Отметок сегодня';
+
+  @override
+  String get stCashToday => 'Касса за день';
+
+  @override
+  String stSalesN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n продажи',
+      many: '$n продаж',
+      few: '$n продажи',
+      one: '$n продажа',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stByMethod => 'По способам оплаты';
+
+  @override
+  String get stMethodCash => 'Наличные';
+
+  @override
+  String get stMethodKaspiTransfer => 'Kaspi перевод';
+
+  @override
+  String get stMethodKaspiQr => 'Kaspi QR';
+
+  @override
+  String get stMethodOnline => 'Онлайн в приложении';
+
+  @override
+  String get stCheckinsList => 'Отметки';
+
+  @override
+  String get stNoCheckins => 'Сегодня ещё никого не отмечали';
+
+  @override
+  String get stNoCheckinsSub => 'Откройте сканер — отметки появятся здесь';
+
+  @override
+  String get stSalesList => 'Продажи';
+
+  @override
+  String get stManual => 'вручную';
+
+  @override
+  String stByStaff(String name) {
+    return 'отметил(а) $name';
+  }
+
+  @override
+  String get stQuickSell => 'Продать абонемент';
+
+  @override
+  String get stQuickManual => 'Отметить вручную';
+
+  @override
+  String get stScanTitle => 'Наведите камеру на QR клиента';
+
+  @override
+  String get stScanHint =>
+      'Сканер работает постоянно — следующий клиент сразу после результата';
+
+  @override
+  String get stScanOk => 'Отмечен';
+
+  @override
+  String get stScanDenied => 'Не пропускать';
+
+  @override
+  String get stScanChecking => 'Проверяем…';
+
+  @override
+  String get stScanNetwork => 'Нет связи с сервером';
+
+  @override
+  String get stScanNetworkSub =>
+      'Отметка не прошла. Проверьте интернет и повторите — двойного списания не будет';
+
+  @override
+  String get stScanAgain => 'Сканировать дальше';
+
+  @override
+  String get stTorch => 'Фонарик';
+
+  @override
+  String get stCameraDenied => 'Нет доступа к камере';
+
+  @override
+  String get stCameraDeniedSub =>
+      'Разрешите камеру в настройках телефона или отметьте клиента вручную';
+
+  @override
+  String get stCameraUnavailable => 'Камера недоступна на этом устройстве';
+
+  @override
+  String get stDemoScanOk => 'Демо: успешный скан';
+
+  @override
+  String get stDemoScanFail => 'Демо: отказ';
+
+  @override
+  String get stVisitsLeft => 'Осталось';
+
+  @override
+  String get stUnlimited => 'Безлимит';
+
+  @override
+  String get stStreak => 'Стрик';
+
+  @override
+  String stUntil(String date) {
+    return 'до $date';
+  }
+
+  @override
+  String stNewAchievement(String title) {
+    return 'Новая ачивка: $title';
+  }
+
+  @override
+  String get stChooseSection => 'Выберите секцию';
+
+  @override
+  String get stNowLabel => 'идёт сейчас';
+
+  @override
+  String get stReasonQrInvalid => 'QR недействителен';
+
+  @override
+  String get stReasonQrExpired => 'QR просрочен — пусть клиент обновит QR';
+
+  @override
+  String get stReasonQrUsed =>
+      'QR уже использован — повторный или чужой скриншот';
+
+  @override
+  String get stReasonNotFound => 'Клиент не найден';
+
+  @override
+  String get stReasonNoMembership => 'Нет абонемента на эту секцию';
+
+  @override
+  String get stReasonExpired => 'Абонемент истёк';
+
+  @override
+  String get stReasonNoVisits => '0 посещений — абонемент закончился';
+
+  @override
+  String get stReasonAlready => 'Уже отмечен сегодня';
+
+  @override
+  String get stReasonOtherSection =>
+      'Клиент другой группы — отметит администратор';
+
+  @override
+  String get stSearchHint => 'Имя или телефон';
+
+  @override
+  String get stSearchEmpty => 'Найдите клиента по имени или телефону';
+
+  @override
+  String get stSearchNothing => 'Никого не нашли';
+
+  @override
+  String get stNewClient => 'Новый клиент';
+
+  @override
+  String get stNewClientSub =>
+      'Клиент войдёт в приложение позже по этому номеру';
+
+  @override
+  String get stClientName => 'Имя и фамилия';
+
+  @override
+  String get stClientPhone => 'Телефон';
+
+  @override
+  String get stCreate => 'Создать';
+
+  @override
+  String get stNoMembership => 'Нет абонемента';
+
+  @override
+  String get stCall => 'Позвонить';
+
+  @override
+  String get stWhatsApp => 'WhatsApp';
+
+  @override
+  String get stMemberships => 'Абонементы';
+
+  @override
+  String get stVisits => 'История посещений';
+
+  @override
+  String get stPayments => 'Платежи';
+
+  @override
+  String get stChildren => 'Дети';
+
+  @override
+  String get stParent => 'Родитель';
+
+  @override
+  String get stAddChild => 'Добавить ребёнка';
+
+  @override
+  String get stChildName => 'Имя ребёнка';
+
+  @override
+  String get stNotes => 'Заметки сотрудников';
+
+  @override
+  String get stNoteHint => 'Например: травма плеча, хочет в ММА';
+
+  @override
+  String get stNoteAdd => 'Добавить заметку';
+
+  @override
+  String get stEmptyList => 'Пока пусто';
+
+  @override
+  String get stTotalVisits => 'Всего тренировок';
+
+  @override
+  String stCheckinConfirm(String name) {
+    return 'Отметить $name?';
+  }
+
+  @override
+  String get stCheckinConfirmSub =>
+      'Спишется одно посещение. В журнале будет видно, кто отметил';
+
+  @override
+  String get stCheckinDo => 'Отметить';
+
+  @override
+  String get stSellTitle => 'Продажа абонемента';
+
+  @override
+  String get stSellClient => 'Клиент';
+
+  @override
+  String get stSellChooseClient => 'Выбрать клиента';
+
+  @override
+  String get stSellPlan => 'Тариф';
+
+  @override
+  String get stSellMethod => 'Способ оплаты';
+
+  @override
+  String get stSellAmount => 'Сумма, ₸';
+
+  @override
+  String get stSellComment => 'Комментарий к чеку';
+
+  @override
+  String get stSellCommentHint => 'Необязательно: «скидка за друга»';
+
+  @override
+  String stSellDo(String amount) {
+    return 'Принять оплату $amount';
+  }
+
+  @override
+  String get stSellConfirm => 'Оплата получена?';
+
+  @override
+  String stSellConfirmSub(String plan, String amount, String method) {
+    return '$plan · $amount · $method';
+  }
+
+  @override
+  String get stReceiptDone => 'Абонемент оформлен';
+
+  @override
+  String get stReceiptPush => 'Клиенту отправлено уведомление';
+
+  @override
+  String stReceiptNo(String n) {
+    return 'Чек № $n';
+  }
+
+  @override
+  String get stReceiptStaff => 'Принял(а)';
+
+  @override
+  String stVisitsN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n посещения',
+      many: '$n посещений',
+      few: '$n посещения',
+      one: '$n посещение',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String stDaysN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n дня',
+      many: '$n дней',
+      few: '$n дня',
+      one: '$n день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stNoClasses => 'Сегодня занятий нет';
+
+  @override
+  String get stNoClassesTrainer => 'Сегодня у вас нет групп';
+
+  @override
+  String get stClassLive => 'СЕЙЧАС';
+
+  @override
+  String get stClassCancelled => 'Отменено';
+
+  @override
+  String stCameN(String came, String total) {
+    return 'пришли $came из $total';
+  }
+
+  @override
+  String get stBooked => 'записан';
+
+  @override
+  String get stWaitlist => 'лист ожидания';
+
+  @override
+  String stCame(String time) {
+    return 'пришёл в $time';
+  }
+
+  @override
+  String get stRosterCame => 'Пришли';
+
+  @override
+  String get stRosterExpected => 'Ждём';
+
+  @override
+  String stMarkSelected(String n) {
+    return 'Отметить выбранных ($n)';
+  }
+
+  @override
+  String stMarkedN(String n) {
+    return 'Отмечено: $n';
+  }
+
+  @override
+  String get stMarkOnlyToday => 'Отмечать можно только сегодняшнее занятие';
+
+  @override
+  String get stRosterEmpty => 'В группе пока никого';
+
+  @override
+  String get stRole => 'Роль';
+
+  @override
+  String get stLanguage => 'Язык';
+
+  @override
+  String get stLogout => 'Выйти';
+
+  @override
+  String get stLogoutConfirm => 'Выйти из аккаунта сотрудника?';
+
+  @override
+  String get stRightsTrainer =>
+      'Тренер: свои группы, отметки, карточки учеников. Касса и продажи — у администратора';
+
+  @override
+  String get stRightsAdmin =>
+      'Сканер, продажи, клиенты, касса за день, все группы';
+
+  @override
+  String get stDemoBadge => 'Демо-режим: данные не настоящие';
+
+  @override
+  String get stSoundOn => 'Звук сканера';
+
+  @override
+  String get stDemoLoginHint =>
+      'Демо: admin — администратор, trainer — тренер; пароль любой';
+
+  @override
+  String get stGroupsToday => 'Групп сегодня';
+
+  @override
+  String stNextClass(String time) {
+    return 'ближайшая в $time';
+  }
+
+  @override
+  String get stSaleNo => 'Без продаж';
+
+  @override
+  String get stTotal => 'Итого';
+
+  @override
+  String get stOpenCard => 'Карточка клиента';
 }

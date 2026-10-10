@@ -1407,4 +1407,444 @@ class SKk extends S {
   String sectionAgesFrom(String from) {
     return '$from жастан';
   }
+
+  @override
+  String get stAppName => 'Baibek Staff';
+
+  @override
+  String get stLoginTitle => 'Қызметкерлерге кіру';
+
+  @override
+  String get stLoginSub => 'Зал әкімшілері мен жаттықтырушылары';
+
+  @override
+  String get stLoginField => 'Телефон немесе логин';
+
+  @override
+  String get stPasswordField => 'Құпиясөз';
+
+  @override
+  String get stLoginButton => 'Кіру';
+
+  @override
+  String get stLoginHint =>
+      'Қолжетімділікті зал иесі әкімшілік панельде береді';
+
+  @override
+  String get stBadCredentials => 'Телефон/логин немесе құпиясөз қате';
+
+  @override
+  String get stTooMany => 'Тым көп әрекет — 15 минут күтіңіз';
+
+  @override
+  String get stForbidden => 'Құқық жеткіліксіз';
+
+  @override
+  String get stNavToday => 'Бүгін';
+
+  @override
+  String get stNavGroups => 'Топтар';
+
+  @override
+  String get stNavClients => 'Клиенттер';
+
+  @override
+  String get stNavMore => 'Профиль';
+
+  @override
+  String get stNavScan => 'Сканер';
+
+  @override
+  String stHello(String name) {
+    return 'Сәлем, $name';
+  }
+
+  @override
+  String get stCheckinsToday => 'Бүгінгі белгілер';
+
+  @override
+  String get stCashToday => 'Күндік касса';
+
+  @override
+  String stSalesN(int n) {
+    return '$n сатылым';
+  }
+
+  @override
+  String get stByMethod => 'Төлем тәсілдері бойынша';
+
+  @override
+  String get stMethodCash => 'Қолма-қол';
+
+  @override
+  String get stMethodKaspiTransfer => 'Kaspi аударым';
+
+  @override
+  String get stMethodKaspiQr => 'Kaspi QR';
+
+  @override
+  String get stMethodOnline => 'Қосымшада онлайн';
+
+  @override
+  String get stCheckinsList => 'Белгілер';
+
+  @override
+  String get stNoCheckins => 'Бүгін әлі ешкім белгіленбеген';
+
+  @override
+  String get stNoCheckinsSub => 'Сканерді ашыңыз — белгілер осында шығады';
+
+  @override
+  String get stSalesList => 'Сатылымдар';
+
+  @override
+  String get stManual => 'қолмен';
+
+  @override
+  String stByStaff(String name) {
+    return 'белгілеген: $name';
+  }
+
+  @override
+  String get stQuickSell => 'Абонемент сату';
+
+  @override
+  String get stQuickManual => 'Қолмен белгілеу';
+
+  @override
+  String get stScanTitle => 'Камераны клиенттің QR-ына бағыттаңыз';
+
+  @override
+  String get stScanHint =>
+      'Сканер үздіксіз жұмыс істейді — нәтижеден кейін келесі клиент';
+
+  @override
+  String get stScanOk => 'Белгіленді';
+
+  @override
+  String get stScanDenied => 'Өткізбеу';
+
+  @override
+  String get stScanChecking => 'Тексерудеміз…';
+
+  @override
+  String get stScanNetwork => 'Сервермен байланыс жоқ';
+
+  @override
+  String get stScanNetworkSub =>
+      'Белгі өтпеді. Интернетті тексеріп, қайталаңыз — екі рет есептен шығарылмайды';
+
+  @override
+  String get stScanAgain => 'Әрі қарай сканерлеу';
+
+  @override
+  String get stTorch => 'Шам';
+
+  @override
+  String get stCameraDenied => 'Камераға рұқсат жоқ';
+
+  @override
+  String get stCameraDeniedSub =>
+      'Телефон баптауларында камераға рұқсат беріңіз немесе клиентті қолмен белгілеңіз';
+
+  @override
+  String get stCameraUnavailable => 'Бұл құрылғыда камера қолжетімсіз';
+
+  @override
+  String get stDemoScanOk => 'Демо: сәтті сканер';
+
+  @override
+  String get stDemoScanFail => 'Демо: бас тарту';
+
+  @override
+  String get stVisitsLeft => 'Қалды';
+
+  @override
+  String get stUnlimited => 'Шексіз';
+
+  @override
+  String get stStreak => 'Стрик';
+
+  @override
+  String stUntil(String date) {
+    return '$date дейін';
+  }
+
+  @override
+  String stNewAchievement(String title) {
+    return 'Жаңа жетістік: $title';
+  }
+
+  @override
+  String get stChooseSection => 'Секцияны таңдаңыз';
+
+  @override
+  String get stNowLabel => 'қазір жүріп жатыр';
+
+  @override
+  String get stReasonQrInvalid => 'QR жарамсыз';
+
+  @override
+  String get stReasonQrExpired => 'QR мерзімі өткен — клиент QR-ды жаңартсын';
+
+  @override
+  String get stReasonQrUsed =>
+      'QR қолданылған — қайталама немесе бөтен скриншот';
+
+  @override
+  String get stReasonNotFound => 'Клиент табылмады';
+
+  @override
+  String get stReasonNoMembership => 'Бұл секцияға абонемент жоқ';
+
+  @override
+  String get stReasonExpired => 'Абонемент мерзімі бітті';
+
+  @override
+  String get stReasonNoVisits => '0 келу — абонемент бітті';
+
+  @override
+  String get stReasonAlready => 'Бүгін белгіленген';
+
+  @override
+  String get stReasonOtherSection => 'Басқа топтың клиенті — әкімші белгілейді';
+
+  @override
+  String get stSearchHint => 'Аты немесе телефоны';
+
+  @override
+  String get stSearchEmpty => 'Клиентті аты немесе телефоны бойынша табыңыз';
+
+  @override
+  String get stSearchNothing => 'Ешкім табылмады';
+
+  @override
+  String get stNewClient => 'Жаңа клиент';
+
+  @override
+  String get stNewClientSub => 'Клиент кейін осы нөмір арқылы қосымшаға кіреді';
+
+  @override
+  String get stClientName => 'Аты-жөні';
+
+  @override
+  String get stClientPhone => 'Телефон';
+
+  @override
+  String get stCreate => 'Құру';
+
+  @override
+  String get stNoMembership => 'Абонемент жоқ';
+
+  @override
+  String get stCall => 'Қоңырау шалу';
+
+  @override
+  String get stWhatsApp => 'WhatsApp';
+
+  @override
+  String get stMemberships => 'Абонементтер';
+
+  @override
+  String get stVisits => 'Келу тарихы';
+
+  @override
+  String get stPayments => 'Төлемдер';
+
+  @override
+  String get stChildren => 'Балалар';
+
+  @override
+  String get stParent => 'Ата-ана';
+
+  @override
+  String get stAddChild => 'Бала қосу';
+
+  @override
+  String get stChildName => 'Баланың аты';
+
+  @override
+  String get stNotes => 'Қызметкер жазбалары';
+
+  @override
+  String get stNoteHint => 'Мысалы: иық жарақаты, ММА-ға барғысы келеді';
+
+  @override
+  String get stNoteAdd => 'Жазба қосу';
+
+  @override
+  String get stEmptyList => 'Әзірге бос';
+
+  @override
+  String get stTotalVisits => 'Барлық жаттығу';
+
+  @override
+  String stCheckinConfirm(String name) {
+    return '$name белгілеу керек пе?';
+  }
+
+  @override
+  String get stCheckinConfirmSub =>
+      'Бір келу есептен шығарылады. Журналда кім белгілегені көрінеді';
+
+  @override
+  String get stCheckinDo => 'Белгілеу';
+
+  @override
+  String get stSellTitle => 'Абонемент сату';
+
+  @override
+  String get stSellClient => 'Клиент';
+
+  @override
+  String get stSellChooseClient => 'Клиентті таңдау';
+
+  @override
+  String get stSellPlan => 'Тариф';
+
+  @override
+  String get stSellMethod => 'Төлем тәсілі';
+
+  @override
+  String get stSellAmount => 'Сомасы, ₸';
+
+  @override
+  String get stSellComment => 'Чекке түсініктеме';
+
+  @override
+  String get stSellCommentHint => 'Міндетті емес: «досы үшін жеңілдік»';
+
+  @override
+  String stSellDo(String amount) {
+    return '$amount төлемін қабылдау';
+  }
+
+  @override
+  String get stSellConfirm => 'Төлем алынды ма?';
+
+  @override
+  String stSellConfirmSub(String plan, String amount, String method) {
+    return '$plan · $amount · $method';
+  }
+
+  @override
+  String get stReceiptDone => 'Абонемент рәсімделді';
+
+  @override
+  String get stReceiptPush => 'Клиентке хабарлама жіберілді';
+
+  @override
+  String stReceiptNo(String n) {
+    return 'Чек № $n';
+  }
+
+  @override
+  String get stReceiptStaff => 'Қабылдаған';
+
+  @override
+  String stVisitsN(int n) {
+    return '$n келу';
+  }
+
+  @override
+  String stDaysN(int n) {
+    return '$n күн';
+  }
+
+  @override
+  String get stNoClasses => 'Бүгін сабақ жоқ';
+
+  @override
+  String get stNoClassesTrainer => 'Бүгін сізде топ жоқ';
+
+  @override
+  String get stClassLive => 'ҚАЗІР';
+
+  @override
+  String get stClassCancelled => 'Тоқтатылды';
+
+  @override
+  String stCameN(String came, String total) {
+    return '$total-ден $came келді';
+  }
+
+  @override
+  String get stBooked => 'жазылған';
+
+  @override
+  String get stWaitlist => 'күту тізімі';
+
+  @override
+  String stCame(String time) {
+    return '$time келді';
+  }
+
+  @override
+  String get stRosterCame => 'Келгендер';
+
+  @override
+  String get stRosterExpected => 'Күтудеміз';
+
+  @override
+  String stMarkSelected(String n) {
+    return 'Таңдалғандарды белгілеу ($n)';
+  }
+
+  @override
+  String stMarkedN(String n) {
+    return 'Белгіленді: $n';
+  }
+
+  @override
+  String get stMarkOnlyToday => 'Тек бүгінгі сабақты белгілеуге болады';
+
+  @override
+  String get stRosterEmpty => 'Топта әзірге ешкім жоқ';
+
+  @override
+  String get stRole => 'Рөл';
+
+  @override
+  String get stLanguage => 'Тіл';
+
+  @override
+  String get stLogout => 'Шығу';
+
+  @override
+  String get stLogoutConfirm => 'Қызметкер аккаунтынан шығу керек пе?';
+
+  @override
+  String get stRightsTrainer =>
+      'Жаттықтырушы: өз топтары, белгілер, оқушы карточкалары. Касса мен сатылым — әкімшіде';
+
+  @override
+  String get stRightsAdmin =>
+      'Сканер, сатылым, клиенттер, күндік касса, барлық топтар';
+
+  @override
+  String get stDemoBadge => 'Демо-режим: деректер шынайы емес';
+
+  @override
+  String get stSoundOn => 'Сканер дыбысы';
+
+  @override
+  String get stDemoLoginHint =>
+      'Демо: admin — әкімші, trainer — жаттықтырушы; құпиясөз кез келген';
+
+  @override
+  String get stGroupsToday => 'Бүгінгі топтар';
+
+  @override
+  String stNextClass(String time) {
+    return 'жақыны $time';
+  }
+
+  @override
+  String get stSaleNo => 'Сатылым жоқ';
+
+  @override
+  String get stTotal => 'Барлығы';
+
+  @override
+  String get stOpenCard => 'Клиент карточкасы';
 }
