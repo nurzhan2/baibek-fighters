@@ -20,27 +20,35 @@ class ScheduleController extends ProfileScoped {
   List<Trainer> trainers = [];
   List<Booking> myBookings = [];
 
-  static DateTime _mondayOf(DateTime d) => d.subtract(Duration(days: d.weekday - 1));
+  // арифметика по полям даты, а не Duration: переход на летнее время не сдвигает сутки
+  static DateTime _mondayOf(DateTime d) => DateTime(d.year, d.month, d.day - (d.weekday - 1));
 
-  List<DateTime> get days => [for (var i = 0; i < 7; i++) weekStart.add(Duration(days: i))];
+  List<DateTime> get days => [for (var i = 0; i < 7; i++) DateTime(weekStart.year, weekStart.month, weekStart.day + i)];
 
   List<ScheduleItem> get dayItems => items.where((i) => i.date == isoDate(selected)).toList();
 
   bool hasClasses(DateTime d) => items.any((i) => i.date == isoDate(d));
 
+  /// Номер последнего запроса: ответ, обогнанный более новым (быстро сменили фильтр/неделю), отбрасываем.
+  int _req = 0;
+
   @override
   Future<void> reload({bool silent = false}) async {
+    final my = ++_req;
     await guard(() async {
       if (sections.isEmpty) sections = await repo.sections();
       if (trainers.isEmpty) trainers = await repo.trainers();
-      items = await repo.schedule(
+      final fresh = await repo.schedule(
         from: isoDate(weekStart),
-        to: isoDate(weekStart.add(const Duration(days: 6))),
+        to: isoDate(DateTime(weekStart.year, weekStart.month, weekStart.day + 6)),
         sectionId: sectionId,
         trainerId: trainerId,
         profileId: profileId,
       );
-      myBookings = await repo.bookings(profileId);
+      final bookings = await repo.bookings(profileId);
+      if (my != _req) return;
+      items = fresh;
+      myBookings = bookings;
       markLoaded();
     }, silent: silent && items.isNotEmpty);
   }
@@ -51,7 +59,7 @@ class ScheduleController extends ProfileScoped {
   }
 
   Future<void> shiftWeek(int delta) async {
-    weekStart = weekStart.add(Duration(days: 7 * delta));
+    weekStart = DateTime(weekStart.year, weekStart.month, weekStart.day + 7 * delta);
     selected = delta == 0 ? almatyToday() : weekStart;
     await reload(silent: true);
   }
@@ -73,21 +81,42 @@ class ScheduleController extends ProfileScoped {
   }
 
   /// Запись; сервер сам решает, `booked` или `waitlist`.
+  /// Занятия, по которым запрос записи/отмены уже в полёте (защита от двойного нажатия).
+  final Set<String> _busy = {};
+  bool isBusy(ScheduleItem i) => _busy.contains('${i.slotId}|${i.date}');
+
   Future<Booking> book(ScheduleItem item) async {
-    final b = await repo.book(item.slotId, item.date, profileId);
-    _replace(item, item.withBooking(BookingRef(b.id, b.status), bookedDelta: b.status == 'booked' ? 1 : 0));
-    myBookings = await repo.bookings(profileId);
+    final key = '${item.slotId}|${item.date}';
+    if (!_busy.add(key)) throw StateError('busy');
     notifyListeners();
-    return b;
+    try {
+      final b = await repo.book(item.slotId, item.date, profileId);
+      _replace(item, item.withBooking(BookingRef(b.id, b.status), bookedDelta: b.status == 'booked' ? 1 : 0));
+      try {
+        myBookings = await repo.bookings(profileId);
+      } catch (_) {} // запись уже создана — сбой обновления списка не делает её неудачной
+      return b;
+    } finally {
+      _busy.remove(key);
+      notifyListeners();
+    }
   }
 
   Future<void> cancel(ScheduleItem item) async {
-    final id = item.myBooking?.id;
-    if (id == null) return;
-    await repo.cancelBooking(id);
-    _replace(item, item.withBooking(null, bookedDelta: item.myBooking!.status == 'booked' ? -1 : 0));
-    myBookings = myBookings.where((b) => b.id != id).toList();
+    final key = '${item.slotId}|${item.date}';
+    // карточку берём заново: переданная при нажатии могла устареть после перезагрузки
+    final cur = items.where((i) => i.slotId == item.slotId && i.date == item.date).firstOrNull ?? item;
+    final ref = cur.myBooking;
+    if (ref == null || !_busy.add(key)) return;
     notifyListeners();
+    try {
+      await repo.cancelBooking(ref.id);
+      _replace(cur, cur.withBooking(null, bookedDelta: ref.status == 'booked' ? -1 : 0));
+      myBookings = myBookings.where((b) => b.id != ref.id).toList();
+    } finally {
+      _busy.remove(key);
+      notifyListeners();
+    }
   }
 
   void _replace(ScheduleItem old, ScheduleItem fresh) {

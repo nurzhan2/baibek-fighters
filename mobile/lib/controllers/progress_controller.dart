@@ -12,6 +12,7 @@ class ProgressController extends ProfileScoped {
   WeightData weight = const WeightData();
   List<ProgressPhoto> photos = [];
   String? warning;
+  bool _saving = false;
 
   @override
   Future<void> reload({bool silent = false}) async {
@@ -35,10 +36,19 @@ class ProgressController extends ProfileScoped {
   }
 
   Future<void> addWeight(double kg, {Map<String, double>? measurements, String? note, String? date}) async {
-    await repo.addWeight(profileId, weightKg: kg, measurements: measurements, note: note, date: date);
-    weight = await repo.weight(profileId);
-    await session.refreshMe();
-    notifyListeners();
+    if (_saving) return;
+    _saving = true;
+    try {
+      await repo.addWeight(profileId, weightKg: kg, measurements: measurements, note: note, date: date);
+      // запись уже сохранена: сбой обновления не должен выглядеть как неудача (иначе повтор даст дубль)
+      try {
+        weight = await repo.weight(profileId);
+        await session.refreshMe();
+      } catch (_) {}
+    } finally {
+      _saving = false;
+      notifyListeners();
+    }
   }
 
   Future<void> deleteWeight(WeightEntry e) async {

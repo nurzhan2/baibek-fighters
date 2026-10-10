@@ -63,6 +63,7 @@ class _BaibekAppState extends State<BaibekApp> {
   void initState() {
     super.initState();
     widget.deps.api?.onSessionExpired = _session.sessionExpired;
+    _session.beforeLogout = () => widget.deps.push.onLogout(widget.deps.repo);
     _session.addListener(_onSession);
     _session.boot();
   }
@@ -99,7 +100,11 @@ class _BaibekAppState extends State<BaibekApp> {
         ChangeNotifierProvider(create: (c) => MembershipController(c.read<SessionController>(), repo)),
         ChangeNotifierProvider(create: (c) => ProgressController(c.read<SessionController>(), repo)),
         ChangeNotifierProvider(create: (c) => GamificationController(c.read<SessionController>(), repo)),
-        ChangeNotifierProvider(create: (c) => NotificationsController(c.read<SessionController>(), repo)),
+        ChangeNotifierProvider(create: (c) {
+          final n = NotificationsController(c.read<SessionController>(), repo);
+          widget.deps.push.onForegroundMessage = n.onPush;
+          return n;
+        }),
         ChangeNotifierProvider(create: (c) => ExtrasController(c.read<SessionController>(), repo)),
         ChangeNotifierProvider(create: (c) => AiController(c.read<SessionController>(), widget.deps.ai)),
       ],

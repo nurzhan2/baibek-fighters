@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/api_client.dart';
 import '../data/repositories.dart';
 import '../models/models.dart';
 
@@ -27,7 +28,9 @@ class SessionController extends ChangeNotifier {
 
   int get profileId => _profileId ?? (profiles.isNotEmpty ? profiles.first.id : 0);
 
-  Profile get profile => profiles.firstWhere((p) => p.id == profileId, orElse: () => profiles.first);
+  // пустой список возможен на миг при выходе (старый экран ещё достраивается) — не падаем
+  Profile get profile => profiles.firstWhere((p) => p.id == profileId,
+      orElse: () => profiles.isNotEmpty ? profiles.first : const Profile(id: 0));
 
   Profile? get ownProfile => profiles.where((p) => !p.isChild).firstOrNull;
 
@@ -43,11 +46,17 @@ class SessionController extends ChangeNotifier {
       // конфиг необязателен — работаем с брендом по умолчанию
     }
     if (await auth.restoreSession()) {
-      try {
-        await _loadMe();
-        return;
-      } catch (_) {
-        // токены протухли или сервер недоступен — на экран входа
+      // на запуске сети может не быть секунду-другую — пробуем трижды, прежде чем отправлять на вход
+      for (var attempt = 0; attempt < 3; attempt++) {
+        try {
+          await _loadMe();
+          return;
+        } on ApiException catch (e) {
+          if (!e.isNetwork && e.status < 500) break; // токены не приняты — на экран входа
+          if (attempt < 2) await Future<void>.delayed(const Duration(seconds: 2));
+        } catch (_) {
+          break;
+        }
       }
     }
     status = SessionStatus.loggedOut;
@@ -84,7 +93,16 @@ class SessionController extends ChangeNotifier {
   Future<void> verify(String phone, String code, {String? referralCode}) async {
     final s = await auth.verifyOtp(phone, code, referralCode: referralCode);
     isNewUser = s.isNew;
-    await _loadMe();
+    // код уже погашен, токены сохранены: при сетевом сбое повторяем загрузку, а не просим новый код
+    for (var attempt = 0;; attempt++) {
+      try {
+        await _loadMe();
+        return;
+      } on ApiException catch (e) {
+        if (!e.isNetwork || attempt >= 2) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 800));
+      }
+    }
   }
 
   Future<void> completeOnboarding(Map<String, dynamic> data) async {
@@ -110,6 +128,9 @@ class SessionController extends ChangeNotifier {
       }
     }
   }
+
+  /// Отписка устройства от пушей: вызывается ДО сброса токенов, иначе запрос уйдёт без авторизации.
+  Future<void> Function()? beforeLogout;
 
   Future<void> setPush(bool value) async {
     user = await repo.patchMe(pushEnabled: value);
@@ -139,12 +160,20 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _unsubscribePush() async {
+    try {
+      await beforeLogout?.call().timeout(const Duration(seconds: 3));
+    } catch (_) {} // выход важнее отписки
+  }
+
   Future<void> logout() async {
+    await _unsubscribePush();
     await auth.logout();
     _reset();
   }
 
   Future<void> deleteAccount() async {
+    await _unsubscribePush();
     await auth.deleteAccount();
     _reset();
   }

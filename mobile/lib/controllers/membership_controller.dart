@@ -44,11 +44,26 @@ class MembershipController extends ProfileScoped {
   }
 
   /// Покупка/продление. В демо — имитация оплаты, на бою — `mock`-провайдер сервера.
+  bool _buying = false;
+  bool get buying => _buying;
+
   Future<PaymentResult> buy(Plan plan, {int? forProfile}) async {
-    final res = await repo.pay(plan.id, forProfile ?? profileId);
-    await reload(silent: true);
-    await session.refreshMe();
-    return res;
+    // двойное нажатие «Оплатить» не должно списать деньги дважды
+    if (_buying) throw StateError('buy_in_progress');
+    _buying = true;
+    notifyListeners();
+    try {
+      final res = await repo.pay(plan.id, forProfile ?? profileId);
+      // оплата уже прошла: сбой обновления списков не должен выглядеть как неудачная оплата
+      try {
+        await reload(silent: true);
+        await session.refreshMe();
+      } catch (_) {}
+      return res;
+    } finally {
+      _buying = false;
+      notifyListeners();
+    }
   }
 
   Future<Membership> details(int id) => repo.membership(id);

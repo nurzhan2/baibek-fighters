@@ -29,6 +29,7 @@ class QrController extends ChangeNotifier {
 
   int? _lastAttendanceId;
   int? _lastTotal;
+  bool _baselineSet = false;
   Timer? _refreshTimer;
   Timer? _pollTimer;
   Timer? _tickTimer;
@@ -39,7 +40,9 @@ class QrController extends ChangeNotifier {
 
   Future<void> start() async {
     await _baseline();
+    if (_disposed) return; // ушли с экрана, пока шли запросы, — таймеры не создаём (иначе утекут)
     await refreshToken();
+    if (_disposed) return;
     _refreshTimer?.cancel();
     _refreshTimer = Timer.periodic(refreshEvery, (_) => refreshToken());
     _pollTimer?.cancel();
@@ -58,6 +61,7 @@ class QrController extends ChangeNotifier {
       final p = await repo.attendances(session.profileId, limit: 1);
       _lastAttendanceId = p.items.firstOrNull?.id;
       _lastTotal = p.total;
+      _baselineSet = true;
     } catch (_) {
       // без базовой точки первая же отметка не будет замечена — не критично
     }
@@ -84,9 +88,11 @@ class QrController extends ChangeNotifier {
     try {
       final p = await repo.attendances(session.profileId, limit: 1);
       final latest = p.items.firstOrNull;
-      final isNew = latest != null && latest.id != _lastAttendanceId && (_lastTotal == null || p.total >= _lastTotal!);
+      // пока базовой точки нет (сеть моргнула на старте), старая отметка не должна выглядеть как новая
+      final isNew = _baselineSet && latest != null && latest.id != _lastAttendanceId && p.total >= _lastTotal!;
       _lastAttendanceId = latest?.id ?? _lastAttendanceId;
       _lastTotal = p.total;
+      _baselineSet = true;
       if (isNew && !_disposed) {
         checkedIn = latest;
         try {

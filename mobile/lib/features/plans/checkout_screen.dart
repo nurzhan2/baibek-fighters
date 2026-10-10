@@ -42,6 +42,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _pay(MembershipController c, Plan plan) async {
+    if (_phase != _Phase.form) return; // двойное нажатие
     setState(() => _phase = _Phase.paying);
     try {
       // в демо даём «банковской» анимации прокрутиться

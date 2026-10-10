@@ -9,7 +9,23 @@ import 'session_controller.dart';
 class ExtrasController extends ChangeNotifier with Loadable {
   final SessionController session;
   final GymRepository repo;
-  ExtrasController(this.session, this.repo);
+  ExtrasController(this.session, this.repo) {
+    session.addListener(_onSession);
+  }
+
+  // реферальный код принадлежит пользователю — после выхода стираем
+  void _onSession() {
+    if (session.status == SessionStatus.loggedOut && referral != null) {
+      referral = null;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    session.removeListener(_onSession);
+    super.dispose();
+  }
 
   List<Trainer> trainers = [];
   List<Section> sections = [];

@@ -163,11 +163,13 @@ class ApiClient {
     }
     try {
       final res = await request('POST', '/auth/refresh', body: {'refresh_token': rt}, auth: false, retry: false);
-      await tokens.save(res['access_token'] as String, (res['refresh_token'] ?? rt) as String);
+      final access = res is Map ? res['access_token'] : null;
+      if (access is! String) return false; // странный ответ — сессию не рвём
+      await tokens.save(access, (res['refresh_token'] ?? rt).toString());
       return true;
     } on ApiException catch (e) {
-      // сеть пропала — сессию не рвём, просто сообщим об ошибке вызвавшему
-      if (!e.isNetwork) {
+      // сеть пропала или сервер временно болен (5xx/429) — сессию не рвём (docs/API.md: разлогин только по 401)
+      if (e.status == 401 || e.status == 403) {
         await tokens.clear();
         onSessionExpired?.call();
       }

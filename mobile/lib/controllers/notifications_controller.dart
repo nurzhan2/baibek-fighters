@@ -9,7 +9,24 @@ import 'session_controller.dart';
 class NotificationsController extends ChangeNotifier with Loadable {
   final SessionController session;
   final GymRepository repo;
-  NotificationsController(this.session, this.repo);
+  NotificationsController(this.session, this.repo) {
+    session.addListener(_onSession);
+  }
+
+  // после выхода лента прошлого пользователя не должна мелькать у следующего
+  void _onSession() {
+    if (session.status == SessionStatus.loggedOut && (items.isNotEmpty || unread != 0)) {
+      items = [];
+      unread = 0;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    session.removeListener(_onSession);
+    super.dispose();
+  }
 
   List<AppNotification> items = [];
   int unread = 0;
@@ -20,6 +37,11 @@ class NotificationsController extends ChangeNotifier with Loadable {
       items = r.items;
       unread = r.unread;
     }, silent: silent && items.isNotEmpty);
+  }
+
+  /// Пуш пришёл в открытое приложение — тихо обновляем ленту и бейдж.
+  void onPush() {
+    if (session.isReady) load(silent: true);
   }
 
   Future<void> markRead(AppNotification n) async {

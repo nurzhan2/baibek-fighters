@@ -14,12 +14,13 @@ class GamificationController extends ProfileScoped {
   Leaderboard? leaderboard;
   List<Section> sections = [];
   int? boardSection;
-  late DateTime month = DateTime(almatyToday().year, almatyToday().month);
+  DateTime month = DateTime(almatyToday().year, almatyToday().month);
 
   int get earnedCount => achievements.where((a) => a.earned).length;
 
   @override
   Future<void> reload({bool silent = false}) async {
+    month = DateTime(almatyToday().year, almatyToday().month); // приложение могло пережить смену месяца
     await guard(() async {
       final res = await Future.wait([repo.achievements(profileId), repo.level(profileId), repo.home(profileId)]);
       achievements = res[0] as List<Achievement>;
@@ -53,6 +54,9 @@ class GamificationController extends ProfileScoped {
   void onLoggedOut() {
     achievements = [];
     leaderboard = null;
+    level = null;
+    streak = null;
+    boardSection = null;
     notifyListeners();
   }
 }

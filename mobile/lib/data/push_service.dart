@@ -23,6 +23,7 @@ class PushService {
 
   Future<void> init(GymRepository repo) async {
     if (kDemoMode || available) return;
+    _cancelSubs(); // повторный вход на том же устройстве — подписываемся заново
     try {
       await Firebase.initializeApp();
       final m = FirebaseMessaging.instance;
@@ -41,8 +42,13 @@ class PushService {
     }
   }
 
+  /// Отписывает устройство (вызывать, пока токены сессии ещё действуют) и сбрасывает состояние,
+  /// чтобы следующий пользователь на этом телефоне зарегистрировал устройство заново.
   Future<void> onLogout(GymRepository repo) async {
     final t = _token;
+    _cancelSubs();
+    available = false;
+    _token = null;
     if (t != null) {
       try {
         await repo.unregisterDevice(t);
@@ -50,8 +56,12 @@ class PushService {
     }
   }
 
-  void dispose() {
+  void _cancelSubs() {
     _refreshSub?.cancel();
     _msgSub?.cancel();
+    _refreshSub = null;
+    _msgSub = null;
   }
+
+  void dispose() => _cancelSubs();
 }
