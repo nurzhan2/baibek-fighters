@@ -269,6 +269,8 @@ class FilterChips<T> extends StatelessWidget {
 /// Featured-карточка: обёртка surface1 r24 → фото r20 с тегами и метриками → заголовок, подзаголовок, кнопка.
 class FeaturedCard extends StatelessWidget {
   final String photo;
+  /// своё фото из админки (секция и т.п.); нет — слот/встроенное [photo]
+  final String? photoUrl;
   final IconData photoIcon;
   final String? tagLeft;
   final String? tagRight;
@@ -282,6 +284,7 @@ class FeaturedCard extends StatelessWidget {
   const FeaturedCard({
     super.key,
     required this.photo,
+    this.photoUrl,
     this.photoIcon = Iconsax.gallery_copy,
     this.tagLeft,
     this.tagRight,
@@ -305,7 +308,7 @@ class FeaturedCard extends StatelessWidget {
             height: photoHeight,
             width: double.infinity,
             child: Stack(fit: StackFit.expand, children: [
-              AppPhoto(photo, icon: photoIcon),
+              AppPhoto(photo, icon: photoIcon, url: photoUrl),
               DecoratedBox(
                 decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, AppColors.bg.withValues(alpha: 0.75)], stops: const [0.5, 1])),
               ),

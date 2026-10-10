@@ -6,6 +6,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/session_controller.dart';
+import '../../core/app_text.dart';
 import '../../core/config.dart';
 import '../../core/errors.dart';
 import '../../core/theme/app_colors.dart';
@@ -161,7 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _phoneView(S s) {
     final valid = _digits.length == 10;
     return Column(key: const ValueKey('phone'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _heading(_t('Вход', 'Кіру'), s.loginSub),
+      _heading(tx(context, 'loginTitle', _t('Вход', 'Кіру')), tx(context, 'loginSub', s.loginSub)),
       Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(s.phoneLabel, style: AppTheme.title(14))),
       TextField(
         controller: _phone,

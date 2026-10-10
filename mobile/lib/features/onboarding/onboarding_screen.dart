@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/session_controller.dart';
+import '../../core/app_text.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
@@ -123,14 +124,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String get _photoName => _step <= 3 ? 'onb_welcome' : (_step <= 5 ? 'onb_goal' : 'onb_sections');
 
   String _title(S s) => switch (_step) {
-        0 => s.onbWelcomeTitle,
+        0 => tx(context, 'onbWelcomeTitle', s.onbWelcomeTitle),
         1 => s.onbNameTitle,
         2 => s.onbBirthTitle,
         3 => s.onbBodyTitle,
         4 => s.onbExpTitle,
         5 => s.onbGoalTitle,
         6 => s.onbSectionsTitle,
-        _ => s.onbFinishTitle,
+        _ => tx(context, 'onbFinishTitle', s.onbFinishTitle),
       };
 
   @override
@@ -244,7 +245,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: IconBadge(Iconsax.weight_1_copy, size: 64, color: AppColors.onLime, bg: AppColors.lime),
           ),
           const SizedBox(width: 16),
-          Expanded(child: Text(s.onbWelcomeSub, style: AppTheme.title(16, color: AppColors.text2, w: FontWeight.w400).copyWith(height: 1.45))),
+          Expanded(child: Text(tx(context, 'onbWelcomeSub', s.onbWelcomeSub), style: AppTheme.title(16, color: AppColors.text2, w: FontWeight.w400).copyWith(height: 1.45))),
         ]),
       );
 
@@ -345,8 +346,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               // цвет секции с сервера не используем — секция обозначается иконкой в круге surface3
               child: ChoiceCard(
                 icon: iconByName(sec.icon),
-                photo: sectionPhotoName(sec.name),
-                label: sec.name,
+                photo: sectionPhotoName(sec.name, isKids: sec.isKids),
+                photoUrl: sec.photoUrl,
+                label: sec.nameFor(Localizations.localeOf(context).languageCode),
                 selected: _sections.contains(sec.id),
                 onTap: () => setState(() => _sections.contains(sec.id) ? _sections.remove(sec.id) : _sections.add(sec.id)),
               ),
@@ -365,7 +367,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             child: IconBadge(Iconsax.cup_copy, size: 72, color: AppColors.onLime, bg: AppColors.lime),
           ),
           const SizedBox(width: 16),
-          Expanded(child: Text(s.onbFinishSub, style: AppTheme.title(16, color: AppColors.text2, w: FontWeight.w400).copyWith(height: 1.45))),
+          Expanded(child: Text(tx(context, 'onbFinishSub', s.onbFinishSub), style: AppTheme.title(16, color: AppColors.text2, w: FontWeight.w400).copyWith(height: 1.45))),
         ]),
       );
 }

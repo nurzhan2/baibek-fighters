@@ -757,5 +757,43 @@
   "qrSimulate": "Симулировать скан",
   "leaderboardEmpty": "Пока никого в рейтинге",
   "leaderboardEmptySub": "Отметьтесь на тренировке — и вы появитесь в рейтинге месяца",
-  "profileFill": "Заполнить"
+  "profileFill": "Заполнить",
+  "planForKids": "Для детей",
+  "planForAdults": "Для взрослых",
+  "scheduleChanged": "Изменено",
+  "newsBannerTag": "Анонс",
+  "newsMore": "Подробнее",
+  "aboutContacts": "Контакты",
+  "aboutOpenMap": "Открыть на карте",
+  "aboutHours": "Часы работы",
+  "aboutDayOff": "выходной",
+  "aboutToday": "сегодня",
+  "aboutDocs": "Документы",
+  "aboutRules": "Правила зала",
+  "aboutOffer": "Публичная оферта",
+  "aboutPrivacy": "Политика конфиденциальности",
+  "aboutLegal": "Реквизиты",
+  "aboutEmpty": "Зал ещё не заполнил этот раздел",
+  "legalBin": "БИН/ИИН",
+  "legalBank": "Банк",
+  "legalAddress": "Юр. адрес",
+  "sectionAges": "{from}–{to} лет",
+  "@sectionAges": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "sectionAgesFrom": "с {from} лет",
+  "@sectionAgesFrom": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      }
+    }
+  }
 }

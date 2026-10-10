@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/home_controller.dart';
 import '../../controllers/schedule_controller.dart';
 import '../../controllers/session_controller.dart';
+import '../../core/app_text.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
@@ -97,8 +98,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Без имени (онбординг пропущен) приветствие нейтральное: никаких выдуманных имён и «бойцов».
     final kk = lang == 'kk';
     final hasName = d.profile.firstName.isNotEmpty;
-    final line1 = hasName ? (kk ? 'Жекпеге дайынсың,' : 'Готов к бою,') : (kk ? 'Сәлем!' : 'Привет!');
-    final line2 = hasName ? '${d.profile.firstName}?' : (kk ? 'Жекпеге дайынсың ба?' : 'Готов к бою?');
+    final line1 = hasName ? tx(context, 'homeHeroNamed', kk ? 'Жекпеге дайынсың,' : 'Готов к бою,') : tx(context, 'helloNoName', s.helloNoName);
+    final line2 = hasName ? '${d.profile.firstName}?' : tx(context, 'homeHeroAnon', kk ? 'Жекпеге дайынсың ба?' : 'Готов к бою?');
     final sc = context.watch<ScheduleController>();
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -115,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: StatTile(
                 color: AppColors.hot,
                 icon: Iconsax.ticket_copy,
-                label: s.membershipCard,
+                label: tx(context, 'membershipCard', s.membershipCard),
                 value: m == null ? '—' : (m.unlimited ? '∞' : '${m.visitsUsed} / ${m.visitsTotal}'),
                 sub: m == null ? s.noMembership : (m.endsOn != null ? s.validUntil(Fmt.dayMonthShort(parseDate(m.endsOn!), lang)) : s.afterFirstVisit),
                 onTap: () => context.push(m == null ? '/plans' : '/memberships'),
@@ -126,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: StatTile(
                 color: AppColors.warm,
                 icon: Iconsax.flash_1_copy,
-                label: s.streak,
+                label: tx(context, 'streak', s.streak),
                 value: '${d.streak.current}',
                 sub: s.streakBest(d.streak.best.toString()),
                 onTap: () => context.push('/achievements'),
@@ -138,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (sc.sections.isNotEmpty) ...[
           const SizedBox(height: 16),
           FilterChips<int?>(
-            items: [(null, s.all), for (final x in sc.sections) (x.id, x.name)],
+            items: [(null, s.all), for (final x in sc.sections) (x.id, x.nameFor(lang))],
             selected: _section,
             onChanged: (v) => setState(() => _section = v),
           ),
@@ -152,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
         ),
         if (d.news.isNotEmpty) ...[
-          SectionTitle(s.news),
+          SectionTitle(tx(context, 'news', s.news)),
           _NewsRow(news: d.news),
         ],
         if (session.config.aiEnabled) ...[const SizedBox(height: 22), const Padding(padding: kPagePadding, child: CaloriesCard())],
@@ -299,8 +300,10 @@ class _NextClassCard extends StatelessWidget {
       return ListRow(icon: Iconsax.calendar_1_copy, title: s.noNextClass, onTap: onEmpty ?? () => context.go('/schedule'));
     }
     final until = untilText(s, i.startsAt.difference(DateTime.now()));
+    final sec = context.read<ScheduleController>().sections.where((x) => x.id == i.section.id).firstOrNull;
     return FeaturedCard(
-      photo: sectionPhotoName(i.section.name),
+      photo: sectionPhotoName(i.section.name, isKids: sec?.isKids ?? false),
+      photoUrl: sec?.photoUrl,
       photoIcon: Iconsax.weight_1_copy,
       tagLeft: '${dayLabel(s, i.date, lang)} ${i.startTime}',
       tagRight: i.trainerName == null ? null : _shortName(i.trainerName!),
@@ -309,8 +312,8 @@ class _NextClassCard extends StatelessWidget {
         (Iconsax.clock_1_copy, '${i.startTime}–${i.endTime}'),
         (Iconsax.timer_1_copy, until),
       ],
-      title: i.section.name,
-      subtitle: i.room.isEmpty ? s.nextClass : '${s.nextClass} · ${i.room}',
+      title: sec?.nameFor(lang) ?? i.section.name,
+      subtitle: i.room.isEmpty ? tx(context, 'nextClass', s.nextClass) : '${tx(context, 'nextClass', s.nextClass)} · ${i.room}',
       onTap: () => context.go('/schedule'),
       action: SecondaryButton(label: s.myQr, icon: Iconsax.scan_barcode_copy, height: 44, radius: 10, onTap: onQr),
     );
@@ -363,11 +366,12 @@ class _NewsRow extends StatelessWidget {
                       gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, AppColors.bg.withValues(alpha: 0.85)], stops: const [0.35, 1]),
                     ),
                   ),
+                  if (n.isBanner) Positioned(top: 10, left: 10, child: TagPill(S.of(context).newsBannerTag)),
                   Positioned(
                     left: 14,
                     right: 14,
                     bottom: 12,
-                    child: Text(n.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(16).copyWith(height: 1.25)),
+                    child: Text(n.titleFor(Localizations.localeOf(context).languageCode), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(16).copyWith(height: 1.25)),
                   ),
                 ]),
               ),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
-import '../../core/config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
@@ -10,6 +9,7 @@ import '../../core/widgets/photo.dart';
 import '../../core/widgets/pressable.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import '../../core/links.dart';
 
 /// Аргументы маршрута /news (передаются через GoRouter extra).
 class NewsViewArgs {
@@ -30,9 +30,8 @@ class NewsPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final img = absoluteUrl(item.imageUrl);
-    final fallback = AppPhoto(newsPhotoName(index), icon: Iconsax.cup_copy, alignment: alignment);
-    return img == null ? fallback : Image.network(img, fit: BoxFit.cover, alignment: alignment ?? Alignment.center, errorBuilder: (_, _, _) => fallback);
+    // своя картинка новости → слот «новость без фото» из админки → встроенное фото
+    return AppPhoto(newsPhotoName(index), icon: Iconsax.cup_copy, alignment: alignment, url: item.imageUrl);
   }
 }
 
@@ -70,7 +69,8 @@ class _NewsScreenState extends State<NewsScreen> {
     final s = S.of(context);
     final items = widget.args.items;
     final n = items[_index];
-    final kk = Localizations.localeOf(context).languageCode == 'kk';
+    final lang = Localizations.localeOf(context).languageCode;
+    final link = n.linkUrl;
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: Stack(fit: StackFit.expand, children: [
@@ -149,8 +149,8 @@ class _NewsScreenState extends State<NewsScreen> {
                 ),
               ]),
               const Spacer(),
-              Text(n.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(24)),
-              if (n.body.isNotEmpty) ...[
+              Text(n.titleFor(lang), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(24)),
+              if (n.bodyFor(lang).isNotEmpty) ...[
                 const SizedBox(height: 8),
                 AnimatedSize(
                   duration: const Duration(milliseconds: 220),
@@ -160,14 +160,18 @@ class _NewsScreenState extends State<NewsScreen> {
                     constraints: BoxConstraints(maxHeight: _expanded ? MediaQuery.of(context).size.height * 0.35 : 64),
                     child: SingleChildScrollView(
                       physics: _expanded ? null : const NeverScrollableScrollPhysics(),
-                      child: Text(n.body, style: AppTheme.caption.copyWith(fontSize: 15, height: 1.4)),
+                      child: Text(n.bodyFor(lang), style: AppTheme.caption.copyWith(fontSize: 15, height: 1.4)),
                     ),
                   ),
                 ),
               ],
               const SizedBox(height: 18),
-              // «Подробнее» раскрывает полный текст; когда он уже раскрыт — закрывает экран
-              PrimaryButton(label: _expanded ? s.close : (kk ? 'Толығырақ' : 'Подробнее'), onTap: _expanded || n.body.length < 90 ? _close : () => setState(() => _expanded = true)),
+              // есть ссылка из админки — кнопка ведёт по ней (текст кнопки тоже из админки);
+              // иначе «Подробнее» раскрывает полный текст, а когда он уже раскрыт — закрывает экран
+              if (link != null && link.isNotEmpty)
+                PrimaryButton(label: n.buttonFor(lang).isNotEmpty ? n.buttonFor(lang) : s.newsMore, icon: Iconsax.export_3_copy, onTap: () => openExternal(context, link))
+              else
+                PrimaryButton(label: _expanded ? s.close : s.newsMore, onTap: _expanded || n.bodyFor(lang).length < 90 ? _close : () => setState(() => _expanded = true)),
             ]),
           ),
         ),

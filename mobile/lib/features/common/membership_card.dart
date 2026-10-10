@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
+import '../../core/app_text.dart';
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
@@ -67,7 +68,7 @@ class MembershipCardView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(s.membershipCard, style: AppTheme.caption.copyWith(fontSize: 13)),
+                    Text(tx(context, 'membershipCard', s.membershipCard), style: AppTheme.caption.copyWith(fontSize: 13)),
                     const SizedBox(height: 4),
                     Text(m.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(18)),
                     const SizedBox(height: 10),

@@ -1397,4 +1397,71 @@ class SRu extends S {
 
   @override
   String get profileFill => 'Заполнить';
+
+  @override
+  String get planForKids => 'Для детей';
+
+  @override
+  String get planForAdults => 'Для взрослых';
+
+  @override
+  String get scheduleChanged => 'Изменено';
+
+  @override
+  String get newsBannerTag => 'Анонс';
+
+  @override
+  String get newsMore => 'Подробнее';
+
+  @override
+  String get aboutContacts => 'Контакты';
+
+  @override
+  String get aboutOpenMap => 'Открыть на карте';
+
+  @override
+  String get aboutHours => 'Часы работы';
+
+  @override
+  String get aboutDayOff => 'выходной';
+
+  @override
+  String get aboutToday => 'сегодня';
+
+  @override
+  String get aboutDocs => 'Документы';
+
+  @override
+  String get aboutRules => 'Правила зала';
+
+  @override
+  String get aboutOffer => 'Публичная оферта';
+
+  @override
+  String get aboutPrivacy => 'Политика конфиденциальности';
+
+  @override
+  String get aboutLegal => 'Реквизиты';
+
+  @override
+  String get aboutEmpty => 'Зал ещё не заполнил этот раздел';
+
+  @override
+  String get legalBin => 'БИН/ИИН';
+
+  @override
+  String get legalBank => 'Банк';
+
+  @override
+  String get legalAddress => 'Юр. адрес';
+
+  @override
+  String sectionAges(String from, String to) {
+    return '$from–$to лет';
+  }
+
+  @override
+  String sectionAgesFrom(String from) {
+    return 'с $from лет';
+  }
 }

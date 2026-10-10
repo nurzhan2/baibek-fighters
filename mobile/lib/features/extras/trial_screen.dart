@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../controllers/extras_controller.dart';
 import '../../controllers/session_controller.dart';
+import '../../core/app_text.dart';
 import '../../core/errors.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
@@ -127,7 +128,7 @@ class _TrialScreenState extends State<TrialScreen> {
         bottom: false,
         child: Column(
           children: [
-            AppHeader(s.trialTitle),
+            AppHeader(tx(context, 'trialTitle', s.trialTitle)),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(
@@ -138,7 +139,7 @@ class _TrialScreenState extends State<TrialScreen> {
                 ),
                 children: [
                   Text(
-                    s.trialSub,
+                    tx(context, 'trialSub', s.trialSub),
                     style: AppTheme.caption.copyWith(
                       fontSize: 15,
                       height: 1.45,

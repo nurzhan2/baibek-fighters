@@ -2568,6 +2568,132 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'Заполнить'**
   String get profileFill;
+
+  /// No description provided for @planForKids.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для детей'**
+  String get planForKids;
+
+  /// No description provided for @planForAdults.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для взрослых'**
+  String get planForAdults;
+
+  /// No description provided for @scheduleChanged.
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменено'**
+  String get scheduleChanged;
+
+  /// No description provided for @newsBannerTag.
+  ///
+  /// In ru, this message translates to:
+  /// **'Анонс'**
+  String get newsBannerTag;
+
+  /// No description provided for @newsMore.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подробнее'**
+  String get newsMore;
+
+  /// No description provided for @aboutContacts.
+  ///
+  /// In ru, this message translates to:
+  /// **'Контакты'**
+  String get aboutContacts;
+
+  /// No description provided for @aboutOpenMap.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть на карте'**
+  String get aboutOpenMap;
+
+  /// No description provided for @aboutHours.
+  ///
+  /// In ru, this message translates to:
+  /// **'Часы работы'**
+  String get aboutHours;
+
+  /// No description provided for @aboutDayOff.
+  ///
+  /// In ru, this message translates to:
+  /// **'выходной'**
+  String get aboutDayOff;
+
+  /// No description provided for @aboutToday.
+  ///
+  /// In ru, this message translates to:
+  /// **'сегодня'**
+  String get aboutToday;
+
+  /// No description provided for @aboutDocs.
+  ///
+  /// In ru, this message translates to:
+  /// **'Документы'**
+  String get aboutDocs;
+
+  /// No description provided for @aboutRules.
+  ///
+  /// In ru, this message translates to:
+  /// **'Правила зала'**
+  String get aboutRules;
+
+  /// No description provided for @aboutOffer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Публичная оферта'**
+  String get aboutOffer;
+
+  /// No description provided for @aboutPrivacy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Политика конфиденциальности'**
+  String get aboutPrivacy;
+
+  /// No description provided for @aboutLegal.
+  ///
+  /// In ru, this message translates to:
+  /// **'Реквизиты'**
+  String get aboutLegal;
+
+  /// No description provided for @aboutEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зал ещё не заполнил этот раздел'**
+  String get aboutEmpty;
+
+  /// No description provided for @legalBin.
+  ///
+  /// In ru, this message translates to:
+  /// **'БИН/ИИН'**
+  String get legalBin;
+
+  /// No description provided for @legalBank.
+  ///
+  /// In ru, this message translates to:
+  /// **'Банк'**
+  String get legalBank;
+
+  /// No description provided for @legalAddress.
+  ///
+  /// In ru, this message translates to:
+  /// **'Юр. адрес'**
+  String get legalAddress;
+
+  /// No description provided for @sectionAges.
+  ///
+  /// In ru, this message translates to:
+  /// **'{from}–{to} лет'**
+  String sectionAges(String from, String to);
+
+  /// No description provided for @sectionAgesFrom.
+  ///
+  /// In ru, this message translates to:
+  /// **'с {from} лет'**
+  String sectionAgesFrom(String from);
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

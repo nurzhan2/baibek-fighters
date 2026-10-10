@@ -19,14 +19,15 @@ class ChoiceCard extends StatelessWidget {
   final Color? accent;
   /// имя фото из assets/photos — круг-«логотип» слева, а иконка уходит в бейдж 18 (как у Atlanta Teams)
   final String? photo;
+  final String? photoUrl;
 
-  const ChoiceCard({super.key, this.icon, required this.label, this.sub, required this.selected, required this.onTap, this.accent, this.photo});
+  const ChoiceCard({super.key, this.icon, required this.label, this.sub, required this.selected, required this.onTap, this.accent, this.photo, this.photoUrl});
 
   @override
   Widget build(BuildContext context) {
     final p = photo;
     return ListRow(
-      leading: p == null ? null : AppPhoto(p),
+      leading: p == null ? null : AppPhoto(p, url: photoUrl),
       badge: p == null || icon == null
           ? null
           : Container(

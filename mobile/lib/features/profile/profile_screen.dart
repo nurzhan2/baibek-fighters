@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../controllers/home_controller.dart';
 import '../../controllers/session_controller.dart';
+import '../../core/app_text.dart';
 import '../../core/config.dart';
 import '../../core/errors.dart';
 import '../../core/theme/app_colors.dart';
@@ -146,6 +147,8 @@ class ProfileScreen extends StatelessWidget {
               s.referralTitle,
               () => context.push('/referral'),
             ),
+            // контакты, часы, правила и реквизиты зала — из админки (s9)
+            _Item(Iconsax.building_copy, tx(context, 'aboutGym', s.aboutGym), () => context.push('/about')),
           ]),
           SectionTitle(s.languageLabel),
           Padding(
@@ -172,37 +175,6 @@ class ProfileScreen extends StatelessWidget {
               )),
             ),
           ),
-          if (session.config.aboutText.isNotEmpty ||
-              session.config.contactPhone.isNotEmpty) ...[
-            SectionTitle(s.aboutGym),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad),
-              child: AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (session.config.aboutText.isNotEmpty)
-                      Text(
-                        session.config.aboutText,
-                        style: AppTheme.caption.copyWith(
-                          fontSize: 14,
-                          height: 1.45,
-                        ),
-                      ),
-                    if (session.config.contactPhone.isNotEmpty)
-                      _contact(Iconsax.call_copy, session.config.contactPhone),
-                    if (session.config.contactAddress.isNotEmpty)
-                      _contact(Iconsax.location_copy, session.config.contactAddress),
-                    if (session.config.contactInstagram.isNotEmpty)
-                      _contact(
-                        Iconsax.instagram_copy,
-                        session.config.contactInstagram,
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
           const SizedBox(height: 26),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad),
@@ -237,17 +209,6 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
   }
-
-  Widget _contact(IconData icon, String text) => Padding(
-    padding: const EdgeInsets.only(top: 10),
-    child: Row(
-      children: [
-        Icon(icon, size: 18, color: AppColors.lime),
-        const SizedBox(width: 10),
-        Expanded(child: Text(text, style: AppTheme.title(14))),
-      ],
-    ),
-  );
 
   /// Группа — отдельные строки surface2 (ListRow) с иконкой в круге surface3 и шевроном.
   Widget _group(List<_Item> items) {

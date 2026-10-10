@@ -1364,4 +1364,71 @@ class SKk extends S {
 
   @override
   String get profileFill => 'Толтыру';
+
+  @override
+  String get planForKids => 'Балаларға';
+
+  @override
+  String get planForAdults => 'Ересектерге';
+
+  @override
+  String get scheduleChanged => 'Өзгертілді';
+
+  @override
+  String get newsBannerTag => 'Анонс';
+
+  @override
+  String get newsMore => 'Толығырақ';
+
+  @override
+  String get aboutContacts => 'Байланыс';
+
+  @override
+  String get aboutOpenMap => 'Картадан ашу';
+
+  @override
+  String get aboutHours => 'Жұмыс уақыты';
+
+  @override
+  String get aboutDayOff => 'демалыс';
+
+  @override
+  String get aboutToday => 'бүгін';
+
+  @override
+  String get aboutDocs => 'Құжаттар';
+
+  @override
+  String get aboutRules => 'Зал ережелері';
+
+  @override
+  String get aboutOffer => 'Жария оферта';
+
+  @override
+  String get aboutPrivacy => 'Құпиялылық саясаты';
+
+  @override
+  String get aboutLegal => 'Деректемелер';
+
+  @override
+  String get aboutEmpty => 'Зал бұл бөлімді әлі толтырмаған';
+
+  @override
+  String get legalBin => 'БСН/ЖСН';
+
+  @override
+  String get legalBank => 'Банк';
+
+  @override
+  String get legalAddress => 'Заңды мекенжай';
+
+  @override
+  String sectionAges(String from, String to) {
+    return '$from–$to жас';
+  }
+
+  @override
+  String sectionAgesFrom(String from) {
+    return '$from жастан';
+  }
 }

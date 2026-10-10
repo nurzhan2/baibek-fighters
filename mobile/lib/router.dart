@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'controllers/session_controller.dart';
 import 'core/theme/app_colors.dart';
+import 'features/about/about_screen.dart';
 import 'features/achievements/achievements_screen.dart';
 import 'features/ai/assistant_screen.dart';
 import 'features/auth/login_screen.dart';
@@ -85,6 +86,8 @@ GoRouter buildRouter(SessionController session) {
       GoRoute(path: '/history', pageBuilder: (c, s) => _page(s, const HistoryScreen())),
       GoRoute(path: '/notifications', pageBuilder: (c, s) => _page(s, const NotificationsScreen())),
       GoRoute(path: '/achievements', pageBuilder: (c, s) => _page(s, const AchievementsScreen())),
+      GoRoute(path: '/about', pageBuilder: (c, s) => _page(s, const AboutScreen())),
+      GoRoute(path: '/doc/:key', redirect: (c, s) => kGymDocs.containsKey(s.pathParameters['key']) ? null : '/about', pageBuilder: (c, s) => _page(s, GymDocScreen(docKey: s.pathParameters['key']!))),
       GoRoute(path: '/timer', pageBuilder: (c, s) => _page(s, const TimerScreen())),
       GoRoute(path: '/trainers', pageBuilder: (c, s) => _page(s, const TrainersScreen())),
       GoRoute(path: '/trial', pageBuilder: (c, s) => _page(s, const TrialScreen())),

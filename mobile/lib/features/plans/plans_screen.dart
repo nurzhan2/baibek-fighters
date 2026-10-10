@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../controllers/membership_controller.dart';
 import '../../controllers/session_controller.dart';
+import '../../core/app_text.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
@@ -43,7 +44,7 @@ class _PlansScreenState extends State<PlansScreen> {
       body: SafeArea(
         bottom: false,
         child: Column(children: [
-          AppHeader(s.plansTitle),
+          AppHeader(tx(context, 'plansTitle', s.plansTitle)),
           Expanded(
             child: c.loading && c.plans.isEmpty
                 ? const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Column(children: [Skeleton(height: 300, radius: 24), SizedBox(height: 12), Skeleton(height: 300, radius: 24)]))
@@ -95,6 +96,7 @@ class PlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
     final secs = plan.sectionIds.map(c.sectionById).whereType<Section>().toList();
     final first = secs.firstOrNull;
     final combo = plan.sectionIds.length > 1;
@@ -102,19 +104,28 @@ class PlanCard extends StatelessWidget {
     return FeaturedCard(
       // фото — по первой секции тарифа (у комбо-тарифов тоже первая)
       photo: first == null ? 'sec_mma' : sectionPhotoName(first.name, isKids: first.isKids),
+      photoUrl: first?.photoUrl,
       photoIcon: iconByName(first?.icon),
       photoHeight: 200,
-      tagLeft: s.daysN(plan.durationDays),
-      tagRight: hit ? s.unlimitedBadge : (combo ? s.comboBadge : null),
+      // акция из админки важнее «срока» в левом ярлыке
+      tagLeft: plan.onPromo && plan.promoFor(lang).isNotEmpty ? plan.promoFor(lang) : s.daysN(plan.durationDays),
+      tagRight: hit ? s.unlimitedBadge : (combo ? s.comboBadge : (plan.audience == 'kids' ? s.planForKids : (plan.audience == 'adults' ? s.planForAdults : null))),
       metrics: [
         (Iconsax.weight_1_copy, plan.unlimited ? s.unlimited : s.visitsN(plan.visits!)),
         (Iconsax.calendar_1_copy, s.daysN(plan.durationDays)),
       ],
-      title: plan.name,
-      subtitle: plan.description.isNotEmpty ? plan.description : (secs.isEmpty ? null : secs.map((e) => e.name).join(' · ')),
+      title: plan.nameFor(lang),
+      subtitle: plan.descriptionFor(lang).isNotEmpty ? plan.descriptionFor(lang) : (secs.isEmpty ? null : secs.map((e) => e.nameFor(lang)).join(' · ')),
       action: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // цена — главное число карточки
-        Text(formatMoney(plan.price), style: AppTheme.display(40)),
+        Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 10, children: [
+          Text(formatMoney(plan.price), style: AppTheme.display(40)),
+          if (plan.onPromo)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(formatMoney(plan.oldPrice!), style: AppTheme.title(18, color: AppColors.text3, w: FontWeight.w400).copyWith(decoration: TextDecoration.lineThrough, decorationColor: AppColors.text3)),
+            ),
+        ]),
         const SizedBox(height: 14),
         PrimaryButton(label: s.buyNow, onTap: onBuy),
       ]),

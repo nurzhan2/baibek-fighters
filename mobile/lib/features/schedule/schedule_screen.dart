@@ -282,6 +282,9 @@ class _ClassTile extends StatelessWidget {
       below = s.classCancelled;
     } else if (booking != null) {
       below = booking.status == 'waitlist' ? s.onWaitlist : s.youBooked;
+    } else if (item.changed) {
+      // зал перенёс время / заменил тренера на эту дату — время и тренер уже новые, поясняем почему
+      below = item.note.isNotEmpty ? '${s.scheduleChanged}: ${item.note}' : s.scheduleChanged;
     } else {
       below = '${Fmt.dayMonthShort(item.startsAt, lang)} · $minutes′';
     }
@@ -304,7 +307,9 @@ class _ClassTile extends StatelessWidget {
         right: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            InitialsCircle(_initials(item.trainerName), size: 44),
+            (item.trainerPhoto ?? '').isNotEmpty
+                ? Avatar(url: item.trainerPhoto, initials: _initials(item.trainerName), size: 44)
+                : InitialsCircle(_initials(item.trainerName), size: 44),
             const SizedBox(height: 6),
             Text(
               spots
