@@ -110,7 +110,7 @@ void main() {
       await expectLater(repo.home(999999), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'profile_not_found')));
     });
 
-    test('новый клиент: онбординг, ребёнок, вес и цель, пробное, покупка, заморозка, запись', () async {
+    test('новый клиент: онбординг, ребёнок, вес и цель, пробное, покупка, запись', () async {
       final phone = '+7702${(DateTime.now().millisecondsSinceEpoch % 10000000).toString().padLeft(7, '0')}';
       await auth.requestOtp(phone);
       final s = await auth.verifyOtp(phone, '0000');

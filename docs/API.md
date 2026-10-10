@@ -79,20 +79,39 @@
 
 ---
 
-## 2. Конфиг зала (без авторизации)
+## 2. Конфиг зала и приложения (без авторизации, s9 CMS)
 
-### `GET /config`
-Всё «брендирование» приходит отсюда (меняется из админки), в приложении ничего не зашито.
+### `GET /app/config` (также короткий адрес `GET /api/app/config`)
+Всё, что зал меняет в админке без новой сборки: бренд, контакты, часы, реквизиты, тексты зала, фото-слоты, переопределённые строки, цены ИИ.
 ```json
 {
-  "gym_name": "BAIBEK FIGHTERS", "logo_url": "", "color_primary": "#E10600", "color_accent": "#F5B301",
-  "color_bg": "#0B0B0D", "contact_phone": "", "contact_address": "", "contact_instagram": "", "about_text": "",
-  "booking_cancel_hours": 2, "ai_enabled": false, "weekly_streak_norm": 2,
-  "belts": [{ "code": "white", "name": "Белый", "name_kk": "Ақ", "visits": 0 },
-            { "code": "yellow", "name": "Жёлтый", "name_kk": "Сары", "visits": 10 }]
+  "version": "3f2a9c41d0b7e115",
+  "brand": { "name": "BAIBEK FIGHTERS", "logo_url": "/uploads/branding/….svg", "accent": "#51D33A",
+             "palette": { "accent": "#51D33A", "grad_a": "#98DE1E", "grad_b": "#05C754", "stroke": "#87A04D",
+                          "on_accent": "#001D00", "hero_top": "#1A4210", "hero_mid": "#0C220C" } },
+  "contacts": { "address": "г. Алматы, …", "address_kk": "", "map_url": "https://2gis.kz/…", "lat": "43.2389", "lng": "76.8897",
+                "phones": ["+7 700 123 45 67"], "whatsapp": "+77001234567", "instagram": "@baibek.fighters", "telegram": "" },
+  "hours": { "days": ["07:00–22:00", "…Пн…Вс, пусто = выходной"], "note": "" },
+  "legal": { "legal_form": "ИП", "legal_name": "", "bin": "", "bank_name": "", "iban": "", "bik": "", "legal_address": "" },
+  "texts": { "about_text": "# …", "about_text_kk": "", "rules_text": "", "rules_text_kk": "", "offer_text": "", "offer_text_kk": "",
+             "privacy_text": "", "privacy_text_kk": "" },
+  "slots": { "login_hero": "/uploads/slots/….webp" },
+  "strings": { "loginTitle": { "ru": "Заходи", "kk": "Кір" } },
+  "ai": { "enabled": false, "price_monthly": 2490, "price_yearly": 19900 },
+  "booking_cancel_hours": 2, "weekly_streak_norm": 2, "belts": [ { "code": "white", "name": "Белый", "name_kk": "Ақ", "visits": 0 } ],
+  "refresh_minutes": 15
 }
 ```
-`logo_url` — относительный путь вида `/uploads/branding/…` (дополняется базовым хостом) или пустая строка (тогда текстовое лого). `ai_enabled=false` → скрыть ИИ-функции.
+* **Версия и трафик.** `version` — хеш содержимого, он же `ETag`. Приложение шлёт `If-None-Match: "<version>"`; если в админке ничего не меняли — `304` без тела. `Cache-Control: no-cache`.
+* **Когда обновлять:** при запуске (сначала показываем кэш с устройства), при возврате в приложение и раз в `refresh_minutes`.
+* **Палитра** считается на сервере из акцента (`palette`): лайм по умолчанию — ровно токены STYLE_GUIDE; приложение формулу не дублирует.
+* **Фото-слоты** (`slots`): ключ = имя встроенного фото (`login_hero`, `onb_welcome`, `onb_goal`, `onb_sections`, `hero_inline`, `qr_bg`, `news_tournament`, `news_camp`, `sec_mma|boxing|wrestling|kickboxing|grappling|kids`). Нет ключа — встроенное фото.
+* **Строки** (`strings`): ключ = ключ l10n приложения (`loginTitle`, `loginSub`, `onbWelcomeTitle`, `onbWelcomeSub`, `onbFinishTitle`, `onbFinishSub`, `homeHeroNamed`, `homeHeroAnon`, `helloNoName`, `membershipCard`, `streak`, `nextClass`, `news`, `plansTitle`, `trialTitle`, `trialSub`, `aboutGym`). Нет языка — русский, нет ключа — строка из сборки.
+* **Тексты зала** — простая разметка: `# заголовок`, `- пункт`, `**жирный**`, пустая строка — абзац.
+* `logo_url` — относительный путь (дополняется хостом), SVG или WebP; `null` — эмблема «BF». `ai.enabled` уже учитывает ключ на сервере.
+
+### `GET /config` — старый формат (до s9), оставлен для установленных сборок
+`{ "gym_name", "logo_url", "color_primary", "color_accent", "color_bg", "contact_phone", "contact_address", "contact_instagram", "about_text", "booking_cancel_hours", "ai_enabled", "weekly_streak_norm", "belts", "version" }` — поля берутся из нового конфига (`color_*` = акцент).
 
 ---
 
@@ -169,10 +188,11 @@
 
 ### `GET /sections` → `{ "items": [ … ] }`
 ```json
-{ "id": 1, "name": "ММА", "description": "…", "color": "#E10600", "icon": "sports_mma", "capacity": 15,
-  "requires_booking": true, "is_kids": false, "trainer_ids": [2] }
+{ "id": 1, "name": "ММА", "name_kk": "", "description": "…", "description_kk": "", "photo_url": "/uploads/sections/….webp",
+  "age_min": 16, "age_max": null, "color": "#E10600", "icon": "sports_mma", "capacity": 15,
+  "requires_booking": true, "is_kids": false, "sort": 0, "trainer_ids": [2] }
 ```
-`icon` — имя иконки Material (`sports_mma`, `sports_kabaddi`, …); неизвестное имя → иконка по умолчанию.
+`*_kk` пусто — показывать русское. `photo_url` — фото плитки из админки (нет — встроенное фото секции). `icon` — имя иконки Material (`sports_mma`, `sports_kabaddi`, …); неизвестное имя → иконка по умолчанию.
 
 ### `GET /trainers` / `GET /trainers/{id}`
 ```json
@@ -187,18 +207,19 @@
   "starts_at": "2026-10-08T19:00:00+05:00", "ends_at": "2026-10-08T20:30:00+05:00",
   "section": { "id": 1, "name": "ММА", "color": "#E10600", "requires_booking": true },
   "trainer": { "id": 2, "name": "Данияр Оспанов", "photo_url": null },
-  "room": "Большой зал", "capacity": 15, "booked": 3, "cancelled": false,
+  "room": "Большой зал", "room_id": 1, "capacity": 15, "booked": 3, "cancelled": false, "changed": false, "note": "",
   "my_booking": { "id": 12, "status": "booked" }
 } ] }
 ```
-`booked` — число записавшихся (без листа ожидания). `my_booking` — запись выбранного профиля (`status`: `booked|waitlist`) или `null`.
+`booked` — число записавшихся (без листа ожидания). `changed=true` — занятие на эту дату изменено в админке (перенос времени, замена тренера, другой зал): `start_time`/`trainer`/`room` уже новые, `note` — комментарий зала; записанным и клиентам секции уходит уведомление `kind=schedule`. Залы/площадки — справочник в админке (`room_id`). `my_booking` — запись выбранного профиля (`status`: `booked|waitlist`) или `null`.
 
 ### `GET /plans?section_id=` → `{ "items": [ … ] }`
 ```json
-{ "id": 2, "name": "Бокс · 12 занятий", "description": "", "section_ids": [2], "price": 20000, "visits": 12,
-  "duration_days": 30, "start_on_first_visit": false }
+{ "id": 2, "name": "Бокс · 12 занятий", "name_kk": "", "description": "", "description_kk": "", "section_ids": [2],
+  "audience": "all", "price": 16000, "visits": 12, "duration_days": 30, "start_on_first_visit": false,
+  "old_price": 20000, "promo_label": "−20 % до 31.10", "promo_label_kk": "", "promo_until": "2026-10-31" }
 ```
-`visits=null` — безлимит; `section_ids` из нескольких секций — комбо. Цену отображать как «20 000 ₸».
+`audience`: `all|adults|kids`. Акция: `old_price` (зачеркнуть) и `promo_label` приходят только пока акция действует, иначе `null`/`""`. `visits=null` — безлимит; `section_ids` из нескольких секций — комбо. Цену отображать как «20 000 ₸».
 
 ---
 
@@ -287,7 +308,10 @@
 
 ## 8. Новости, уведомления, устройства
 
-### `GET /news` → `{ "items": [ { "id", "title", "body", "image_url", "link_url", "created_at" } ] }` (только активные в период показа).
+### `GET /news` → `{ "items": [ { "id", "kind": "news|banner", "title", "title_kk", "body", "body_kk", "image_url", "link_url", "button_label", "button_label_kk", "starts_at", "created_at" } ] }`
+Только активные в период показа (публикация по времени: `starts_at` в будущем — ещё не видна); баннеры первыми, затем `sort`. Если есть `link_url` — кнопка с текстом `button_label` (пусто — «Подробнее») открывает ссылку. Тот же формат — в `news` у `/home`.
+
+### `GET /equipment` → `{ "items": [ { "id", "name", "name_kk", "photo_url", "quantity", "muscle_group" } ] }` — тренажёры и инвентарь зала (для ИИ-планов), s9.
 
 ### `GET /notifications?limit=50&offset=0`
 ```json

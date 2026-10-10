@@ -43,10 +43,10 @@ class DemoStore {
   static const sections = <Section>[
     Section(id: 1, name: 'ММА', description: 'Смешанные единоборства: стойка, партер, спарринги.', color: '#E10600', icon: 'sports_mma', capacity: 15, requiresBooking: true, trainerIds: [2]),
     Section(id: 2, name: 'Бокс', description: 'Классический бокс: техника, работа на лапах, лёгкие спарринги.', color: '#F5B301', icon: 'sports_martial_arts', capacity: 20, trainerIds: [1]),
-    Section(id: 3, name: 'Вольная борьба', description: 'Борцовская база: броски, захваты, контроль.', color: '#3B82F6', icon: 'sports_kabaddi', capacity: 18, trainerIds: [3]),
+    Section(id: 3, name: 'Вольная борьба', nameKk: 'Еркін күрес', description: 'Борцовская база: броски, захваты, контроль.', color: '#3B82F6', icon: 'sports_kabaddi', capacity: 18, trainerIds: [3]),
     Section(id: 4, name: 'Кикбоксинг', description: 'Удары руками и ногами, работа в клинче.', color: '#22C55E', icon: 'sports_handball', capacity: 20, trainerIds: [1, 2]),
     Section(id: 5, name: 'Грэпплинг', description: 'Борьба в партере без ударов, болевые и удушающие.', color: '#A855F7', icon: 'sports_gymnastics', capacity: 14, requiresBooking: true, trainerIds: [3]),
-    Section(id: 6, name: 'Детские группы', description: 'Дети 6–14 лет: ОФП, основы борьбы и бокса в игровой форме.', color: '#06B6D4', icon: 'child_care', capacity: 16, isKids: true, trainerIds: [3, 1]),
+    Section(id: 6, name: 'Детские группы', nameKk: 'Балалар топтары', ageMin: 6, ageMax: 14, description: 'Дети 6–14 лет: ОФП, основы борьбы и бокса в игровой форме.', color: '#06B6D4', icon: 'child_care', capacity: 16, isKids: true, trainerIds: [3, 1]),
   ];
 
   static const trainers = <Trainer>[
