@@ -101,7 +101,7 @@ class _PlansTabState extends State<PlansTab> {
         _Generating(text: s.aiGenerating)
       else ...[
         if (plan == null) _intro(s.aiNutritionIntro),
-        if (plan != null) _NutritionView(plan: plan, lang: lang, day: _nutritionDay.clamp(0, plan.nutritionDays.length - 1), onDay: (d) => setState(() => _nutritionDay = d)),
+        if (plan != null) _NutritionView(plan: plan, lang: lang, day: plan.nutritionDays.isEmpty ? 0 : _nutritionDay.clamp(0, plan.nutritionDays.length - 1), onDay: (d) => setState(() => _nutritionDay = d)),
         const SizedBox(height: 14),
         SegmentSwitch<int>(options: [(1, s.aiOneDay), (7, s.aiWeek)], value: _nutritionDays, onChanged: (v) => setState(() => _nutritionDays = v)),
         const SizedBox(height: 12),

@@ -71,7 +71,7 @@ class NumberStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void change(num d) => onChanged((value + d).clamp(min, max));
+    void change(num d) => onChanged(max < min ? min : (value + d).clamp(min, max));
     return AppStepperCard(
       label: label,
       child: Row(
@@ -189,6 +189,8 @@ class DateField extends StatelessWidget {
     required this.onPicked,
   });
 
+  DateTime _within(DateTime d) => d.isBefore(first) ? first : (d.isAfter(last) ? last : d);
+
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -198,7 +200,8 @@ class DateField extends StatelessWidget {
         onTap: () async {
           final d = await showDatePicker(
             context: context,
-            initialDate: value ?? (last.isBefore(DateTime.now()) ? last : DateTime.now().isBefore(first) ? first : DateTime.now()),
+            // initialDate обязан лежать в [first, last], иначе showDatePicker падает на assert (прошедшая цель, ДР до 1940)
+            initialDate: _within(value ?? DateTime.now()),
             firstDate: first,
             lastDate: last,
             builder: (ctx, child) => Theme(

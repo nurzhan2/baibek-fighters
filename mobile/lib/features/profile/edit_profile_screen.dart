@@ -33,6 +33,7 @@ class EditProfileScreen extends StatefulWidget {
 class _EditProfileScreenState extends State<EditProfileScreen> {
   late final Profile _p = context.read<SessionController>().profiles.firstWhere(
     (e) => e.id == widget.profileId,
+    orElse: () => const Profile(id: 0), // профиль удалён/неверная ссылка — пустая форма вместо падения
   );
   late final _name = TextEditingController(text: _p.name);
   late DateTime? _birth = _p.birthDate == null
@@ -76,6 +77,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       );
       if (x == null) return;
       final bytes = await x.readAsBytes();
+      if (!mounted) return;
       setState(() {
         _avatar = bytes;
         _avatarName = x.name.isEmpty ? 'avatar.jpg' : x.name;
@@ -86,6 +88,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _save() async {
+    if (_busy) return;
+    if (_name.text.trim().isEmpty || _p.id == 0) {
+      showSnack(context, S.of(context).nameRequired, error: true);
+      return;
+    }
     setState(() => _busy = true);
     final session = context.read<SessionController>();
     final repo = context.read<GymRepository>();

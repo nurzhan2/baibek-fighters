@@ -16,6 +16,9 @@ class SRu extends S {
   String get retry => 'Повторить';
 
   @override
+  String get nameRequired => 'Укажите имя';
+
+  @override
   String get cancel => 'Отмена';
 
   @override

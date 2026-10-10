@@ -176,6 +176,12 @@ class RoundTimerController extends ChangeNotifier {
   final bool useWakelock;
   late RoundTimerEngine engine;
   Timer? _timer;
+  bool _disposed = false;
+
+  /// Реальное время работы: при сворачивании приложения ОС притормаживает Timer, и счёт тиков отстаёт.
+  /// Поэтому по таймеру досчитываем столько секунд, сколько реально прошло.
+  final Stopwatch _sw = Stopwatch();
+  int _applied = 0;
   bool vibration = true;
   bool soundOn = true;
   TimerConfig custom = TimerConfig.custom;
@@ -201,6 +207,11 @@ class RoundTimerController extends ChangeNotifier {
     vibration = p.getBool('timer_vibration') ?? true;
     soundOn = p.getBool('timer_sound') ?? true;
     notifyListeners();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners(); // loadCustom/setFlags завершаются после await, экран уже мог закрыться
   }
 
   Future<void> _saveCustom() async {
@@ -261,7 +272,11 @@ class RoundTimerController extends ChangeNotifier {
 
   void _startTicker() {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => onTick());
+    _sw
+      ..reset()
+      ..start();
+    _applied = 0;
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _onTimer());
     if (useWakelock) {
       try {
         WakelockPlus.enable();
@@ -272,11 +287,23 @@ class RoundTimerController extends ChangeNotifier {
   void _stopTicker() {
     _timer?.cancel();
     _timer = null;
+    _sw.stop();
     if (useWakelock) {
       try {
         WakelockPlus.disable();
       } catch (_) {}
     }
+  }
+
+  /// Секундный таймер: если приложение «спало», досчитываем пропущенные секунды (звуки — только за последнюю).
+  void _onTimer() {
+    final due = (_sw.elapsedMilliseconds / 1000).round() - _applied;
+    final n = due.clamp(1, 7200);
+    _applied += n;
+    for (var i = 0; i < n - 1 && engine.running; i++) {
+      engine.tick();
+    }
+    onTick();
   }
 
   /// Одна секунда; публично для тестов.
@@ -307,12 +334,13 @@ class RoundTimerController extends ChangeNotifier {
   void _vibrate({bool heavy = false}) {
     if (!vibration) return;
     try {
-      heavy ? HapticFeedback.vibrate() : HapticFeedback.heavyImpact();
+      heavy ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
     } catch (_) {}
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _stopTicker();
     sounds.dispose();
     super.dispose();

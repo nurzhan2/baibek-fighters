@@ -303,7 +303,13 @@ class _BoardTab extends StatelessWidget {
           title: Text(s.hideFromBoard, style: AppTheme.title(16)),
           subtitle: session.user?.hideFromLeaderboard == true ? Text(s.hiddenNote, style: AppTheme.caption) : null,
           value: session.user?.hideFromLeaderboard ?? false,
-          onChanged: (v) => c.setHidden(v),
+          onChanged: (v) async {
+            try {
+              await c.setHidden(v);
+            } catch (e) {
+              if (context.mounted) showError(context, e);
+            }
+          },
         ),
       ),
     ]);

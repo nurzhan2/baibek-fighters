@@ -314,14 +314,19 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || _deleting) return;
+    _deleting = true; // повторное нажатие не должно слать второй запрос на удаление
     try {
       await session.deleteAccount();
     } catch (e) {
       if (context.mounted) showError(context, e);
+    } finally {
+      _deleting = false;
     }
   }
 }
+
+bool _deleting = false;
 
 class _Item {
   final IconData icon;

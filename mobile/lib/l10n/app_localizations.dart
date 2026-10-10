@@ -109,6 +109,12 @@ abstract class S {
   /// **'Повторить'**
   String get retry;
 
+  /// No description provided for @nameRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите имя'**
+  String get nameRequired;
+
   /// No description provided for @cancel.
   ///
   /// In ru, this message translates to:

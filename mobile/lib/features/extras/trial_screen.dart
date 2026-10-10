@@ -47,13 +47,14 @@ class _TrialScreenState extends State<TrialScreen> {
   }
 
   Future<void> _send() async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
       await context.read<ExtrasController>().sendTrial(
         name: _name.text.trim(),
-        phone: _phone.text.trim(),
+        phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(), // пусто → сервер возьмёт номер аккаунта
         sectionId: _section,
-        comment: _comment.text.trim(),
+        comment: _comment.text.trim().isEmpty ? null : _comment.text.trim(),
       );
       if (mounted) setState(() => _sent = true);
     } catch (e) {

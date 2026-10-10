@@ -63,7 +63,7 @@ class _RatingFormState extends State<RatingForm> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 24),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(s.rateClass, style: AppTheme.title(22)),

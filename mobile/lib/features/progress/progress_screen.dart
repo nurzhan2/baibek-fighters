@@ -371,7 +371,7 @@ class _ChartCard extends StatelessWidget {
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
             getTooltipColor: (_) => AppColors.surface3,
-            getTooltipItems: (spots) => [for (final sp in spots) LineTooltipItem('${Fmt.weight(sp.y)} kg\n${Fmt.dayMonthShort(first.add(Duration(days: sp.x.toInt())), lang)}', AppTheme.title(12, w: FontWeight.w500))],
+            getTooltipItems: (spots) => [for (final sp in spots) LineTooltipItem('${Fmt.weight(sp.y)} $kg\n${Fmt.dayMonthShort(first.add(Duration(days: sp.x.toInt())), lang)}', AppTheme.title(12, w: FontWeight.w500))],
           ),
         ),
         lineBarsData: [
@@ -583,10 +583,10 @@ class _Photos extends StatelessWidget {
   void _view(BuildContext context, ProgressPhoto p) {
     showDialog<void>(
       context: context,
-      builder: (_) => Dialog(
+      builder: (ctx) => Dialog(
         backgroundColor: Colors.black,
         insetPadding: const EdgeInsets.all(16),
-        child: GestureDetector(onTap: () => Navigator.pop(context), child: InteractiveViewer(child: Image.memory(p.bytes, fit: BoxFit.contain))),
+        child: GestureDetector(onTap: () => Navigator.pop(ctx), child: InteractiveViewer(child: Image.memory(p.bytes, fit: BoxFit.contain))),
       ),
     );
   }
@@ -659,7 +659,7 @@ class _AddWeightSheetState extends State<AddWeightSheet> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(s.addWeight, style: AppTheme.head(22)),
         const SizedBox(height: 16),
-        NumberStepper(label: s.weightKgLabel, value: _weight, min: 20, max: 300, step: 0.1, decimals: 1, suffix: 'kg', onChanged: (v) => setState(() => _weight = double.parse(v.toStringAsFixed(1)))),
+        NumberStepper(label: s.weightKgLabel, value: _weight, min: 20, max: 300, step: 0.1, decimals: 1, suffix: S.of(context).kgShort, onChanged: (v) => setState(() => _weight = double.parse(v.toStringAsFixed(1)))),
         const SizedBox(height: 16),
         Text(s.measurements, style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w500)),
         const SizedBox(height: 8),
@@ -722,7 +722,7 @@ class _GoalSheetState extends State<GoalSheet> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(s.goalTitle, style: AppTheme.head(22)),
         const SizedBox(height: 16),
-        NumberStepper(label: s.targetWeight, value: _target, min: 20, max: 300, step: 0.5, decimals: 1, suffix: 'kg', onChanged: (v) => setState(() => _target = v.toDouble())),
+        NumberStepper(label: s.targetWeight, value: _target, min: 20, max: 300, step: 0.5, decimals: 1, suffix: S.of(context).kgShort, onChanged: (v) => setState(() => _target = v.toDouble())),
         const SizedBox(height: 14),
         DateField(label: s.targetDate, value: _date, placeholder: s.pickDate, format: (d) => Fmt.full(d, lang), first: almatyToday(), last: almatyToday().add(const Duration(days: 730)), onPicked: (d) => setState(() => _date = d)),
         const SizedBox(height: 14),

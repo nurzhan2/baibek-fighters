@@ -16,6 +16,9 @@ class SKk extends S {
   String get retry => 'Қайталау';
 
   @override
+  String get nameRequired => 'Атыңызды жазыңыз';
+
+  @override
   String get cancel => 'Бас тарту';
 
   @override

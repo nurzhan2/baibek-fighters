@@ -2,6 +2,7 @@
   "@@locale": "ru",
   "appName": "Baibek Fighters",
   "retry": "Повторить",
+  "nameRequired": "Укажите имя",
   "cancel": "Отмена",
   "save": "Сохранить",
   "done": "Готово",

@@ -2,6 +2,7 @@
   "@@locale": "kk",
   "appName": "Baibek Fighters",
   "retry": "Қайталау",
+  "nameRequired": "Атыңызды жазыңыз",
   "cancel": "Бас тарту",
   "save": "Сақтау",
   "done": "Дайын",

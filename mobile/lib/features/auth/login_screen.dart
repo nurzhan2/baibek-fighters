@@ -76,6 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _requestCode() async {
+    if (_busy) return; // двойное нажатие «Отправить снова» → otp_too_often
     setState(() => _busy = true);
     try {
       await context.read<SessionController>().requestOtp(_fullPhone);

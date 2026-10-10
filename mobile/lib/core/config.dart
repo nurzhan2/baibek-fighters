@@ -1,8 +1,8 @@
 /// Режим демо: приложение работает на моках без бэкенда (`--dart-define=DEMO=true`).
 const bool kDemoMode = bool.fromEnvironment('DEMO');
 
-/// Базовый хост API; для эмулятора Android — `http://10.0.2.2:8000`.
-const String kApiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8000');
+/// Базовый хост API; для эмулятора Android — `http://10.0.2.2:8010`.
+const String kApiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8010');
 
 String get kApiBase => '${kApiUrl.replaceAll(RegExp(r'/+$'), '')}/api/v1';
 

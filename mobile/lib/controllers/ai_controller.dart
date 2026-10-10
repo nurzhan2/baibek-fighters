@@ -59,19 +59,30 @@ class AiController extends ProfileScoped {
   }
 
   Future<void> loadDay(String newDate) async {
+    final prev = date;
     date = newDate;
     final req = ++_dayRequest;
     notifyListeners();
-    final d = await repo.foodDay(profileId, newDate);
-    if (req != _dayRequest || disposed) return; // пока грузили, выбрали другой день
-    day = d;
-    notifyListeners();
+    try {
+      final d = await repo.foodDay(profileId, newDate);
+      if (req != _dayRequest || disposed) return; // пока грузили, выбрали другой день
+      day = d;
+    } catch (_) {
+      // не загрузился новый день — остаёмся на прежнем, а не показываем еду одного дня под датой другого
+      if (req == _dayRequest) date = prev;
+      rethrow;
+    } finally {
+      notifyListeners();
+    }
   }
 
   Future<void> shiftDay(int delta) async {
-    final next = parseDate(date).add(Duration(days: delta));
+    final cur = parseDate(date);
+    final next = DateTime(cur.year, cur.month, cur.day + delta);
     if (next.isAfter(almatyToday())) return;
-    await loadDay(isoDate(next));
+    try {
+      await loadDay(isoDate(next));
+    } catch (_) {} // вызывается из onTap без await; контроллер уже откатил день
   }
 
   Future<void> _refreshStatus() async {
@@ -84,6 +95,7 @@ class AiController extends ProfileScoped {
 
   // ---------- еда ----------
   Future<RecognitionResult> recognize(Uint8List bytes, String filename) async {
+    if (recognizing) throw StateError('busy'); // повторное нажатие тратило бы второй запрос из дневного лимита
     recognizing = true;
     notifyListeners();
     try {
@@ -97,10 +109,16 @@ class AiController extends ProfileScoped {
 
   /// Сохраняет блюда в дневник на выбранный день (клиент мог поправить значения).
   Future<void> saveFood(List<RecognizedFood> items, String meal, {String source = 'photo'}) async {
-    for (final it in items) {
-      await repo.addFood(profileId, date: date, meal: meal, name: it.name, grams: it.grams, kcal: it.kcal, protein: it.protein, fat: it.fat, carbs: it.carbs, source: source);
+    // если упало посреди списка, уже сохранённые блюда не должны сохраниться повторно при повторе — обновляем день в finally
+    try {
+      for (final it in items) {
+        await repo.addFood(profileId, date: date, meal: meal, name: it.name, grams: it.grams, kcal: it.kcal, protein: it.protein, fat: it.fat, carbs: it.carbs, source: source);
+      }
+    } finally {
+      try {
+        await loadDay(date);
+      } catch (_) {}
     }
-    await loadDay(date);
   }
 
   Future<void> editFood(FoodEntry e, {String? meal, String? name, int? grams, int? kcal}) async {
@@ -109,12 +127,16 @@ class AiController extends ProfileScoped {
   }
 
   Future<void> deleteFood(FoodEntry e) async {
-    await repo.deleteFood(e.id);
-    await loadDay(date);
+    try {
+      await repo.deleteFood(e.id);
+    } finally {
+      await loadDay(date).catchError((_) {}); // и при ошибке вернуть строку на место
+    }
   }
 
   // ---------- планы ----------
   Future<void> generateWorkout({int? perWeek, String notes = ''}) async {
+    if (generatingWorkout) return;
     generatingWorkout = true;
     notifyListeners();
     try {
@@ -127,6 +149,7 @@ class AiController extends ProfileScoped {
   }
 
   Future<void> generateNutrition({int days = 1, String preferences = ''}) async {
+    if (generatingNutrition) return;
     generatingNutrition = true;
     notifyListeners();
     try {
@@ -140,6 +163,7 @@ class AiController extends ProfileScoped {
 
   // ---------- чат ----------
   Future<void> sendChat(String text) async {
+    if (sending) return;
     final temp = ChatMessage(id: --_tempId, role: 'user', content: text);
     messages = [...messages, temp];
     sending = true;

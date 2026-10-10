@@ -88,7 +88,9 @@ class _MembershipsScreenState extends State<MembershipsScreen> {
           Expanded(
             child: c.loading && c.memberships.isEmpty
                 ? const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Skeleton(height: 140, radius: AppSizes.rCard))
-                : c.memberships.isEmpty
+                : c.error != null && c.memberships.isEmpty
+                    ? ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload)
+                    : c.memberships.isEmpty
                     ? EmptyState(icon: Iconsax.ticket_copy, text: s.noMemberships, sub: s.noMembershipSub, action: SizedBox(width: 240, child: PrimaryButton(label: s.buyMembership, onTap: () => context.push('/plans'))))
                     : RefreshIndicator(
                         color: AppColors.lime,
@@ -158,7 +160,11 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
     }
   }
 
+  bool _revoking = false;
+
   Future<void> _revoke(Freeze f) async {
+    if (_revoking) return;
+    _revoking = true;
     try {
       await context.read<MembershipController>().cancelFreeze(f);
       if (!mounted) return;
@@ -166,6 +172,8 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
       await _load();
     } catch (e) {
       if (mounted) showError(context, e);
+    } finally {
+      _revoking = false;
     }
   }
 

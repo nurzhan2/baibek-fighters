@@ -39,6 +39,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
   }
 
   Future<void> _apply() async {
+    if (_busy || _code.text.trim().isEmpty) return;
     setState(() => _busy = true);
     try {
       final percent = await context.read<ExtrasController>().applyReferral(
