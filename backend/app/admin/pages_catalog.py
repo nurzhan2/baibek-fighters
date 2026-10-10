@@ -20,7 +20,8 @@ router = APIRouter()
 
 
 def _to_time(v: str) -> time:
-    h, m = v.split(":")[:2]
+    """«HH:MM» → time; кривая строка даёт ValueError, а его ловит общий обработчик формы."""
+    h, m = v.strip().split(":")[:2]
     return time(int(h), int(m))
 
 
@@ -47,14 +48,22 @@ async def section_save(request: Request, id: int | None = Form(None), name: str 
                        capacity: int = Form(20), requires_booking: bool = Form(False), is_kids: bool = Form(False),
                        active: bool = Form(False), sort: int = Form(0), trainer_ids: list[int] = Form([]),
                        staff: Staff = Depends(require("admin")), session: AsyncSession = Depends(get_session)):
+    name = name.strip()
+    if not name or not 1 <= capacity <= 1000 or not 0 <= sort <= 10000:
+        flash(request, "Укажите название и вместимость от 1 до 1000", "err")
+        return _redir("/admin/sections")
     s = await session.get(Section, id) if id else Section()
+    if s is None:
+        flash(request, "Секция не найдена", "err")
+        return _redir("/admin/sections")
     s.name, s.description, s.color, s.icon = name.strip(), description, color, icon
     s.capacity, s.requires_booking, s.is_kids, s.active, s.sort = capacity, requires_booking, is_kids, active or not id, sort
     if not id:
         session.add(s)
     await session.flush()
     await session.execute(delete(SectionTrainer).where(SectionTrainer.section_id == s.id))
-    for tid in set(trainer_ids):
+    known = set((await session.execute(select(Trainer.id).where(Trainer.id.in_(trainer_ids)))).scalars()) if trainer_ids else set()
+    for tid in set(trainer_ids) & known:
         session.add(SectionTrainer(section_id=s.id, trainer_id=tid))
     audit(session, staff.id, "section_save", f"section:{s.id}", s.name)
     await session.commit()
@@ -94,12 +103,15 @@ async def slot_save(request: Request, id: int | None = Form(None), section_id: i
                     end_time: str = Form(...), room: str = Form(""), capacity: int | None = Form(None),
                     back: str = Form("/admin/schedule"), staff: Staff = Depends(require("admin")),
                     session: AsyncSession = Depends(get_session)):
-    start, end = _to_time(start_time), _to_time(end_time)
-    if not 0 <= weekday <= 6 or end <= start:
-        flash(request, "Проверьте день и время: конец должен быть позже начала", "err")
+    try:
+        start, end = _to_time(start_time), _to_time(end_time)
+    except ValueError:
+        start = end = time(0, 0)
+    section = await session.get(Section, section_id)
+    if section is None or not 0 <= weekday <= 6 or end <= start or (capacity is not None and not 0 <= capacity <= 1000):
+        flash(request, "Проверьте секцию, день и время: конец должен быть позже начала", "err")
         return _redir(back)
     today = local_today()
-    section = await session.get(Section, section_id)
     changed_time = False
     if id:
         old = await session.get(ScheduleSlot, id)
@@ -199,12 +211,21 @@ async def plan_save(request: Request, id: int | None = Form(None), name: str = F
                     duration_days: int = Form(30), freeze_limit: int = Form(1), freeze_max_days: int = Form(14),
                     start_on_first_visit: bool = Form(False), active: bool = Form(False), sort: int = Form(0),
                     staff: Staff = Depends(require()), session: AsyncSession = Depends(get_session)):
-    if not section_ids or price < 0:
-        flash(request, "Выберите хотя бы одну секцию и укажите цену", "err")
+    visits = visits.strip()
+    if (not section_ids or not name.strip() or not 0 <= price <= 10_000_000 or not 1 <= duration_days <= 3650
+            or freeze_limit < 0 or freeze_max_days < 0 or freeze_limit > 100 or freeze_max_days > 3650
+            or (visits and (not visits.isdigit() or not 1 <= int(visits) <= 10000))):
+        flash(request, "Проверьте тариф: секция, название, цена (0–10 000 000 ₸), посещения (число ≥ 1 или пусто), срок 1–3650 дней", "err")
+        return _redir("/admin/plans")
+    if len((await session.execute(select(Section.id).where(Section.id.in_(section_ids)))).scalars().all()) != len(set(section_ids)):
+        flash(request, "Выбрана несуществующая секция", "err")
         return _redir("/admin/plans")
     p = await session.get(Plan, id) if id else Plan()
+    if p is None:
+        flash(request, "Тариф не найден", "err")
+        return _redir("/admin/plans")
     p.name, p.description, p.section_ids, p.price = name.strip(), description, sorted(set(section_ids)), price
-    p.visits = int(visits) if visits.strip() else None  # пусто = безлимит
+    p.visits = int(visits) if visits else None  # пусто = безлимит
     p.duration_days, p.freeze_limit, p.freeze_max_days = duration_days, freeze_limit, freeze_max_days
     p.start_on_first_visit, p.active, p.sort = start_on_first_visit, active or not id, sort
     if not id:
@@ -228,7 +249,13 @@ async def trainers_page(request: Request, staff: Staff = Depends(require("admin"
 async def trainer_save(request: Request, id: int | None = Form(None), name: str = Form(...), bio: str = Form(""),
                        regalia: str = Form(""), active: bool = Form(False), photo: UploadFile | None = File(None),
                        staff: Staff = Depends(require("admin")), session: AsyncSession = Depends(get_session)):
+    if not name.strip():
+        flash(request, "Укажите имя тренера", "err")
+        return _redir("/admin/trainers")
     t = await session.get(Trainer, id) if id else Trainer()
+    if t is None:
+        flash(request, "Тренер не найден", "err")
+        return _redir("/admin/trainers")
     t.name, t.bio, t.regalia, t.active = name.strip(), bio, regalia, active or not id
     if photo is not None and photo.filename:
         t.photo_url = await save_image(photo, "trainers")

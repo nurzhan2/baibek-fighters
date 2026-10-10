@@ -26,7 +26,11 @@ def _redir(url: str) -> RedirectResponse:
 
 
 def _parse_local(v: str) -> datetime | None:
-    return datetime.fromisoformat(v).replace(tzinfo=TZ) if v else None
+    """Пустая или кривая дата = без ограничения (раньше кривая строка роняла форму в 500)."""
+    try:
+        return datetime.fromisoformat(v).replace(tzinfo=TZ) if v else None
+    except ValueError:
+        return None
 
 
 # ---------- новости ----------
@@ -42,7 +46,13 @@ async def news_save(request: Request, id: int | None = Form(None), title: str = 
                     link_url: str = Form(""), starts_at: str = Form(""), ends_at: str = Form(""),
                     active: bool = Form(False), image: UploadFile | None = File(None),
                     staff: Staff = Depends(require("admin")), session: AsyncSession = Depends(get_session)):
+    if not title.strip():
+        flash(request, "Укажите заголовок", "err")
+        return _redir("/admin/news")
     n = await session.get(News, id) if id else News()
+    if n is None:
+        flash(request, "Новость не найдена", "err")
+        return _redir("/admin/news")
     n.title, n.body, n.link_url = title.strip(), body, link_url.strip() or None
     n.starts_at, n.ends_at, n.active = _parse_local(starts_at), _parse_local(ends_at), active or not id
     if image is not None and image.filename:

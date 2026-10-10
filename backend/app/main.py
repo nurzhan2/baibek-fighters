@@ -6,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import DBAPIError
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.admin.common import BASE as ADMIN_BASE
@@ -78,10 +79,36 @@ async def domain_exc(request: Request, exc: DomainError):
     return _err(exc.status, exc.code, exc.message)
 
 
+def _admin_back(request: Request) -> str:
+    """Куда вернуть пользователя админки после ошибки формы: на страницу, откуда пришёл POST."""
+    ref = request.headers.get("referer", "")
+    path = "/" + ref.split("://", 1)[-1].split("/", 1)[-1] if ref else ""
+    return path if path.startswith("/admin") and not path.startswith("//") else "/admin/"
+
+
+def _admin_form_error(request: Request, message: str):
+    """Ошибка формы админки: плашка-сообщение и возврат на страницу, а не белый экран с JSON/500."""
+    request.session.setdefault("flash", []).append(["err", message])
+    return RedirectResponse(_admin_back(request), status_code=303)
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exc(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith("/admin") and request.method == "POST" and "application/json" not in request.headers.get("content-type", ""):
+        bad = ", ".join(sorted({str(e["loc"][-1]) for e in exc.errors()}))
+        return _admin_form_error(request, f"Проверьте поля формы: {bad}")
     fields = [{"field": ".".join(str(x) for x in e["loc"][1:]), "message": e["msg"]} for e in exc.errors()]
     return _err(422, "validation_error", "Некорректные данные запроса", {"fields": fields})
+
+
+@app.exception_handler(ValueError)
+@app.exception_handler(DBAPIError)
+async def bad_value_exc(request: Request, exc: Exception):
+    """Невалидное значение, дошедшее до БД/парсера (слишком большое число, кривая дата и т.п.) — не 500."""
+    logging.getLogger("app").warning("bad value on %s: %s", request.url.path, exc)
+    if request.url.path.startswith("/admin") and request.method == "POST":
+        return _admin_form_error(request, "Недопустимое значение в форме — проверьте числа и даты")
+    return _err(400, "bad_request", "Некорректные данные запроса")
 
 
 API = "/api/v1"
