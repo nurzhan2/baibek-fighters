@@ -77,6 +77,9 @@ class Staff(Base):
     password_hash: Mapped[str] = mapped_column(String(200))
     name: Mapped[str] = mapped_column(String(120))
     role: Mapped[str] = mapped_column(String(16))  # owner / admin / trainer
+    # вход в приложение Baibek Staff (s10): телефон или логин + пароль; token_version отзывает выданные токены
+    phone: Mapped[Optional[str]] = mapped_column(String(32), unique=True)
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     trainer_id: Mapped[Optional[int]] = mapped_column(ForeignKey("trainers.id", ondelete="SET NULL"))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
@@ -212,11 +215,13 @@ class Payment(Base):
     plan_id: Mapped[Optional[int]] = mapped_column(ForeignKey("plans.id", ondelete="SET NULL"))
     membership_id: Mapped[Optional[int]] = mapped_column(ForeignKey("memberships.id", ondelete="SET NULL"))
     amount: Mapped[int] = mapped_column(Integer)
-    method: Mapped[str] = mapped_column(String(16))  # mock / kaspi / freedompay / cash / transfer / kaspi_manual
+    # mock / kaspi / freedompay / cash / transfer / kaspi_manual; Baibek Staff (s10): cash / kaspi_transfer / kaspi_qr
+    method: Mapped[str] = mapped_column(String(16))
     status: Mapped[str] = mapped_column(String(10), default="pending")  # pending / paid / failed / refunded
     external_id: Mapped[Optional[str]] = mapped_column(String(100))
     staff_id: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
     section_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)  # для выручки по секциям
+    comment: Mapped[str] = mapped_column(String(200), default="", server_default="")  # чек-запись: «за ноябрь», «скидка»
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
     paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
@@ -398,12 +403,15 @@ class AppSetting(Base):
 
 
 class AuditLog(Base):
+    """Журнал действий сотрудников (кто, что, когда) — источник аналитики s11."""
     __tablename__ = "audit_log"
+    __table_args__ = (Index("ix_audit_created", "created_at"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     staff_id: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
     action: Mapped[str] = mapped_column(String(40))
     target: Mapped[str] = mapped_column(String(60), default="")
     details: Mapped[str] = mapped_column(Text, default="")
+    source: Mapped[str] = mapped_column(String(12), default="admin", server_default="admin")  # admin / staff_app
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
     staff: Mapped[Optional[Staff]] = relationship(lazy="joined")

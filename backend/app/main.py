@@ -12,7 +12,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.admin.common import BASE as ADMIN_BASE
 from app.admin.routes import router as admin_router
 from app.config import settings
-from app.routers import activity, ai, auth, billing, bookings, content, me, schedule
+from app.routers import activity, ai, auth, billing, bookings, content, me, schedule, staff
 from app.scheduler import create_scheduler
 from app.services.memberships import DomainError
 from app.services.uploads import upload_root
@@ -116,7 +116,8 @@ async def bad_value_exc(request: Request, exc: Exception):
 
 
 API = "/api/v1"
-for r in (auth.router, me.router, schedule.router, billing.router, activity.router, bookings.router, content.router, ai.router):
+for r in (auth.router, me.router, schedule.router, billing.router, activity.router, bookings.router, content.router, ai.router,
+          staff.router):
     app.include_router(r, prefix=API)
 # короткий адрес конфига приложения (s9): тот же обработчик, что и /api/v1/app/config
 app.add_api_route("/api/app/config", content.app_config_endpoint, methods=["GET"], include_in_schema=False)

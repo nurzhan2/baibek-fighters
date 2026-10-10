@@ -4,7 +4,7 @@
 <h1>Платежи</h1>
 <div class="card">
   <form class="row" method="get"><div><label>Способ</label><select name="method" onchange="this.form.submit()"><option value="">Все</option>
-    {% for k in ['mock', 'kaspi', 'freedompay', 'cash', 'transfer', 'kaspi_manual'] %}<option value="{{ k }}" {{ 'selected' if k == method }}>{{ k|method_ru }}</option>{% endfor %}</select></div>
+    {% for k in ['mock', 'kaspi', 'freedompay', 'cash', 'transfer', 'kaspi_manual', 'kaspi_transfer', 'kaspi_qr'] %}<option value="{{ k }}" {{ 'selected' if k == method }}>{{ k|method_ru }}</option>{% endfor %}</select></div>
     <div class="auto kpi"><small>Сумма оплаченных (последние 300)</small><b>{{ total|money }}</b></div></form>
   <div class="tablewrap"><table>
     <tr><th>Дата</th><th>Клиент</th><th>Тариф</th><th>Сумма</th><th>Способ</th><th>Статус</th><th>Кто провёл</th></tr>

@@ -3,8 +3,8 @@
 {% block content %}
 <h1>Журнал действий</h1>
 <div class="card"><div class="tablewrap"><table>
-  <tr><th>Когда</th><th>Кто</th><th>Действие</th><th>Объект</th><th>Детали</th></tr>
-  {% for r in rows %}<tr><td>{{ r.created_at|dt }}</td><td>{{ r.staff.name if r.staff else '—' }}</td><td>{{ r.action }}</td><td class="muted">{{ r.target }}</td><td>{{ r.details }}</td></tr>
-  {% else %}<tr><td colspan="5" class="muted">Пусто</td></tr>{% endfor %}
+  <tr><th>Когда</th><th>Кто</th><th>Где</th><th>Действие</th><th>Объект</th><th>Детали</th></tr>
+  {% for r in rows %}<tr><td>{{ r.created_at|dt }}</td><td>{{ r.staff.name if r.staff else '—' }}</td><td class="muted">{{ 'приложение' if r.source == 'staff_app' else 'админка' }}</td><td>{{ r.action }}</td><td class="muted">{{ r.target }}</td><td>{{ r.details }}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Пусто</td></tr>{% endfor %}
 </table></div></div>
 {% endblock %}

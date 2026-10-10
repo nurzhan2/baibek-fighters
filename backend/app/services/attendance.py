@@ -28,6 +28,7 @@ MESSAGES = {
     "no_visits": "Посещения закончились",
     "already_checked_in": "Уже отмечен сегодня",
     "choose_section": "Выберите секцию",
+    "other_section": "Клиент другой группы — отметит администратор",
 }
 
 
@@ -55,9 +56,10 @@ async def current_slots(session: AsyncSession, now: datetime) -> dict[int, Sched
 async def check_in(
     session: AsyncSession, *, token: str | None = None, profile_id: int | None = None,
     section_id: int | None = None, staff_id: int | None = None, now: datetime | None = None,
-    token_now: float | None = None,
+    token_now: float | None = None, allowed_sections: list[int] | None = None,
 ) -> dict:
-    """Либо token (скан QR), либо profile_id (ручная отметка). Вызывающий делает commit."""
+    """Либо token (скан QR), либо profile_id (ручная отметка). Вызывающий делает commit.
+    allowed_sections — секции, которые сотруднику можно отмечать (тренер — только свои группы; None — все)."""
     method = "qr"
     if token is not None:
         status, profile_id = parse_qr_token(token, token_now)
@@ -86,7 +88,10 @@ async def check_in(
     candidates: dict[int, list] = {}
     for m in valid:
         for sid in m.section_ids:
-            candidates.setdefault(sid, []).append(m)
+            if allowed_sections is None or sid in allowed_sections:
+                candidates.setdefault(sid, []).append(m)
+    if not candidates:  # абонемент есть, но на чужие группы — списывать тренеру нельзя
+        return _result("other_section", profile=brief, membership=membership_dict(valid[0], today))
     sections = {s.id: s for s in (await session.execute(
         select(Section).where(Section.id.in_(list(candidates))))).scalars()}
 
@@ -103,7 +108,8 @@ async def check_in(
                         "current": s in running} for s in ordered]
             return _result("choose_section", profile=brief, options=options)
     elif section_id not in candidates:
-        return _result("no_membership", profile=brief)
+        foreign = allowed_sections is not None and section_id not in allowed_sections
+        return _result("other_section" if foreign else "no_membership", profile=brief)
 
     dup = (await session.execute(select(Attendance.id).where(
         Attendance.profile_id == profile.id, Attendance.section_id == section_id,

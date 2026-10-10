@@ -2,7 +2,7 @@
 import re
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -204,6 +204,7 @@ async def staff_page(request: Request, staff: Staff = Depends(require()), sessio
 @router.post("/staff/save")
 async def staff_save(request: Request, id: int | None = Form(None), login: str = Form(...), name: str = Form(...),
                      role: str = Form(...), password: str = Form(""), trainer_id: int | None = Form(None),
+                     phone: str = Form(""),
                      active: bool = Form(False), staff: Staff = Depends(require()),
                      session: AsyncSession = Depends(get_session)):
     if role not in ("owner", "admin", "trainer"):
@@ -213,6 +214,18 @@ async def staff_save(request: Request, id: int | None = Form(None), login: str =
     if clash is not None and clash.id != id:
         flash(request, "Такой логин уже занят", "err")
         return _redir("/admin/staff")
+    norm_phone = None
+    if phone.strip():  # телефон — второй логин для приложения Baibek Staff
+        from app.routers.auth import normalize_phone
+        try:
+            norm_phone = normalize_phone(phone)
+        except HTTPException:
+            flash(request, "Телефон должен быть в формате +7XXXXXXXXXX", "err")
+            return _redir("/admin/staff")
+        taken = (await session.execute(select(Staff).where(Staff.phone == norm_phone))).scalar_one_or_none()
+        if taken is not None and taken.id != id:
+            flash(request, "Этот телефон уже у другого сотрудника", "err")
+            return _redir("/admin/staff")
     s = await session.get(Staff, id) if id else Staff()
     if id and s is None:
         flash(request, "Сотрудник не найден", "err")
@@ -223,11 +236,15 @@ async def staff_save(request: Request, id: int | None = Form(None), login: str =
     if (not id and len(password) < 6) or (password and len(password) < 6) or not login.strip() or not name.strip():
         flash(request, "Укажите логин и имя; пароль — не короче 6 символов", "err")
         return _redir("/admin/staff")
-    s.login, s.name, s.role = login.strip(), name.strip(), role
+    old_role, was_active = s.role, s.active
+    s.login, s.name, s.role, s.phone = login.strip(), name.strip(), role, norm_phone
     s.trainer_id = trainer_id if role == "trainer" else None
     s.active = True if s.id == staff.id else (active or not id)  # себя отключить нельзя
     if password:
         s.password_hash = hash_password(password)
+    if id and (password or not s.active or old_role != role or (was_active and not s.active)):
+        # новый пароль, смена роли или отключение — разлогинить сотрудника в приложении Baibek Staff
+        s.token_version = (s.token_version or 0) + 1
     if not id:
         session.add(s)
     await session.flush()

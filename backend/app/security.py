@@ -45,6 +45,20 @@ def create_token_pair(user_id: int, version: int) -> dict:
     }
 
 
+# ---------- JWT сотрудников (приложение Baibek Staff) ----------
+# Отдельные типы токенов: клиентский токен не пускает в staff-API и наоборот (sub — разные таблицы).
+STAFF_ACCESS, STAFF_REFRESH = "staff_access", "staff_refresh"
+
+
+def create_staff_tokens(staff_id: int, version: int) -> dict:
+    return {
+        "access_token": _make_token(staff_id, version, STAFF_ACCESS, timedelta(minutes=settings.access_ttl_min)),
+        "refresh_token": _make_token(staff_id, version, STAFF_REFRESH, timedelta(days=settings.staff_refresh_ttl_days)),
+        "token_type": "bearer",
+        "expires_in": settings.access_ttl_min * 60,
+    }
+
+
 def decode_token(token: str, kind: str) -> dict | None:
     try:
         data = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])

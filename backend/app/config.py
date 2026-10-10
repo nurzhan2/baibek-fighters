@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     admin_session_secret: str = "change-me-session"
     access_ttl_min: int = 30
     refresh_ttl_days: int = 60
+    staff_refresh_ttl_days: int = 30  # телефон сотрудника — общий на ресепшене: раз в месяц вход заново
 
     sms_provider: str = "console"
     otp_dev_code: str = "0000"
