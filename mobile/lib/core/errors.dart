@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../data/api_client.dart';
 import '../l10n/app_localizations.dart';
+import 'theme/app_colors.dart';
+import 'theme/app_sizes.dart';
 
 /// Человекочитаемый текст ошибки на языке интерфейса; для неизвестных кодов — сообщение сервера.
 String errorText(S s, Object e) {
@@ -59,6 +61,33 @@ String errorText(S s, Object e) {
 }
 
 void showSnack(BuildContext context, String text, {bool error = false}) {
+  // из листа (bottom sheet/диалог) обычный SnackBar прячется ЗА листом — показываем тост в корневом Overlay поверх всего
+  if (ModalRoute.of(context) is PopupRoute) {
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay != null) {
+      late OverlayEntry entry;
+      entry = OverlayEntry(
+        builder: (ctx) => Positioned(
+          left: 16,
+          right: 16,
+          bottom: MediaQuery.viewInsetsOf(ctx).bottom + 24,
+          child: IgnorePointer(
+            child: Material(
+              color: AppColors.surface3,
+              elevation: 6,
+              borderRadius: BorderRadius.circular(AppSizes.rField),
+              child: Padding(padding: const EdgeInsets.all(16), child: Text(text, style: const TextStyle(color: AppColors.text))),
+            ),
+          ),
+        ),
+      );
+      overlay.insert(entry);
+      Future<void>.delayed(Duration(seconds: error ? 4 : 2), () {
+        if (entry.mounted) entry.remove();
+      });
+      return;
+    }
+  }
   final m = ScaffoldMessenger.of(context);
   m.hideCurrentSnackBar();
   m.showSnackBar(SnackBar(content: Text(text), duration: Duration(seconds: error ? 4 : 2)));
