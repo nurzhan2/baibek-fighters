@@ -158,7 +158,7 @@ class _CaptureFlowState extends State<_CaptureFlow> {
             child: const Icon(Iconsax.camera_copy, size: 44, color: AppColors.text3),
           ),
         const SizedBox(height: 22),
-        const SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.lime)),
+        SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.lime)),
         const SizedBox(height: 14),
         Text(s.aiAnalyzing, style: AppTheme.title(16, w: FontWeight.w500)),
       ]),

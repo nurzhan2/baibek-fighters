@@ -130,7 +130,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                         ]),
                                       ),
                                       // лаймовая точка — непрочитанное
-                                      if (!n.read) Padding(padding: const EdgeInsets.only(left: 10, top: 6), child: Container(width: 10, height: 10, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.lime))),
+                                      if (!n.read) Padding(padding: const EdgeInsets.only(left: 10, top: 6), child: Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.lime))),
                                     ]),
                                   ),
                                 );

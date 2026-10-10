@@ -20,7 +20,7 @@ class SplashScreen extends StatelessWidget {
           const SizedBox(height: 22),
           BrandLogo(config.gymName, size: 20),
           const SizedBox(height: 36),
-          const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.lime)),
+          SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.lime)),
         ]),
       ),
     );

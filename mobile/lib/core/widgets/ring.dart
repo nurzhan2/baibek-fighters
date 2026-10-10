@@ -14,7 +14,7 @@ class MembershipRing extends StatelessWidget {
   final Color color;
   final Duration duration;
 
-  const MembershipRing({
+  MembershipRing({
     super.key,
     required this.used,
     required this.total,

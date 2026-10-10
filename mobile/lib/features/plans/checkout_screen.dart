@@ -168,7 +168,7 @@ class _Paying extends StatelessWidget {
           width: 200,
           height: 200,
           child: Stack(alignment: Alignment.center, children: [
-            const SizedBox(width: 200, height: 200, child: CircularProgressIndicator(strokeWidth: 8, color: AppColors.lime, backgroundColor: AppColors.surface2)),
+            SizedBox(width: 200, height: 200, child: CircularProgressIndicator(strokeWidth: 8, color: AppColors.lime, backgroundColor: AppColors.surface2)),
             Padding(padding: const EdgeInsets.symmetric(horizontal: 28), child: FittedBox(child: Text(amount, style: AppTheme.display(40)))),
           ]),
         ),
@@ -203,7 +203,7 @@ class _Success extends StatelessWidget {
             width: 120,
             height: 120,
             decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.lime),
-            child: const Icon(Icons.check_circle_rounded, size: 64, color: AppColors.onLime),
+            child: Icon(Icons.check_circle_rounded, size: 64, color: AppColors.onLime),
           ),
         ),
         const SizedBox(height: 32),

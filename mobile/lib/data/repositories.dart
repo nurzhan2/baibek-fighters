@@ -2,6 +2,14 @@ import 'dart:typed_data';
 
 import '../models/models.dart';
 
+/// Ответ /app/config: новый JSON или «не изменилось» (304 по ETag — трафик не тратится).
+class ConfigFetch {
+  final Map<String, dynamic>? json;
+  final String? etag;
+  const ConfigFetch({this.json, this.etag});
+  bool get notModified => json == null;
+}
+
 /// Вход, сессия, выход. Реализации: [ApiAuthRepository], [DemoAuthRepository].
 abstract class AuthRepository {
   /// Есть ли сохранённая сессия (токены или демо).
@@ -17,7 +25,8 @@ abstract class GymRepository {
   bool get isDemo => false;
 
   // профиль
-  Future<AppConfig> config();
+  /// Конфиг из админки. [etag] — версия из кэша; если не менялась, сервер отвечает 304.
+  Future<ConfigFetch> appConfig({String? etag});
   Future<MeData> me();
   Future<UserInfo> patchMe({String? lang, bool? pushEnabled, bool? hideFromLeaderboard});
   Future<Profile> onboarding(Map<String, dynamic> data);

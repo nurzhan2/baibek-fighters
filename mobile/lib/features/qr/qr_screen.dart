@@ -292,8 +292,8 @@ class _CheckedInOverlay extends StatelessWidget {
                 child: Container(
                   width: 112,
                   height: 112,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.lime),
-                  child: const Icon(Iconsax.tick_circle_copy, size: 64, color: AppColors.onLime),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.lime),
+                  child: Icon(Iconsax.tick_circle_copy, size: 64, color: AppColors.onLime),
                 ),
               ),
               const SizedBox(height: 28),

@@ -209,7 +209,7 @@ class _QrButton extends StatelessWidget {
             border: Border.all(color: AppColors.limeStroke, width: 1.5),
             boxShadow: const [BoxShadow(color: AppColors.navShadow, blurRadius: 24, offset: Offset(0, 8))],
           ),
-          child: const Icon(Iconsax.scan_barcode_copy, size: 26, color: AppColors.onLime),
+          child: Icon(Iconsax.scan_barcode_copy, size: 26, color: AppColors.onLime),
         ),
       ),
     );

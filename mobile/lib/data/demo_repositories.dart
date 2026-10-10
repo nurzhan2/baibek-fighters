@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
+
 
 import '../core/format.dart';
 import '../models/models.dart';
 import 'api_client.dart';
+import 'demo_app_config.dart';
 import 'repositories.dart';
 
 /// Состояние демо-режима: живёт в памяти, изменяется покупками, записями, «сканами».
@@ -18,6 +21,8 @@ class DemoStore {
   UserInfo user = const UserInfo(id: 1, phone: '', lang: 'ru', onboarded: true, referralCode: 'BFK7M2Q');
   final profiles = <Profile>[];
   final memberships = <Membership>[];
+  /// подмена конфига зала (тесты); null — assets/demo/app_config.json
+  Map<String, dynamic>? configJson;
   final payments = <Payment>[];
   final attendances = <int, List<Attendance>>{};
   final streaks = <int, Streak>{};
@@ -242,16 +247,16 @@ class DemoGymRepository extends GymRepository {
   @override
   bool get isDemo => true;
 
+  /// Демо: тот же формат, что GET /app/config, из локального assets/demo/app_config.json
+  /// (встроен в код tool/gen_demo_config.py; заглушка зала до заполнения админки).
+  /// Тесты подменяют [DemoStore.configJson], чтобы проверить смену бренда без сети.
   @override
-  Future<AppConfig> config() => s.run(() => const AppConfig(
-        gymName: 'BAIBEK FIGHTERS',
-        aiEnabled: true,
-        contactPhone: '+7 700 123 45 67',
-        contactAddress: 'г. Алматы, ул. Бойцовская, 7',
-        contactInstagram: '@baibek.fighters',
-        aboutText: 'Бойцовский зал Baibek Fighters: ММА, бокс, борьба, кикбоксинг, грэпплинг и детские группы.',
-        belts: DemoStore.belts,
-      ));
+  Future<ConfigFetch> appConfig({String? etag}) async {
+    if (s.latency > Duration.zero) await Future<void>.delayed(s.latency);
+    final json = s.configJson ?? jsonDecode(kDemoAppConfig) as Map<String, dynamic>;
+    final version = '"${json['version']}"';
+    return etag == version ? ConfigFetch(etag: etag) : ConfigFetch(json: json, etag: version);
+  }
 
   @override
   Future<MeData> me() => s.run(() => MeData(s.user, List.of(s.profiles), s.discount));

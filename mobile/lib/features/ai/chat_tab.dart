@@ -129,7 +129,7 @@ class _Empty extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const IconBadge(Iconsax.magicpen_copy, size: 84, color: AppColors.lime),
+          IconBadge(Iconsax.magicpen_copy, size: 84, color: AppColors.lime),
           const SizedBox(height: 18),
           Text(text, textAlign: TextAlign.center, style: AppTheme.caption.copyWith(fontSize: 15, height: 1.4)),
         ]),

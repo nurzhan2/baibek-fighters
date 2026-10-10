@@ -51,7 +51,10 @@ class ApiGymRepository extends GymRepository {
   Map<String, dynamic> _pid(int? id) => {'profile_id': id};
 
   @override
-  Future<AppConfig> config() async => AppConfig.fromJson(await api.get('/config', auth: false) as Map<String, dynamic>);
+  Future<ConfigFetch> appConfig({String? etag}) async {
+    final (json, tag) = await api.getIfChanged('/app/config', etag);
+    return ConfigFetch(json: json, etag: tag);
+  }
 
   @override
   Future<MeData> me() async => MeData.fromJson(await api.get('/me') as Map<String, dynamic>);

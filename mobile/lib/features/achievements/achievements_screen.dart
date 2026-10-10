@@ -76,7 +76,7 @@ class _AchievementsTab extends StatelessWidget {
     return ListView(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40), children: [
       AppCard(
         child: Row(children: [
-          const IconBadge(Iconsax.cup_copy, size: 48, color: AppColors.lime),
+          IconBadge(Iconsax.cup_copy, size: 48, color: AppColors.lime),
           const SizedBox(width: 14),
           Expanded(child: Text(s.earnedOfTotal(c.earnedCount.toString(), c.achievements.length.toString()), style: AppTheme.title(18, w: FontWeight.w500))),
         ]),

@@ -36,7 +36,7 @@ class AppTheme {
 
   static ThemeData dark() {
     final base = ThemeData.dark(useMaterial3: true);
-    const scheme = ColorScheme.dark(
+    final scheme = ColorScheme.dark(
       primary: AppColors.lime,
       onPrimary: AppColors.onLime,
       secondary: AppColors.warm,
@@ -102,7 +102,7 @@ class AppTheme {
         trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? AppColors.lime : AppColors.surface3),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.lime),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: AppColors.lime),
       dividerColor: AppColors.stroke,
       dividerTheme: const DividerThemeData(color: AppColors.stroke, thickness: 1, space: 1),
       pageTransitionsTheme: const PageTransitionsTheme(builders: {

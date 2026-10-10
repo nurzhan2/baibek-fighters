@@ -1,12 +1,54 @@
 import 'package:flutter/material.dart';
 
+/// Палитра от фирменного акцента зала. Считает сервер (`brand.palette` в /app/config) — приложение
+/// формулу не дублирует; по умолчанию — утверждённый лайм из STYLE_GUIDE.
+class BrandPalette {
+  final Color accent, gradA, gradB, stroke, onAccent, heroTop, heroMid;
+  const BrandPalette({required this.accent, required this.gradA, required this.gradB, required this.stroke, required this.onAccent, required this.heroTop, required this.heroMid});
+
+  static const lime = BrandPalette(
+    accent: Color(0xFF51D33A),
+    gradA: Color(0xFF98DE1E),
+    gradB: Color(0xFF05C754),
+    stroke: Color(0xFF87A04D),
+    onAccent: Color(0xFF001D00),
+    heroTop: Color(0xFF1A4210), // heroGreen: пипетка по сверке s6 (#1B4611 слева сверху → #0F2A0F)
+    heroMid: Color(0xFF0C220C),
+  );
+
+  /// Из `brand.palette`; битое значение — лайм для этого цвета.
+  factory BrandPalette.fromJson(Map<String, dynamic>? j) {
+    if (j == null) return lime;
+    Color c(String k, Color d) => AppColors.parse(j[k] as String?, d);
+    return BrandPalette(
+      accent: c('accent', lime.accent),
+      gradA: c('grad_a', lime.gradA),
+      gradB: c('grad_b', lime.gradB),
+      stroke: c('stroke', lime.stroke),
+      onAccent: c('on_accent', lime.onAccent),
+      heroTop: c('hero_top', lime.heroTop),
+      heroMid: c('hero_mid', lime.heroMid),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is BrandPalette && other.accent == accent && other.gradA == gradA && other.gradB == gradB && other.stroke == stroke && other.onAccent == onAccent && other.heroTop == heroTop && other.heroMid == heroMid;
+
+  @override
+  int get hashCode => Object.hash(accent, gradA, gradB, stroke, onAccent, heroTop, heroMid);
+}
+
 /// Токены «Dark Sport» (docs/STYLE_GUIDE.md §2). Все цвета приложения — только отсюда.
+/// Акцентные (лайм, градиент CTA, зелёная шапка) — не const: их задаёт зал из админки ([applyBrand]).
 class AppColors {
   AppColors._();
 
+  static BrandPalette palette = BrandPalette.lime;
+
   static const bg = Color(0xFF000000);
-  static const bgTintTop = Color(0xFF1A4210); // heroGreen: шапка главной (пипетка по сверке s6: #1B4611 слева сверху → #0F2A0F)
-  static const bgTintMid = Color(0xFF0C220C);
+  static Color get bgTintTop => palette.heroTop;
+  static Color get bgTintMid => palette.heroMid;
   static const surface1 = Color(0xFF151515); // шит онбординга, featured-обёртка (#1D1E19 — featuredWrap)
   static const surface2 = Color(0xFF1F1F1F); // card: строки списков, поля
   static const surface3 = Color(0xFF242424); // chip
@@ -20,12 +62,12 @@ class AppColors {
   static const featuredWrap = Color(0xFF1D1E19);
   static const stroke = Color(0x0DFFFFFF); // белый 5%
 
-  static const lime = Color(0xFF51D33A); // середина ctaGrad
-  static const limeA = Color(0xFF98DE1E);
-  static const limeB = Color(0xFF05C754);
-  static const limeStroke = Color(0xFF87A04D); // светлая оливковая внутренняя обводка CTA
-  static const onLime = Color(0xFF001D00);
-  static const limeGrad = LinearGradient(colors: [limeA, Color(0xFF51D33A), limeB]);
+  static Color get lime => palette.accent; // середина ctaGrad
+  static Color get limeA => palette.gradA;
+  static Color get limeB => palette.gradB;
+  static Color get limeStroke => palette.stroke; // светлая внутренняя обводка CTA
+  static Color get onLime => palette.onAccent;
+  static LinearGradient get limeGrad => LinearGradient(colors: [palette.gradA, palette.accent, palette.gradB]);
 
   static const heroPill = Color(0xFFE9B07F); // персиковая «фото-пилюля» в заголовке главной
   static const tileRed = Color(0xFFD43F28);
@@ -48,7 +90,7 @@ class AppColors {
   static const info = Color(0xFF38BDF8); // «изменилось расписание» и прочие нейтральные сообщения
 
   // Старые имена оставлены псевдонимами, чтобы не ломать места, где цвет нужен по смыслу.
-  static const primary = lime;
+  static Color get primary => lime;
   static const gold = warm;
   static const flame = warm;
   static const warning = warm;
@@ -68,14 +110,18 @@ class AppColors {
   };
 
   /// Цвет из «#RRGGBB» (нужен там, где сервер присылает цвет, например пояс).
-  static Color parse(String? hex, [Color fallback = lime]) {
-    if (hex == null || hex.isEmpty) return fallback;
+  static Color parse(String? hex, [Color? fallback]) {
+    if (hex == null || hex.isEmpty) return fallback ?? lime;
     var h = hex.replaceAll('#', '');
     if (h.length == 6) h = 'FF$h';
-    final v = int.tryParse(h, radix: 16);
-    return v == null ? fallback : Color(v);
+    final v = h.length == 8 ? int.tryParse(h, radix: 16) : null;
+    return v == null ? (fallback ?? lime) : Color(v);
   }
 
-  /// Раньше подменяла цвета из админки. По стайлгайду v2 акцент один (лайм) — вызов оставлен для совместимости.
-  static void applyBrand({String? primaryHex, String? accentHex}) {}
+  /// Акцент зала из админки. true — палитра поменялась (дерево виджетов надо перерисовать).
+  static bool applyBrand(BrandPalette p) {
+    if (p == palette) return false;
+    palette = p;
+    return true;
+  }
 }

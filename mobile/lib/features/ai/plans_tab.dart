@@ -131,7 +131,7 @@ class _Generating extends StatelessWidget {
     return AppCard(
       padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
       child: Column(children: [
-        const SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.lime)),
+        SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 3, color: AppColors.lime)),
         const SizedBox(height: 14),
         Text(text, textAlign: TextAlign.center, style: AppTheme.caption.copyWith(fontSize: 14, height: 1.4)),
       ]),
@@ -235,7 +235,7 @@ class _WorkoutDayTile extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Padding(padding: const EdgeInsets.only(top: 8, right: 10), child: Container(width: 5, height: 5, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.lime))),
+                      Padding(padding: const EdgeInsets.only(top: 8, right: 10), child: Container(width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.lime))),
                       Expanded(child: Text(e, style: AppTheme.title(15, w: FontWeight.w400).copyWith(height: 1.35))),
                     ]),
                   ),
@@ -259,7 +259,7 @@ class _Tips extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Iconsax.lamp_on_copy, size: 20, color: AppColors.lime),
+          Icon(Iconsax.lamp_on_copy, size: 20, color: AppColors.lime),
           const SizedBox(width: 8),
           Text(title, style: AppTheme.title(16, w: FontWeight.w500)),
         ]),

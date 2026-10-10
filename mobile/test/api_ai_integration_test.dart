@@ -6,6 +6,7 @@
 import 'dart:typed_data';
 
 import 'package:baibek_fighters/core/format.dart';
+import 'package:baibek_fighters/models/models.dart';
 import 'package:baibek_fighters/data/ai_repository.dart';
 import 'package:baibek_fighters/data/api_client.dart';
 import 'package:baibek_fighters/data/api_repositories.dart';
@@ -20,7 +21,7 @@ void main() {
     final gym = ApiGymRepository(api);
     final ai = ApiAiRepository(api);
 
-    expect((await gym.config()).aiEnabled, isTrue);
+    expect(AppConfig.fromJson((await gym.appConfig()).json!).aiEnabled, isTrue);
     await auth.requestOtp('+77011000001');
     await auth.verifyOtp('+77011000001', '0000');
     final pid = (await gym.me()).profiles.first.id;

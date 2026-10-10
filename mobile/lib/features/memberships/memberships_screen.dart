@@ -167,7 +167,7 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
         body: SafeArea(
           child: Column(children: [
             const AppHeader(''),
-            Expanded(child: _error != null ? ErrorState(message: errorText(s, _error!), retryLabel: s.retry, onRetry: _load) : const Center(child: CircularProgressIndicator(color: AppColors.lime))),
+            Expanded(child: _error != null ? ErrorState(message: errorText(s, _error!), retryLabel: s.retry, onRetry: _load) : Center(child: CircularProgressIndicator(color: AppColors.lime))),
           ]),
         ),
       );

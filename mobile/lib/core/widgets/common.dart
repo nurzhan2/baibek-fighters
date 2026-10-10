@@ -8,6 +8,7 @@ import '../config.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
 import '../theme/app_theme.dart';
+import 'photo.dart';
 import 'pressable.dart';
 
 /// Иконки секций/ачивок приходят с сервера именем Material-иконки; рисуем их набором Iconsax (один набор на всё приложение).
@@ -62,7 +63,7 @@ class Avatar extends StatelessWidget {
     if (!ring) return inner;
     return Container(
       padding: const EdgeInsets.all(2),
-      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.lime),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.lime),
       child: Container(padding: const EdgeInsets.all(2), decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.bg), child: inner),
     );
   }
@@ -188,15 +189,16 @@ class BrandEmblem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = absoluteUrl(logoUrl);
-    final fallback = Text('BF', style: AppTheme.display(size * 0.42, color: AppColors.onLime));
-    return Container(
-      width: size,
-      height: size,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(size * 0.28), gradient: AppColors.limeGrad),
-      alignment: Alignment.center,
-      child: url == null ? fallback : Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
-    );
+    Widget badge() => Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(size * 0.28), gradient: AppColors.limeGrad),
+          alignment: Alignment.center,
+          child: Text('BF', style: AppTheme.display(size * 0.42, color: AppColors.onLime)),
+        );
+    if (url == null) return badge();
+    // лого зала (SVG/PNG с прозрачностью) — как есть, без лаймовой подложки
+    return SizedBox(width: size, height: size, child: NetImage(url, fit: BoxFit.contain, fallback: badge));
   }
 }
 
@@ -236,7 +238,7 @@ class ConfettiBurst extends StatelessWidget {
         minBlastForce: 8,
         gravity: 0.25,
         shouldLoop: false,
-        colors: const [AppColors.lime, AppColors.warm, Colors.white, AppColors.hot],
+        colors: [AppColors.lime, AppColors.warm, Colors.white, AppColors.hot],
       ),
     );
   }

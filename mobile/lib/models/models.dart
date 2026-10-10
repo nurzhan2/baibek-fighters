@@ -162,53 +162,141 @@ class Belt {
   String title(String lang) => lang == 'kk' && nameKk.isNotEmpty ? nameKk : name;
 }
 
+/// Конфиг приложения из админки (GET /app/config, s9 CMS): бренд, контакты, часы, реквизиты, тексты зала,
+/// фото-слоты, переопределённые строки. Кэшируется на устройстве ([toJson] = исходный JSON сервера).
 class AppConfig {
+  final String version;
   final String gymName;
   final String? logoUrl;
-  /// Фирменные цвета из админки (#RRGGBB); пусто — цвета по ТЗ.
-  final String colorPrimary;
-  final String colorAccent;
-  final String contactPhone;
-  final String contactAddress;
-  final String contactInstagram;
-  final String aboutText;
-  final int bookingCancelHours;
+  /// `brand.palette` как прислал сервер (градиент CTA и шапка считаются из акцента на сервере)
+  final Map<String, dynamic>? palette;
+  final String address;
+  final String addressKk;
+  final String mapUrl;
+  final String lat;
+  final String lng;
+  final List<String> phones;
+  final String whatsapp;
+  final String instagram;
+  final String telegram;
+  /// Пн…Вс, «07:00–22:00»; пусто — выходной
+  final List<String> hours;
+  final String hoursNote;
+  final Map<String, String> legal;
+  final Map<String, String> texts;
+  /// слот фото → URL (`login_hero`, `qr_bg`, `sec_mma`…); нет — встроенное фото
+  final Map<String, String> slots;
+  /// ключ строки l10n → {ru, kk}
+  final Map<String, Map<String, String>> strings;
   final bool aiEnabled;
+  final int aiPriceMonthly;
+  final int aiPriceYearly;
+  final int bookingCancelHours;
   final int weeklyStreakNorm;
   final List<Belt> belts;
+  final int refreshMinutes;
+  final Map<String, dynamic> raw;
 
   const AppConfig({
+    this.version = '',
     this.gymName = 'BAIBEK FIGHTERS',
     this.logoUrl,
-    this.colorPrimary = '',
-    this.colorAccent = '',
-    this.contactPhone = '',
-    this.contactAddress = '',
-    this.contactInstagram = '',
-    this.aboutText = '',
-    this.bookingCancelHours = 2,
+    this.palette,
+    this.address = '',
+    this.addressKk = '',
+    this.mapUrl = '',
+    this.lat = '',
+    this.lng = '',
+    this.phones = const [],
+    this.whatsapp = '',
+    this.instagram = '',
+    this.telegram = '',
+    this.hours = const [],
+    this.hoursNote = '',
+    this.legal = const {},
+    this.texts = const {},
+    this.slots = const {},
+    this.strings = const {},
     this.aiEnabled = false,
+    this.aiPriceMonthly = 0,
+    this.aiPriceYearly = 0,
+    this.bookingCancelHours = 2,
     this.weeklyStreakNorm = 2,
     this.belts = const [],
+    this.refreshMinutes = 15,
+    this.raw = const {},
   });
 
+  static Map<String, String> _strMap(dynamic v) =>
+      v is Map ? {for (final e in v.entries) if (e.value != null) e.key.toString(): e.value.toString()} : {};
+
   factory AppConfig.fromJson(Map<String, dynamic> j) {
-    final logo = _s(j['logo_url']);
+    final brand = (j['brand'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final c = (j['contacts'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final h = (j['hours'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final ai = (j['ai'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final logo = _s(brand['logo_url']);
+    final days = ((h['days'] as List?) ?? const []).map((e) => _s(e)).toList();
+    final strings = <String, Map<String, String>>{};
+    (j['strings'] as Map?)?.forEach((k, v) => strings[k.toString()] = _strMap(v));
     return AppConfig(
-      gymName: _s(j['gym_name'], 'BAIBEK FIGHTERS'),
+      version: _s(j['version']),
+      gymName: _s(brand['name'], 'BAIBEK FIGHTERS'),
       logoUrl: logo.isEmpty ? null : logo,
-      colorPrimary: _s(j['color_primary']),
-      colorAccent: _s(j['color_accent']),
-      contactPhone: _s(j['contact_phone']),
-      contactAddress: _s(j['contact_address']),
-      contactInstagram: _s(j['contact_instagram']),
-      aboutText: _s(j['about_text']),
+      palette: (brand['palette'] as Map?)?.cast<String, dynamic>(),
+      address: _s(c['address']),
+      addressKk: _s(c['address_kk']),
+      mapUrl: _s(c['map_url']),
+      lat: _s(c['lat']),
+      lng: _s(c['lng']),
+      phones: ((c['phones'] as List?) ?? const []).map((e) => _s(e)).where((e) => e.isNotEmpty).toList(),
+      whatsapp: _s(c['whatsapp']),
+      instagram: _s(c['instagram']),
+      telegram: _s(c['telegram']),
+      hours: days.length == 7 ? days : const [],
+      hoursNote: _s(h['note']),
+      legal: _strMap(j['legal']),
+      texts: _strMap(j['texts']),
+      slots: _strMap(j['slots']),
+      strings: strings,
+      aiEnabled: ai['enabled'] == true,
+      aiPriceMonthly: _i(ai['price_monthly']),
+      aiPriceYearly: _i(ai['price_yearly']),
       bookingCancelHours: _i(j['booking_cancel_hours'], 2),
-      aiEnabled: j['ai_enabled'] == true,
       weeklyStreakNorm: _i(j['weekly_streak_norm'], 2),
       belts: _list(j['belts']).map(Belt.fromJson).toList(),
+      refreshMinutes: _i(j['refresh_minutes'], 15).clamp(1, 1440),
+      raw: j,
     );
   }
+
+  Map<String, dynamic> toJson() => raw;
+
+  /// Переопределённая в админке строка (kk → если пусто, ru → иначе null = строка из сборки).
+  String? text(String key, String lang) {
+    final v = strings[key];
+    if (v == null) return null;
+    final t = (lang == 'kk' ? v['kk'] : null) ?? v['ru'];
+    return (t == null || t.isEmpty) ? null : t;
+  }
+
+  /// Текст зала (`about_text`, `rules_text`, `offer_text`, `privacy_text`) на языке клиента.
+  String doc(String key, String lang) {
+    final kk = texts['${key}_kk'] ?? '';
+    return lang == 'kk' && kk.trim().isNotEmpty ? kk : (texts[key] ?? '');
+  }
+
+  String addressFor(String lang) => lang == 'kk' && addressKk.isNotEmpty ? addressKk : address;
+
+  // совместимость со старыми экранами
+  String get aboutText => texts['about_text'] ?? '';
+  String get contactPhone => phones.isEmpty ? '' : phones.first;
+  String get contactAddress => address;
+  String get contactInstagram => instagram;
+
+  bool get hasContacts => address.isNotEmpty || phones.isNotEmpty || whatsapp.isNotEmpty || instagram.isNotEmpty || telegram.isNotEmpty;
+  bool get hasHours => hours.any((h) => h.isNotEmpty);
+  bool get hasLegal => (legal['legal_name'] ?? '').isNotEmpty || (legal['bin'] ?? '').isNotEmpty;
 }
 
 class Membership {
@@ -379,6 +467,9 @@ class ScheduleItem {
   final int capacity;
   final int booked;
   final bool cancelled;
+  /// изменено на эту дату (время/тренер/зал уже подставлены), [note] — комментарий зала
+  final bool changed;
+  final String note;
   final BookingRef? myBooking;
   final int? minutesUntil;
 
@@ -398,6 +489,8 @@ class ScheduleItem {
     this.capacity = 0,
     this.booked = 0,
     this.cancelled = false,
+    this.changed = false,
+    this.note = '',
     this.myBooking,
     this.minutesUntil,
   });
@@ -418,6 +511,8 @@ class ScheduleItem {
       trainerName: tr?['name'] as String?,
       trainerPhoto: tr?['photo_url'] as String?,
       room: _s(j['room']),
+      changed: j['changed'] == true,
+      note: _s(j['note']),
       capacity: _i(j['capacity']),
       booked: _i(j['booked']),
       cancelled: j['cancelled'] == true,
@@ -498,21 +593,36 @@ class Booking {
 
 class NewsItem {
   final int id;
+  final String kind; // news | banner
   final String title;
+  final String titleKk;
   final String body;
+  final String bodyKk;
   final String? imageUrl;
   final String? linkUrl;
+  final String buttonLabel;
+  final String buttonLabelKk;
   final String? createdAt;
-  const NewsItem({required this.id, required this.title, this.body = '', this.imageUrl, this.linkUrl, this.createdAt});
+  const NewsItem({required this.id, required this.title, this.kind = 'news', this.titleKk = '', this.body = '', this.bodyKk = '', this.imageUrl, this.linkUrl, this.buttonLabel = '', this.buttonLabelKk = '', this.createdAt});
 
   factory NewsItem.fromJson(Map<String, dynamic> j) => NewsItem(
         id: _i(j['id']),
+        kind: _s(j['kind'], 'news'),
         title: _s(j['title']),
+        titleKk: _s(j['title_kk']),
         body: _s(j['body']),
+        bodyKk: _s(j['body_kk']),
         imageUrl: j['image_url'] as String?,
         linkUrl: j['link_url'] as String?,
+        buttonLabel: _s(j['button_label']),
+        buttonLabelKk: _s(j['button_label_kk']),
         createdAt: j['created_at'] as String?,
       );
+
+  bool get isBanner => kind == 'banner';
+  String titleFor(String lang) => lang == 'kk' && titleKk.isNotEmpty ? titleKk : title;
+  String bodyFor(String lang) => lang == 'kk' && bodyKk.isNotEmpty ? bodyKk : body;
+  String buttonFor(String lang) => lang == 'kk' && buttonLabelKk.isNotEmpty ? buttonLabelKk : buttonLabel;
 }
 
 class HomeData {
@@ -571,7 +681,12 @@ class HomeData {
 class Section {
   final int id;
   final String name;
+  final String nameKk;
   final String description;
+  final String descriptionKk;
+  final String? photoUrl;
+  final int? ageMin;
+  final int? ageMax;
   final String color;
   final String icon;
   final int capacity;
@@ -582,7 +697,12 @@ class Section {
   const Section({
     required this.id,
     required this.name,
+    this.nameKk = '',
     this.description = '',
+    this.descriptionKk = '',
+    this.photoUrl,
+    this.ageMin,
+    this.ageMax,
     this.color = '#E10600',
     this.icon = 'sports_mma',
     this.capacity = 0,
@@ -594,7 +714,12 @@ class Section {
   factory Section.fromJson(Map<String, dynamic> j) => Section(
         id: _i(j['id']),
         name: _s(j['name']),
+        nameKk: _s(j['name_kk']),
         description: _s(j['description']),
+        descriptionKk: _s(j['description_kk']),
+        photoUrl: j['photo_url'] as String?,
+        ageMin: (j['age_min'] as num?)?.toInt(),
+        ageMax: (j['age_max'] as num?)?.toInt(),
         color: _s(j['color'], '#E10600'),
         icon: _s(j['icon'], 'sports_mma'),
         capacity: _i(j['capacity']),
@@ -602,6 +727,9 @@ class Section {
         isKids: j['is_kids'] == true,
         trainerIds: _ints(j['trainer_ids']),
       );
+
+  String nameFor(String lang) => lang == 'kk' && nameKk.isNotEmpty ? nameKk : name;
+  String descriptionFor(String lang) => lang == 'kk' && descriptionKk.isNotEmpty ? descriptionKk : description;
 }
 
 class Trainer {
@@ -626,36 +754,59 @@ class Trainer {
 class Plan {
   final int id;
   final String name;
+  final String nameKk;
   final String description;
+  final String descriptionKk;
   final List<int> sectionIds;
+  final String audience; // all | adults | kids
   final int price;
   final int? visits;
   final int durationDays;
   final bool startOnFirstVisit;
+  /// акция: старая цена (зачёркнута) и ярлык; сервер присылает их только пока акция действует
+  final int? oldPrice;
+  final String promoLabel;
+  final String promoLabelKk;
 
   const Plan({
     required this.id,
     required this.name,
+    this.nameKk = '',
     this.description = '',
+    this.descriptionKk = '',
     this.sectionIds = const [],
+    this.audience = 'all',
     required this.price,
     this.visits,
     this.durationDays = 30,
     this.startOnFirstVisit = false,
+    this.oldPrice,
+    this.promoLabel = '',
+    this.promoLabelKk = '',
   });
 
   factory Plan.fromJson(Map<String, dynamic> j) => Plan(
         id: _i(j['id']),
         name: _s(j['name']),
+        nameKk: _s(j['name_kk']),
         description: _s(j['description']),
+        descriptionKk: _s(j['description_kk']),
         sectionIds: _ints(j['section_ids']),
+        audience: _s(j['audience'], 'all'),
         price: _i(j['price']),
         visits: (j['visits'] as num?)?.toInt(),
         durationDays: _i(j['duration_days'], 30),
         startOnFirstVisit: j['start_on_first_visit'] == true,
+        oldPrice: (j['old_price'] as num?)?.toInt(),
+        promoLabel: _s(j['promo_label']),
+        promoLabelKk: _s(j['promo_label_kk']),
       );
 
   bool get unlimited => visits == null;
+  bool get onPromo => oldPrice != null && oldPrice! > price;
+  String nameFor(String lang) => lang == 'kk' && nameKk.isNotEmpty ? nameKk : name;
+  String descriptionFor(String lang) => lang == 'kk' && descriptionKk.isNotEmpty ? descriptionKk : description;
+  String promoFor(String lang) => lang == 'kk' && promoLabelKk.isNotEmpty ? promoLabelKk : promoLabel;
 }
 
 class Payment {

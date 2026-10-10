@@ -182,11 +182,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             child: Container(
                               width: 34,
                               height: 34,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: AppColors.lime,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Iconsax.camera_copy,
                                 size: 18,
                                 color: AppColors.onLime,

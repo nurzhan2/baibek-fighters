@@ -1,8 +1,55 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
+import '../config.dart';
 import '../theme/app_colors.dart';
+
+/// Фото-слоты из админки (s9 CMS): имя слота = имя встроенного файла. Есть загруженное — показываем его
+/// (с кэшем на диске), нет или не загрузилось — встроенное. Обновляется из конфига зала.
+class PhotoSlots {
+  PhotoSlots._();
+
+  static final ValueNotifier<Map<String, String>> urls = ValueNotifier(const {});
+
+  static void update(Map<String, String> slots) {
+    if (!mapEquals(urls.value, slots)) urls.value = Map.unmodifiable(slots);
+  }
+
+  static String? urlFor(String name) => absoluteUrl(urls.value[name]);
+}
+
+/// Картинка с сервера: SVG (лого) — векторно, остальное — с кэшем на устройстве (офлайн тоже покажется).
+class NetImage extends StatelessWidget {
+  final String url;
+  final BoxFit fit;
+  final Alignment alignment;
+  final double? width;
+  final double? height;
+  final Widget Function() fallback;
+
+  const NetImage(this.url, {super.key, required this.fallback, this.fit = BoxFit.cover, this.alignment = Alignment.center, this.width, this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    if (url.toLowerCase().split('?').first.endsWith('.svg')) {
+      return SvgPicture.network(url, fit: fit, alignment: alignment, width: width, height: height, placeholderBuilder: (_) => fallback());
+    }
+    return CachedNetworkImage(
+      imageUrl: url,
+      fit: fit,
+      alignment: alignment,
+      width: width,
+      height: height,
+      fadeInDuration: const Duration(milliseconds: 200),
+      placeholder: (_, _) => fallback(),
+      errorWidget: (_, _, _) => fallback(),
+    );
+  }
+}
 
 /// Фото из `assets/photos/<имя>.(png|jpg|jpeg|webp)` — имена в docs/PHOTO_PROMPTS.md.
 /// Файла нет → тёмная заглушка с крупной иконкой; как только заказчик положит файл, он подхватится сам.
@@ -73,21 +120,33 @@ class AppPhoto extends StatelessWidget {
   final double? height;
   /// false — пока файла нет, ничего не рисуем (для вставки-пилюли в заголовке: под ней свой фон)
   final bool placeholder;
+  /// своё фото объекта (секции, новости) — главнее слота и встроенного
+  final String? url;
 
-  const AppPhoto(this.name, {super.key, this.fit = BoxFit.cover, this.alignment, this.icon = Iconsax.gallery_copy, this.width, this.height, this.placeholder = true});
+  const AppPhoto(this.name, {super.key, this.fit = BoxFit.cover, this.alignment, this.icon = Iconsax.gallery_copy, this.width, this.height, this.placeholder = true, this.url});
 
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      height: height,
-      child: FutureBuilder<Map<String, String>>(
+  Widget _asset() => FutureBuilder<Map<String, String>>(
         future: PhotoLibrary.index(),
         builder: (context, snap) {
           final path = snap.data?[name];
           final empty = placeholder ? PhotoPlaceholder(icon: icon) : const SizedBox.shrink();
           if (path == null) return empty;
           return Image.asset(path, fit: fit, alignment: alignment ?? kPhotoFocus[name] ?? Alignment.center, width: width, height: height, errorBuilder: (_, _, _) => empty);
+        },
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      height: height,
+      child: ValueListenableBuilder<Map<String, String>>(
+        valueListenable: PhotoSlots.urls,
+        builder: (context, _, _) {
+          final remote = absoluteUrl(url) ?? PhotoSlots.urlFor(name);
+          if (remote == null) return _asset();
+          // загруженное фото кадрирует сам зал — фокус по центру, а не по встроенному кадру
+          return NetImage(remote, fit: fit, alignment: alignment ?? Alignment.center, width: width, height: height, fallback: _asset);
         },
       ),
     );
@@ -111,13 +170,14 @@ class PhotoPlaceholder extends StatelessWidget {
 /// Фото на всю ширину с градиентом к чёрному снизу (bg 0% → 90%) — под заголовки и формы.
 class PhotoHero extends StatelessWidget {
   final String photo;
+  final String? url;
   final double height;
   final IconData icon;
   final Widget? child;
   final Alignment? alignment;
   final double bottomFade;
 
-  const PhotoHero(this.photo, {super.key, this.height = 460, this.icon = Iconsax.gallery_copy, this.child, this.alignment, this.bottomFade = 0.9});
+  const PhotoHero(this.photo, {super.key, this.height = 460, this.icon = Iconsax.gallery_copy, this.child, this.alignment, this.bottomFade = 0.9, this.url});
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +185,7 @@ class PhotoHero extends StatelessWidget {
       height: height,
       width: double.infinity,
       child: Stack(fit: StackFit.expand, children: [
-        AppPhoto(photo, icon: icon, alignment: alignment),
+        AppPhoto(photo, icon: icon, alignment: alignment, url: url),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(

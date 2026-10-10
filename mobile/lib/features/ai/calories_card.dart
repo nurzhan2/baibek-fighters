@@ -56,7 +56,7 @@ class _CaloriesCardState extends State<CaloriesCard> {
               Text(s.aiProfileIncomplete, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.caption.copyWith(fontSize: 13)),
             const SizedBox(height: 8),
             Row(children: [
-              const Icon(Iconsax.camera_copy, size: 16, color: AppColors.lime),
+              Icon(Iconsax.camera_copy, size: 16, color: AppColors.lime),
               const SizedBox(width: 6),
               Flexible(child: Text(s.aiSnap, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(13, color: AppColors.lime))),
             ]),

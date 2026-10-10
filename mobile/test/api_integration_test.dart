@@ -3,6 +3,7 @@
 //   flutter test test/api_integration_test.dart --dart-define=API_IT=true --dart-define=API_URL=http://127.0.0.1:8010
 // Бэкенд — с сидом (`python -m app.seed`), dev-код 0000.
 import 'package:baibek_fighters/core/format.dart';
+import 'package:baibek_fighters/models/models.dart';
 import 'package:baibek_fighters/data/api_client.dart';
 import 'package:baibek_fighters/data/api_repositories.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,9 +25,13 @@ void main() {
     });
 
     test('витринный клиент: вход, профиль, главная, QR, каталоги, ачивки, лидерборд', () async {
-      final cfg = await repo.config();
+      final fetched = await repo.appConfig();
+      final cfg = AppConfig.fromJson(fetched.json!);
       expect(cfg.gymName, isNotEmpty);
       expect(cfg.belts, isNotEmpty);
+      expect(cfg.palette, isNotNull);
+      // тот же ETag — сервер отвечает 304, тело не качаем
+      expect((await repo.appConfig(etag: fetched.etag)).notModified, isTrue);
 
       await auth.requestOtp('+77011000001');
       final s = await auth.verifyOtp('+77011000001', '0000');

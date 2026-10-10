@@ -230,7 +230,7 @@ class _DayDot extends StatelessWidget {
           color: trained ? AppColors.lime : AppColors.surface3,
           border: day.today ? Border.all(color: AppColors.text, width: 2) : null,
         ),
-        child: trained ? const Icon(Iconsax.tick_circle_copy, size: 20, color: AppColors.onLime) : null,
+        child: trained ? Icon(Iconsax.tick_circle_copy, size: 20, color: AppColors.onLime) : null,
       ),
     ]);
   }

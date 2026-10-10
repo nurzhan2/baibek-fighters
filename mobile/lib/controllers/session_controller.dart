@@ -1,6 +1,11 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/theme/app_colors.dart';
+import '../core/widgets/photo.dart';
 import '../data/api_client.dart';
 import '../data/repositories.dart';
 import '../models/models.dart';
@@ -8,11 +13,22 @@ import '../models/models.dart';
 enum SessionStatus { booting, loggedOut, onboarding, ready }
 
 /// Сессия: вход, текущий пользователь и профили, выбранный профиль, язык, конфиг зала.
+/// Конфиг из админки (s9): сначала из кэша на устройстве (мгновенно и офлайн), затем с сервера по ETag —
+/// при запуске, при возврате в приложение и раз в [AppConfig.refreshMinutes].
 class SessionController extends ChangeNotifier {
   final AuthRepository auth;
   final GymRepository repo;
 
   SessionController(this.auth, this.repo);
+
+  static const _kConfig = 'app_config_json';
+  static const _kEtag = 'app_config_etag';
+  String? _configEtag;
+  Timer? _configTimer;
+  bool _disposed = false;
+
+  /// Палитра сменилась уже после запуска — перерисовать всё дерево (не-const виджеты читают AppColors заново).
+  void Function()? onBrandChanged;
 
   SessionStatus status = SessionStatus.booting;
   UserInfo? user;
@@ -40,11 +56,13 @@ class SessionController extends ChangeNotifier {
   Future<void> boot() async {
     final prefs = await SharedPreferences.getInstance();
     lang = prefs.getString('lang') ?? 'ru';
-    try {
-      config = await repo.config();
-    } catch (_) {
-      // конфиг необязателен — работаем с брендом по умолчанию
+    // есть кэш — стартуем сразу с ним, свежий конфиг подтянется в фоне; нет — ждём сервер (или бренд по умолчанию)
+    if (_loadCachedConfig(prefs)) {
+      unawaited(refreshConfig());
+    } else {
+      await refreshConfig();
     }
+    _scheduleConfigRefresh();
     if (await auth.restoreSession()) {
       // на запуске сети может не быть секунду-другую — пробуем трижды, прежде чем отправлять на вход
       for (var attempt = 0; attempt < 3; attempt++) {
@@ -182,6 +200,59 @@ class SessionController extends ChangeNotifier {
   void sessionExpired() {
     if (status == SessionStatus.loggedOut) return;
     _reset();
+  }
+
+  // ---------- конфиг зала (CMS) ----------
+  bool _loadCachedConfig(SharedPreferences prefs) {
+    final raw = prefs.getString(_kConfig);
+    if (raw == null) return false;
+    try {
+      _applyConfig(AppConfig.fromJson(jsonDecode(raw) as Map<String, dynamic>), initial: true);
+      _configEtag = prefs.getString(_kEtag);
+      return true;
+    } catch (_) {
+      prefs.remove(_kConfig); // битый кэш — просто скачаем заново
+      return false;
+    }
+  }
+
+  /// Переспрашивает сервер; при 304 ничего не качает. true — конфиг изменился.
+  Future<bool> refreshConfig() async {
+    try {
+      final res = await repo.appConfig(etag: _configEtag);
+      if (_disposed || res.notModified) return false;
+      final cfg = AppConfig.fromJson(res.json!);
+      _configEtag = res.etag;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kConfig, jsonEncode(res.json));
+      if (res.etag != null) await prefs.setString(_kEtag, res.etag!);
+      _applyConfig(cfg, initial: status == SessionStatus.booting);
+      notifyListeners();
+      _scheduleConfigRefresh();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _applyConfig(AppConfig cfg, {bool initial = false}) {
+    config = cfg;
+    PhotoSlots.update(cfg.slots);
+    final changed = AppColors.applyBrand(BrandPalette.fromJson(cfg.palette));
+    if (changed && !initial) onBrandChanged?.call();
+  }
+
+  void _scheduleConfigRefresh() {
+    _configTimer?.cancel();
+    if (_disposed) return;
+    _configTimer = Timer.periodic(Duration(minutes: config.refreshMinutes), (_) => refreshConfig());
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _configTimer?.cancel();
+    super.dispose();
   }
 
   void _reset() {

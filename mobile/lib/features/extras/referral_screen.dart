@@ -80,7 +80,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                             retryLabel: s.retry,
                             onRetry: c.loadReferral,
                           )
-                        : const Center(
+                        : Center(
                             child: CircularProgressIndicator(
                               color: AppColors.lime,
                             ),

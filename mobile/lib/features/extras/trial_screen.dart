@@ -87,11 +87,11 @@ class _TrialScreenState extends State<TrialScreen> {
                   child: Container(
                     width: 120,
                     height: 120,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: AppColors.limeGrad,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Iconsax.tick_circle_copy,
                       size: 64,
                       color: AppColors.onLime,

@@ -460,7 +460,7 @@ class ListRow extends StatelessWidget {
             scale: selected ? 1 : 0,
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutBack,
-            child: const Icon(Icons.check_circle_rounded, color: AppColors.lime, size: 26),
+            child: Icon(Icons.check_circle_rounded, color: AppColors.lime, size: 26),
           )
         else if (trailing != null)
           Padding(padding: const EdgeInsets.only(left: 10), child: trailing)

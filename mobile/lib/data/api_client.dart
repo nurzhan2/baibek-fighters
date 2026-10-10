@@ -177,6 +177,22 @@ class ApiClient {
     }
   }
 
+  /// GET с условным запросом: 304 → (null, etag). Нужен конфигу приложения — без авторизации и токенов.
+  Future<(Map<String, dynamic>?, String?)> getIfChanged(String path, String? etag) async {
+    http.Response res;
+    try {
+      final headers = await _headers(auth: false, json: false);
+      if (etag != null && etag.isNotEmpty) headers['If-None-Match'] = etag;
+      res = await _http.get(_uri(path), headers: headers).timeout(const Duration(seconds: 15));
+    } catch (_) {
+      throw const ApiException(0, 'network', 'Нет соединения с сервером');
+    }
+    final tag = res.headers['etag'];
+    if (res.statusCode == 304) return (null, tag ?? etag);
+    final data = _decode(res);
+    return (data is Map<String, dynamic> ? data : <String, dynamic>{}, tag);
+  }
+
   Future<dynamic> get(String path, {Map<String, dynamic>? query, bool auth = true}) => request('GET', path, query: query, auth: auth);
   Future<dynamic> post(String path, {Object? body, Map<String, dynamic>? query, bool auth = true, Duration timeout = const Duration(seconds: 20)}) =>
       request('POST', path, body: body ?? const {}, query: query, auth: auth, timeout: timeout);

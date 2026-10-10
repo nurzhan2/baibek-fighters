@@ -54,7 +54,7 @@ class BaibekApp extends StatefulWidget {
   State<BaibekApp> createState() => _BaibekAppState();
 }
 
-class _BaibekAppState extends State<BaibekApp> {
+class _BaibekAppState extends State<BaibekApp> with WidgetsBindingObserver {
   late final SessionController _session = SessionController(widget.deps.auth, widget.deps.repo);
   late final GoRouter _router = buildRouter(_session);
   bool _pushStarted = false;
@@ -64,8 +64,17 @@ class _BaibekAppState extends State<BaibekApp> {
     super.initState();
     widget.deps.api?.onSessionExpired = _session.sessionExpired;
     _session.beforeLogout = () => widget.deps.push.onLogout(widget.deps.repo);
+    // зал сменил фирменный цвет в админке — перерисовать всё дерево с новой палитрой, состояние экранов сохраняется
+    _session.onBrandChanged = () => WidgetsBinding.instance.reassembleApplication();
     _session.addListener(_onSession);
+    WidgetsBinding.instance.addObserver(this);
     _session.boot();
+  }
+
+  /// Вернулись в приложение — переспросить конфиг зала (304, если в админке ничего не меняли).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _session.refreshConfig();
   }
 
   void _onSession() {
@@ -81,6 +90,7 @@ class _BaibekAppState extends State<BaibekApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _session.removeListener(_onSession);
     _router.dispose();
     widget.deps.push.dispose();
