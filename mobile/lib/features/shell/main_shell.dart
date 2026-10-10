@@ -5,11 +5,11 @@ import 'package:provider/provider.dart';
 
 import '../../controllers/home_controller.dart';
 import '../../controllers/session_controller.dart';
-import '../../core/widgets/sport.dart';
+import '../../core/widgets/floating_tab_bar.dart';
 import '../../l10n/app_localizations.dart';
 
-/// Таб-бар-плитки как у Sporty: Главная · Расписание · QR · Помощник · Прогресс. Профиль — по тапу на аватар.
-/// Ветки shell: 0 главная, 1 расписание, 2 помощник, 3 прогресс, 4 профиль (без плитки).
+/// Плавающий таб-бар-остров: Главная · Занятия · ИИ · Прогресс + отдельная круглая кнопка QR. Профиль — по тапу на аватар.
+/// Ветки shell: 0 главная, 1 расписание, 2 помощник, 3 прогресс, 4 профиль (без вкладки).
 class MainShell extends StatelessWidget {
   final StatefulNavigationShell shell;
   const MainShell({super.key, required this.shell});
@@ -23,18 +23,24 @@ class MainShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final ai = context.select<SessionController, bool>((c) => c.config.aiEnabled);
-    final cur = shell.currentIndex;
+    // вкладка → ветка shell (без ИИ вкладок три)
+    final branches = [0, 1, if (ai) 2, 3];
     final items = [
-      BottomTileItem(icon: Iconsax.home_2_copy, label: s.navHome, selected: cur == 0, onTap: () => _select(context, 0)),
-      BottomTileItem(icon: Iconsax.calendar_1_copy, label: s.navSchedule, selected: cur == 1, onTap: () => _select(context, 1)),
-      BottomTileItem(icon: Iconsax.scan_barcode_copy, label: s.navQr, onTap: () => context.push('/qr')),
-      if (ai) BottomTileItem(icon: Iconsax.magicpen_copy, label: s.navAi, ai: true, selected: cur == 2, onTap: () => _select(context, 2)),
-      BottomTileItem(icon: Iconsax.chart_1_copy, label: s.navProgress, selected: cur == 3, onTap: () => _select(context, 3)),
+      FloatingTabItem(icon: Iconsax.home_2_copy, label: s.navHome),
+      FloatingTabItem(icon: Iconsax.calendar_1_copy, label: s.navSchedule),
+      if (ai) FloatingTabItem(icon: Iconsax.magicpen_copy, label: s.navAi),
+      FloatingTabItem(icon: Iconsax.chart_1_copy, label: s.navProgress),
     ];
     return Scaffold(
       extendBody: true,
       body: shell,
-      bottomNavigationBar: BottomTiles(items: items),
+      bottomNavigationBar: FloatingTabBar(
+        items: items,
+        current: branches.indexOf(shell.currentIndex),
+        onSelect: (i) => _select(context, branches[i]),
+        onQr: () => context.push('/qr'),
+        qrLabel: s.navQr,
+      ),
     );
   }
 }

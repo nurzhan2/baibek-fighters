@@ -50,8 +50,8 @@ class _PlansTabState extends State<PlansTab> {
     final s = S.of(context);
     final lang = context.watch<SessionController>().lang;
     return ListView(
-      // нижний отступ >= 120: таб-бар плавает над контентом
-      padding: const EdgeInsets.fromLTRB(AppSizes.pad, 8, AppSizes.pad, 130),
+      // таб-бар-остров плавает над контентом
+      padding: EdgeInsets.fromLTRB(AppSizes.pad, 8, AppSizes.pad, tabBarInset(context)),
       children: [
         _workout(c, s, lang),
         const SizedBox(height: 32),

@@ -61,8 +61,8 @@ class _ChatTabState extends State<ChatTab> {
     final s = S.of(context);
     final msgs = c.messages;
     final empty = msgs.isEmpty && !c.sending;
-    // Таб-бар плавает над контентом: 72 (плитки) + 12 (отступ) + safe-area. viewPadding не зависит от extendBody.
-    final navInset = AppSizes.navHeight + 12 + MediaQuery.viewPaddingOf(context).bottom;
+    // Таб-бар-остров плавает над контентом: поле ввода стоит над ним (tabBarInset уже включает safe-area и воздух).
+    final navInset = tabBarInset(context);
     return Column(children: [
       Expanded(
         child: empty
@@ -81,7 +81,7 @@ class _ChatTabState extends State<ChatTab> {
           child: FilterChips<String>(items: [for (final q in [s.aiSuggest1, s.aiSuggest2, s.aiSuggest3]) (q, q)], selected: '', onChanged: _send),
         ),
       Padding(
-        padding: EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, navInset + 10),
+        padding: EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, navInset - 6),
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
             child: Container(

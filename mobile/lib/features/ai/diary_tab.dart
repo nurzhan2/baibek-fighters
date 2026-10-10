@@ -44,8 +44,8 @@ class DiaryTab extends StatelessWidget {
       backgroundColor: AppColors.surface2,
       onRefresh: () => c.reload(silent: true),
       child: ListView(
-        // нижний отступ >= 120: таб-бар плавает над контентом
-        padding: const EdgeInsets.fromLTRB(AppSizes.pad, 8, AppSizes.pad, 130),
+        // таб-бар-остров плавает над контентом
+        padding: EdgeInsets.fromLTRB(AppSizes.pad, 8, AppSizes.pad, tabBarInset(context)),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           _DateBar(c: c, lang: lang),

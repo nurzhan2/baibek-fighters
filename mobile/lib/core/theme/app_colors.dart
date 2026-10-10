@@ -11,6 +11,11 @@ class AppColors {
   static const surface2 = Color(0xFF1F1F1F); // card: строки списков, поля
   static const surface3 = Color(0xFF242424); // chip
   static const tabTile = Color(0xFF1A1A18);
+  // плавающий таб-бар (s9): плотный тёмный остров ~78% + blur, подсветка активной вкладки, обводка белый 8%
+  static const navIsland = Color(0xC7151515);
+  static const navActive = Color(0xFF2A2A2A);
+  static const navStroke = Color(0x14FFFFFF);
+  static const navShadow = Color(0x66000000);
   static const secondaryBtn = Color(0xFF3D3D3B);
   static const featuredWrap = Color(0xFF1D1E19);
   static const stroke = Color(0x0DFFFFFF); // белый 5%

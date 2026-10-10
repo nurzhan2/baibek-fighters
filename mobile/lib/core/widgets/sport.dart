@@ -10,6 +10,8 @@ import '../theme/app_theme.dart';
 import 'photo.dart';
 import 'pressable.dart';
 
+export 'floating_tab_bar.dart' show tabBarInset;
+
 /// Круг surface3 с иконкой — так обозначается секция (цвета секций не используем).
 class IconBadge extends StatelessWidget {
   final IconData icon;
@@ -681,78 +683,6 @@ class SkipPill extends StatelessWidget {
           ),
         ),
       );
-}
-
-/// Нижний отступ контента вкладок: таб-бар плавает над ним (плитки + рамка 20 + отступ 6 + safe-area) и ещё 16 воздуха.
-/// viewPadding — потому что extendBody у оболочки подмешивает высоту бара в обычный padding.
-double tabBarInset(BuildContext context) => AppSizes.navHeight + 20 + 6 + MediaQuery.viewPaddingOf(context).bottom + 16;
-
-class BottomTileItem {
-  final IconData icon;
-  final String label;
-  final bool ai;
-  final VoidCallback onTap;
-  final bool selected;
-  const BottomTileItem({required this.icon, required this.label, required this.onTap, this.selected = false, this.ai = false});
-}
-
-/// Таб-бар как у Sporty: панель surface1 r20, отступ 12, внутри плитки r14 (неактивная — surface2, активная — лайм,
-/// «Помощник» — всегда тёплый градиент, активный — с белой обводкой 2px).
-class BottomTiles extends StatelessWidget {
-  final List<BottomTileItem> items;
-  const BottomTiles({super.key, required this.items});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
-      child: Container(
-        height: AppSizes.navHeight + 20,
-        margin: const EdgeInsets.fromLTRB(10, 0, 10, 6),
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(color: const Color(0xFF0B0B0B), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0x0DFFFFFF))),
-        child: Row(children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            Expanded(child: _Tile(items[i])),
-          ],
-        ]),
-      ),
-    );
-  }
-}
-
-class _Tile extends StatelessWidget {
-  final BottomTileItem it;
-  const _Tile(this.it);
-
-  @override
-  Widget build(BuildContext context) {
-    final on = it.selected && !it.ai;
-    final fg = on ? AppColors.onLime : AppColors.text;
-    return Pressable(
-      onTap: it.onTap,
-      scale: 0.94,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          gradient: it.ai ? AppColors.aiGrad : (on ? AppColors.limeGrad : null),
-          color: (it.ai || on) ? null : AppColors.tabTile,
-          borderRadius: BorderRadius.circular(AppSizes.rNav),
-          border: it.ai && it.selected ? Border.all(color: Colors.white, width: 1.5) : null,
-        ),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(it.icon, size: 22, color: fg),
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text(it.label, maxLines: 1, style: AppTheme.title(11, color: fg, w: FontWeight.w400))),
-          ),
-        ]),
-      ),
-    );
-  }
 }
 
 /// Заголовок секции внутри списка (Section 18 SemiBold) со ссылкой справа.

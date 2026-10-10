@@ -16,6 +16,7 @@ class AppSizes {
   static const double cta = 52;
   static const double chip = 38;
   static const double navHeight = 64;
+  static const double navGapBottom = 10; // остров над системной полоской / safe area
 
   // совместимость со старым кодом
   static const double radius = rCard;
