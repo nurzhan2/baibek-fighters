@@ -66,6 +66,33 @@ String errorText(S s, Object e) {
         return s.errParentConsentRequired;
       case 'iap_nothing_to_restore':
         return s.aiPayNothing;
+      // s18: промокоды, подарки, турниры
+      case 'promo_not_found':
+        return s.errPromoNotFound;
+      case 'promo_expired':
+        return s.errPromoExpired;
+      case 'promo_not_started':
+        return s.errPromoNotStarted;
+      case 'promo_inactive':
+        return s.errPromoInactive;
+      case 'promo_not_applicable':
+        return s.errPromoNotApplicable;
+      case 'promo_exhausted':
+        return s.errPromoExhausted;
+      case 'promo_used':
+        return s.errPromoUsed;
+      case 'promo_new_only':
+        return s.errPromoNewOnly;
+      case 'gift_not_found':
+        return s.errGiftNotFound;
+      case 'gift_redeemed':
+        return s.errGiftRedeemed;
+      case 'gift_expired':
+        return s.errGiftExpired;
+      case 'apply_closed':
+        return s.errApplyClosed;
+      case 'entry_confirmed':
+        return s.errEntryConfirmed;
     }
     return e.message.isNotEmpty ? e.message : s.errorGeneric;
   }

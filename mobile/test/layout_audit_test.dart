@@ -60,7 +60,9 @@ Future<List<String>> _run(WidgetTester tester, {required Size size, required Str
 
   final plans = await deps.repo.plans();
   final mems = await deps.repo.memberships(1);
-  final routes = [..._routes, '/checkout/${plans.first.id}', if (mems.isNotEmpty) '/memberships/${mems.first.id}', '/edit-profile/1'];
+  final routes = [..._routes, '/checkout/${plans.first.id}', if (mems.isNotEmpty) '/memberships/${mems.first.id}', '/edit-profile/1',
+    // s18: соревнования, семья, подарки
+    '/competitions', '/competitions?tab=results', '/family', '/gifts', '/gift/buy/${plans.first.id}'];
   for (final r in routes) {
     where = r;
     final ctx = tester.element(find.byType(Scaffold).first);

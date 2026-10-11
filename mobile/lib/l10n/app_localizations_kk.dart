@@ -2282,4 +2282,353 @@ class SKk extends S {
 
   @override
   String get updateButton => 'Жаңарту';
+
+  @override
+  String get s18RateTitle => 'Жаттығу қалай өтті?';
+
+  @override
+  String get s18RateAnon => 'Жасырын: жаттықтырушы тек орташа балды көреді';
+
+  @override
+  String get s18RateLater => 'Қазір емес';
+
+  @override
+  String get s18RateClose => 'Бағалауды жасыру';
+
+  @override
+  String get s18BirthdayTag => 'Туған күн';
+
+  @override
+  String get s18GiftWaitingTitle => 'Сізге абонемент сыйлады!';
+
+  @override
+  String get s18GiftWaitingSub => 'Белсендіру үшін басыңыз';
+
+  @override
+  String get s18WhoseProfile => 'Кімнің кабинетін көрсету';
+
+  @override
+  String get s18Me => 'Сіз';
+
+  @override
+  String get s18Competitions => 'Жарыстар';
+
+  @override
+  String get s18CompetitionsSub => 'Зал турнирлері мен нәтижелері';
+
+  @override
+  String get s18Family => 'Отбасы';
+
+  @override
+  String get s18FamilySub => 'Балалардың абонементі, келуі және QR';
+
+  @override
+  String get s18GiftPlan => 'Абонемент сыйлау';
+
+  @override
+  String get s18GiftPlanSub => 'Досқа код пен ашықхат';
+
+  @override
+  String get s18PromoHave => 'Промокод бар ма?';
+
+  @override
+  String get s18PromoHint => 'Промокод';
+
+  @override
+  String get s18PromoApply => 'Қолдану';
+
+  @override
+  String s18PromoApplied(String code) {
+    return '$code промокоды';
+  }
+
+  @override
+  String get s18PromoReferralBetter =>
+      'Рефералдық жеңілдік тиімдірек — соны қолдандық';
+
+  @override
+  String get s18PromoRemove => 'Промокодты алып тастау';
+
+  @override
+  String get s18Discount => 'Жеңілдік';
+
+  @override
+  String get s18GiftThis => 'Сыйлыққа';
+
+  @override
+  String get s18GiftTitle => 'Абонемент сыйлыққа';
+
+  @override
+  String get s18GiftRecipientName => 'Алушының аты';
+
+  @override
+  String get s18GiftRecipientPhone => 'Алушының телефоны';
+
+  @override
+  String get s18GiftMessage => 'Құттықтау';
+
+  @override
+  String get s18GiftMessageHint => 'Туған күніңмен! Жаттығуда күтеміз';
+
+  @override
+  String get s18GiftHow =>
+      'Төлемнен кейін код пен сілтеме аласыз. Алушы абонементті өз қосымшасында белсендіреді — мерзім белсендірілген күннен басталады.';
+
+  @override
+  String get s18ErrRecipient => 'Алушының аты мен телефонын көрсетіңіз';
+
+  @override
+  String get s18GiftReadyTitle => 'Сыйлық дайын!';
+
+  @override
+  String s18GiftReadySub(String name) {
+    return '$name кодты немесе сілтемені жіберіңіз';
+  }
+
+  @override
+  String get s18GiftCode => 'Сыйлық коды';
+
+  @override
+  String s18GiftActivateUntil(String date) {
+    return '$date дейін белсендіру';
+  }
+
+  @override
+  String get s18Copy => 'Көшіру';
+
+  @override
+  String get s18Copied => 'Көшірілді';
+
+  @override
+  String get s18SendWhatsapp => 'WhatsApp-қа жіберу';
+
+  @override
+  String s18GiftShareText(String plan, String code, String link) {
+    return 'Сізге сыйлық — «$plan» абонементі! Коды: $code. Зал қосымшасында белсендіріңіз: $link';
+  }
+
+  @override
+  String get s18GiftsTitle => 'Сыйлықтар';
+
+  @override
+  String get s18GiftsSent => 'Мен сыйладым';
+
+  @override
+  String get s18GiftsReceived => 'Маған сыйлады';
+
+  @override
+  String get s18GiftsEmpty => 'Әзірге сыйлық жоқ';
+
+  @override
+  String get s18GiftsEmptySub =>
+      'Тарифті ашып, «Сыйлыққа» басыңыз — досыңызға код келеді';
+
+  @override
+  String s18GiftTo(String name) {
+    return 'Кімге: $name';
+  }
+
+  @override
+  String get s18GiftStActive => 'Белсендіруді күтуде';
+
+  @override
+  String get s18GiftStRedeemed => 'Белсендірілді';
+
+  @override
+  String get s18GiftStExpired => 'Мерзімі өтті';
+
+  @override
+  String get s18GiftStCancelled => 'Бас тартылды';
+
+  @override
+  String get s18RedeemGift => 'Сыйлықты белсендіру';
+
+  @override
+  String get s18RedeemHint => 'Ашықхаттағы код, мысалы K7MP-2XQ9';
+
+  @override
+  String get s18RedeemCheck => 'Кодты тексеру';
+
+  @override
+  String s18RedeemFrom(String name) {
+    return 'Кімнен: $name';
+  }
+
+  @override
+  String get s18RedeemFor => 'Кімге белсендіру';
+
+  @override
+  String get s18RedeemDo => 'Белсендіру';
+
+  @override
+  String get s18RedeemDone => 'Абонемент белсендірілді!';
+
+  @override
+  String get s18RedeemDoneSub =>
+      'Мерзім бүгін басталды. Жаттығуларыңыз сәтті болсын!';
+
+  @override
+  String get s18MyGifts => 'Менің сыйлықтарым';
+
+  @override
+  String get s18CompTournaments => 'Турнирлер';
+
+  @override
+  String get s18CompResults => 'Нәтижелер';
+
+  @override
+  String get s18CompEmpty => 'Жақын турнирлер әзірге жоқ';
+
+  @override
+  String get s18CompEmptySub =>
+      'Жаттықтырушы турнир қосқанда, осында пайда болады';
+
+  @override
+  String s18GoingN(String n) {
+    return 'Залдан барады: $n';
+  }
+
+  @override
+  String get s18ApplyBtn => 'Мен қатысамын';
+
+  @override
+  String get s18Applied => 'Өтінім жаттықтырушыда';
+
+  @override
+  String get s18Going => 'Қатысу расталды';
+
+  @override
+  String get s18Declined => 'Бұл жолы қатыспайсыз';
+
+  @override
+  String get s18Withdraw => 'Өтінімді қайтару';
+
+  @override
+  String s18ApplyUntil(String date) {
+    return 'Өтінімдер $date дейін';
+  }
+
+  @override
+  String get s18ApplyClosed => 'Өтінімдер жабық';
+
+  @override
+  String get s18Regulations => 'Турнир ережесі';
+
+  @override
+  String get s18WeightClass => 'Салмақ / санат (міндетті емес)';
+
+  @override
+  String get s18ApplySent => 'Өтінім жаттықтырушыға жіберілді';
+
+  @override
+  String get s18WhoApplies => 'Кім қатысады';
+
+  @override
+  String get s18GoingList => 'Залдан барады';
+
+  @override
+  String get s18Past => 'Өткен';
+
+  @override
+  String get s18ResultsEmpty => 'Нәтижелер әзірге жоқ';
+
+  @override
+  String get s18ResultsEmptySub =>
+      'Турнирден кейін жаттықтырушы нәтижелерді енгізеді — медальдар жетістіктерде де шығады';
+
+  @override
+  String get s18MedalTable => 'Медаль есебі';
+
+  @override
+  String get s18LatestResults => 'Соңғы нәтижелер';
+
+  @override
+  String get s18Place1 => '1-орын';
+
+  @override
+  String get s18Place2 => '2-орын';
+
+  @override
+  String get s18Place3 => '3-орын';
+
+  @override
+  String get s18Participation => 'Қатысу';
+
+  @override
+  String get s18MyMedals => 'Менің медальдарым';
+
+  @override
+  String s18MedalsSummary(String g, String s, String b) {
+    return 'Алтын $g · күміс $s · қола $b';
+  }
+
+  @override
+  String get s18FamilyTitle => 'Отбасы';
+
+  @override
+  String get s18CheckedToday => 'Бүгін жаттығуда';
+
+  @override
+  String s18LastVisit(String date) {
+    return 'Соңғы келу: $date';
+  }
+
+  @override
+  String get s18NoVisits => 'Әзірге келу болған жоқ';
+
+  @override
+  String s18VisitsMonth(String n) {
+    return 'Осы айда: $n';
+  }
+
+  @override
+  String get s18BuyFor => 'Абонемент';
+
+  @override
+  String get s18Visits => 'Келулер';
+
+  @override
+  String get s18FamilyNoKids =>
+      'Баланы қосыңыз — оның жеке QR, абонементі және келу хабарламалары болады';
+
+  @override
+  String get errPromoNotFound => 'Мұндай промокод жоқ';
+
+  @override
+  String get errPromoExpired => 'Промокод мерзімі аяқталды';
+
+  @override
+  String get errPromoNotStarted => 'Промокод әлі күшіне енген жоқ';
+
+  @override
+  String get errPromoInactive => 'Промокод енді жарамсыз';
+
+  @override
+  String get errPromoNotApplicable => 'Промокод бұл тарифке жарамайды';
+
+  @override
+  String get errPromoExhausted => 'Промокод барынша көп рет қолданылды';
+
+  @override
+  String get errPromoUsed => 'Сіз бұл промокодты қолдандыңыз';
+
+  @override
+  String get errPromoNewOnly => 'Промокод тек жаңа клиенттерге';
+
+  @override
+  String get errGiftNotFound => 'Мұндай кодпен сыйлық табылмады';
+
+  @override
+  String get errGiftRedeemed => 'Бұл сыйлық белсендірілген';
+
+  @override
+  String get errGiftExpired =>
+      'Сыйлықты белсендіру мерзімі өтті — залға хабарласыңыз';
+
+  @override
+  String get errApplyClosed => 'Бұл турнирге өтінім қабылданбайды';
+
+  @override
+  String get errEntryConfirmed =>
+      'Жаттықтырушы қатысуды растады — бас тарту тек жаттықтырушы арқылы';
 }

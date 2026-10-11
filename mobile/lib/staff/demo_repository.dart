@@ -1,6 +1,7 @@
 import '../core/format.dart';
 import '../data/api_client.dart';
 import '../data/demo_repositories.dart';
+import '../models/client_features.dart';
 import '../models/models.dart';
 import 'models.dart';
 import 'repository.dart';
@@ -357,6 +358,22 @@ class DemoStaffRepository implements StaffRepository {
       });
 
   // ---------- продажа ----------
+  /// Демо-промокод зала — тот же, что в клиентском демо (настоящие создаёт владелец в админке).
+  PromoQuote _promo(int price, String raw) {
+    final code = raw.trim().toUpperCase();
+    final pct = DemoStore.promoCodes[code];
+    if (pct == null) throw const ApiException(404, 'promo_not_found', 'Такого промокода нет');
+    final d = price * pct ~/ 100;
+    return PromoQuote(code: code, price: price, amount: price - d, discount: d, applied: 'promo');
+  }
+
+  @override
+  Future<PromoQuote> checkPromo({required int planId, required String code, int? profileId}) => _run(() {
+        _need(Perm.sell);
+        final plan = DemoStore.plans.firstWhere((p) => p.id == planId, orElse: () => throw const ApiException(404, 'plan_not_found', 'Тариф не найден'));
+        return _promo(plan.price, code);
+      });
+
   @override
   Future<List<SalePlan>> plans() => _run(() {
         _need(Perm.sell);
@@ -367,7 +384,7 @@ class DemoStaffRepository implements StaffRepository {
       });
 
   @override
-  Future<Receipt> sell({required int profileId, required int planId, required String method, int? amount, String comment = '', required String requestId}) => _run(() {
+  Future<Receipt> sell({required int profileId, required int planId, required String method, int? amount, String comment = '', required String requestId, String? promoCode}) => _run(() {
         _need(Perm.sell);
         final cached = _replay[requestId];
         if (cached is Receipt) return cached;
@@ -390,11 +407,12 @@ class DemoStaffRepository implements StaffRepository {
           daysLeft: plan.durationDays,
         );
         memberships.putIfAbsent(profileId, () => []).insert(0, m);
-        final sum = amount ?? plan.price;
+        final promo = promoCode == null || promoCode.trim().isEmpty ? null : _promo(plan.price, promoCode);
+        final sum = promo?.amount ?? amount ?? plan.price;
         final pay = StaffPayment(id: _nextId(), amount: sum, method: method, plan: plan.name, comment: comment, by: _user.name, createdAt: DateTime.now());
         payments.putIfAbsent(profileId, () => []).insert(0, pay);
         todaySales.insert(0, SaleRow(id: pay.id, time: _now, amount: sum, method: method, plan: plan.name, client: c.name, by: _user.name));
-        final r = Receipt(paymentId: pay.id, number: 'BF-${pay.id.toString().padLeft(6, '0')}', createdAt: DateTime.now(), client: c, plan: plan.name, amount: sum, method: method, comment: comment, staff: _user.name, membership: m);
+        final r = Receipt(paymentId: pay.id, number: 'BF-${pay.id.toString().padLeft(6, '0')}', createdAt: DateTime.now(), client: c, plan: plan.name, amount: sum, method: method, comment: comment, staff: _user.name, membership: m, discount: plan.price - sum, promo: promo != null);
         _replay[requestId] = r;
         return r;
       });

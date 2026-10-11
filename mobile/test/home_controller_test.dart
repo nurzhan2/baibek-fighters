@@ -83,13 +83,31 @@ void main() {
     home.dispose();
   });
 
-  test('после отметки главная просит оценить тренировку, оценка снимает запрос', () async {
+  test('оценка тренировки: карточка не сразу, а после задержки; оценка или «не сейчас» снимают её', () async {
     final (session, repo, home) = await setup();
     await repo.simulateScan(session.profileId);
     await home.reload();
-    expect(home.pendingRating, isNotNull);
+    expect(home.ratePrompt, isNull); // сразу после отметки не спрашиваем
+    repo.s.ratingDelay = Duration.zero;
+    await home.reload();
+    expect(home.ratePrompt, isNotNull);
+    expect(home.ratePrompt!.trainerName, isNotNull);
     await home.rate(5, 'огонь');
-    expect(home.pendingRating, isNull);
+    expect(home.ratePrompt, isNull);
+    await home.reload();
+    expect(home.ratePrompt, isNull); // один раз за занятие
+    home.dispose();
+  });
+
+  test('«не сейчас» на карточке оценки больше её не показывает', () async {
+    final (session, repo, home) = await setup();
+    repo.s.ratingDelay = Duration.zero;
+    await repo.simulateScan(session.profileId);
+    await home.reload();
+    expect(home.ratePrompt, isNotNull);
+    await home.dismissRating();
+    await home.reload();
+    expect(home.ratePrompt, isNull);
     home.dispose();
   });
 

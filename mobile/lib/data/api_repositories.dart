@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../models/client_features.dart';
 import '../models/models.dart';
 import 'api_client.dart';
 import 'repositories.dart';
@@ -147,8 +148,12 @@ class ApiGymRepository extends GymRepository {
   Future<Membership> membership(int id) async => Membership.fromJson(await api.get('/memberships/$id') as Map<String, dynamic>);
 
   @override
-  Future<PaymentResult> pay(int planId, int profileId) async {
-    final res = await api.post('/payments', body: {'plan_id': planId, 'profile_id': profileId});
+  Future<PaymentResult> pay(int planId, int profileId, {String? promoCode}) async {
+    final res = await api.post('/payments', body: {
+      'plan_id': planId,
+      'profile_id': profileId,
+      if (promoCode != null && promoCode.isNotEmpty) 'promo_code': promoCode,
+    });
     return PaymentResult(
       Payment.fromJson(res['payment'] as Map<String, dynamic>),
       res['redirect_url'] as String?,
@@ -169,6 +174,64 @@ class ApiGymRepository extends GymRepository {
   Future<void> rate(int attendanceId, int stars, String comment) async {
     await api.post('/attendances/$attendanceId/rating', body: {'stars': stars, 'comment': comment});
   }
+
+  @override
+  Future<void> dismissRating(int attendanceId) async {
+    await api.post('/attendances/$attendanceId/rating/dismiss');
+  }
+
+  @override
+  Future<PromoQuote> promoCheck(int planId, String code) async =>
+      PromoQuote.fromJson(await api.post('/promo/check', body: {'code': code, 'plan_id': planId}) as Map<String, dynamic>);
+
+  @override
+  Future<Gift> buyGift({required int planId, required String recipientName, required String recipientPhone, String message = '', String? promoCode}) async {
+    final res = await api.post('/gifts', body: {
+      'plan_id': planId,
+      'recipient_name': recipientName,
+      'recipient_phone': recipientPhone,
+      'message': message,
+      if (promoCode != null && promoCode.isNotEmpty) 'promo_code': promoCode,
+    });
+    return Gift.fromJson(res['gift'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<GiftsData> gifts() async => GiftsData.fromJson(await api.get('/gifts') as Map<String, dynamic>);
+
+  @override
+  Future<Gift> giftPreview(String code) async => Gift.fromJson(await api.get('/gifts/${Uri.encodeComponent(code.trim())}') as Map<String, dynamic>);
+
+  @override
+  Future<Membership> redeemGift(String code, int profileId) async {
+    final res = await api.post('/gifts/redeem', body: {'code': code.trim(), 'profile_id': profileId});
+    return Membership.fromJson(res['membership'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<TournamentList> tournaments() async => TournamentList.fromJson(await api.get('/tournaments') as Map<String, dynamic>);
+
+  @override
+  Future<Tournament> tournament(int id) async => Tournament.fromJson(await api.get('/tournaments/$id') as Map<String, dynamic>);
+
+  @override
+  Future<void> applyTournament(int id, int profileId, {String weightClass = '', String note = ''}) async {
+    await api.post('/tournaments/$id/apply', body: {'profile_id': profileId, 'weight_class': weightClass, 'note': note});
+  }
+
+  @override
+  Future<void> withdrawTournament(int id, int profileId) async {
+    await api.delete('/tournaments/$id/apply', query: {'profile_id': profileId});
+  }
+
+  @override
+  Future<ResultsBoard> results() async => ResultsBoard.fromJson(await api.get('/results') as Map<String, dynamic>);
+
+  @override
+  Future<Medals> medals(int profileId) async => Medals.fromJson(await api.get('/medals', query: _pid(profileId)) as Map<String, dynamic>);
+
+  @override
+  Future<List<FamilyMember>> family() async => _items(await api.get('/family')).map(FamilyMember.fromJson).toList();
 
   @override
   Future<List<Achievement>> achievements(int profileId) async =>

@@ -52,13 +52,13 @@ class MembershipController extends ProfileScoped {
   bool _buying = false;
   bool get buying => _buying;
 
-  Future<PaymentResult> buy(Plan plan, {int? forProfile}) async {
+  Future<PaymentResult> buy(Plan plan, {int? forProfile, String? promoCode}) async {
     // двойное нажатие «Оплатить» не должно списать деньги дважды
     if (_buying) throw StateError('buy_in_progress');
     _buying = true;
     notifyListeners();
     try {
-      final res = await repo.pay(plan.id, forProfile ?? profileId);
+      final res = await repo.pay(plan.id, forProfile ?? profileId, promoCode: promoCode);
       // оплата уже прошла: сбой обновления списков не должен выглядеть как неудачная оплата
       try {
         await reload(silent: true);

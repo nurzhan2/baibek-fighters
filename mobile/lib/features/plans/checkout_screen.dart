@@ -17,7 +17,9 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/client_features.dart';
 import '../../models/models.dart';
+import 'promo_field.dart';
 
 enum _Phase { form, paying, success }
 
@@ -33,6 +35,7 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   _Phase _phase = _Phase.form;
   int? _forProfile;
+  PromoQuote? _promo; // s18: проверенный сервером промокод
   final _confetti = ConfettiController(duration: const Duration(seconds: 2));
 
   @override
@@ -55,7 +58,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     try {
       // в демо даём «банковской» анимации прокрутиться
       final delay = kDemoMode ? Future<void>.delayed(const Duration(milliseconds: 1600)) : Future<void>.value();
-      await c.buy(plan, forProfile: _forProfile);
+      await c.buy(plan, forProfile: _forProfile, promoCode: _promo?.code);
       await delay;
       if (!mounted) return;
       setState(() => _phase = _Phase.success);
@@ -95,7 +98,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
     _forProfile ??= session.profileId;
     final discount = session.discountPercent;
-    final total = (plan.price * (100 - discount) / 100).round();
+    // промокод и реферальная скидка не суммируются: сумму с промокодом (уже лучшую из двух) считает сервер
+    final total = _promo?.amount ?? (plan.price * (100 - discount) / 100).round();
 
     return Scaffold(
       body: Stack(children: [
@@ -130,7 +134,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 Text('${plan.unlimited ? s.unlimited : s.visitsN(plan.visits!)} · ${s.daysN(plan.durationDays)}', style: AppTheme.caption.copyWith(fontSize: 14)),
                 const SizedBox(height: 16),
                 _line(plan.nameFor(session.lang), formatMoney(plan.price)),
-                if (discount > 0) ...[const SizedBox(height: 10), _line(s.discountApplied(discount.toString()), '−${formatMoney(plan.price - total)}', color: AppColors.warm)],
+                if (_promo != null && _promo!.discount > 0) ...[
+                  const SizedBox(height: 10),
+                  _line(_promo!.promoApplied ? s.s18PromoApplied(_promo!.code) : s.discountApplied(discount.toString()), '−${formatMoney(_promo!.discount)}', color: AppColors.warm),
+                ] else if (discount > 0) ...[const SizedBox(height: 10), _line(s.discountApplied(discount.toString()), '−${formatMoney(plan.price - total)}', color: AppColors.warm)],
                 const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: AppColors.surface3)),
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text(s.payTotal, style: AppTheme.title(16, color: AppColors.text2)),
@@ -139,6 +146,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ]),
               ]),
             ),
+            const SizedBox(height: 12),
+            PromoField(planId: plan.id, quote: _promo, onChanged: (q) => setState(() => _promo = q)),
             if (session.hasChildren) ...[
               SectionTitle(s.forProfile, padding: const EdgeInsets.fromLTRB(0, AppSizes.section, 0, 12)),
               for (final p in session.profiles)

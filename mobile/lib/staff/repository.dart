@@ -1,4 +1,5 @@
 import '../data/api_client.dart';
+import '../models/client_features.dart';
 import 'models.dart';
 
 /// Всё, что нужно приложению сотрудника. Боевая реализация — [ApiStaffRepository] (/api/v1/staff/*),
@@ -19,7 +20,10 @@ abstract class StaffRepository {
   Future<StaffNote> addNote(int profileId, String text);
 
   Future<List<SalePlan>> plans();
-  Future<Receipt> sell({required int profileId, required int planId, required String method, int? amount, String comment = '', required String requestId});
+  Future<Receipt> sell({required int profileId, required int planId, required String method, int? amount, String comment = '', required String requestId, String? promoCode});
+
+  /// s18: проверка промокода до продажи — сумму со скидкой считает сервер.
+  Future<PromoQuote> checkPromo({required int planId, required String code, int? profileId});
 
   Future<TodayData> today();
   Future<ClassesDay> classes();
@@ -96,7 +100,7 @@ class ApiStaffRepository implements StaffRepository {
       ((_m(await api.get('/staff/plans'))['items'] as List?) ?? const []).cast<Map<String, dynamic>>().map(SalePlan.fromJson).toList();
 
   @override
-  Future<Receipt> sell({required int profileId, required int planId, required String method, int? amount, String comment = '', required String requestId}) async =>
+  Future<Receipt> sell({required int profileId, required int planId, required String method, int? amount, String comment = '', required String requestId, String? promoCode}) async =>
       Receipt.fromJson(_m(await api.post('/staff/sales', body: {
         'profile_id': profileId,
         'plan_id': planId,
@@ -104,7 +108,12 @@ class ApiStaffRepository implements StaffRepository {
         'amount': ?amount,
         'comment': comment,
         'request_id': requestId,
+        if (promoCode != null && promoCode.isNotEmpty) 'promo_code': promoCode,
       })));
+
+  @override
+  Future<PromoQuote> checkPromo({required int planId, required String code, int? profileId}) async =>
+      PromoQuote.fromJson(_m(await api.post('/staff/promo/check', body: {'code': code, 'plan_id': planId, 'profile_id': ?profileId})));
 
   @override
   Future<TodayData> today() async => TodayData.fromJson(_m(await api.get('/staff/today')));

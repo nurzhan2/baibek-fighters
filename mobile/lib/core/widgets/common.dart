@@ -28,6 +28,7 @@ IconData iconByName(String? name, {IconData fallback = Iconsax.weight_1_copy}) {
     'military_tech': Iconsax.medal_star_copy,
     'workspace_premium': Iconsax.crown_copy,
     'emoji_events': Iconsax.cup_copy,
+    'sports': Iconsax.medal_copy,
     'local_fire_department': Iconsax.flash_1_copy,
     'whatshot': Iconsax.flash_1_copy,
     'calendar_month': Iconsax.calendar_1_copy,

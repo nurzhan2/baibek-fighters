@@ -1,4 +1,5 @@
 import '../core/format.dart';
+import 'client_features.dart';
 
 int _i(dynamic v, [int d = 0]) => (v as num?)?.toInt() ?? d;
 double? _d(dynamic v) => (v as num?)?.toDouble();
@@ -622,6 +623,10 @@ class HomeData {
   final List<NewsItem> news;
   final int unreadNotifications;
   final int totalVisits;
+  /// s18: праздничная карточка, «Как прошла тренировка?», подарки на номер клиента, ещё не активированные
+  final BirthdayCard? birthday;
+  final RatePrompt? ratePrompt;
+  final int giftsReceived;
 
   const HomeData({
     required this.profile,
@@ -633,6 +638,9 @@ class HomeData {
     this.news = const [],
     this.unreadNotifications = 0,
     this.totalVisits = 0,
+    this.birthday,
+    this.ratePrompt,
+    this.giftsReceived = 0,
   });
 
   factory HomeData.fromJson(Map<String, dynamic> j) => HomeData(
@@ -645,10 +653,17 @@ class HomeData {
         news: _list(j['news']).map(NewsItem.fromJson).toList(),
         unreadNotifications: _i(j['unread_notifications']),
         totalVisits: _i(j['total_visits']),
+        birthday: j['birthday'] == null ? null : BirthdayCard.fromJson(j['birthday'] as Map<String, dynamic>),
+        ratePrompt: j['rate_prompt'] == null ? null : RatePrompt.fromJson(j['rate_prompt'] as Map<String, dynamic>),
+        giftsReceived: _i(j['gifts_received']),
       );
 
-  HomeData copyWith({Membership? membership, Streak? streak, List<WeekDay>? week, int? totalVisits, int? unreadNotifications, Profile? profile}) =>
+  /// [clearRatePrompt] — карточку оценки закрыли (оценили или «не сейчас»).
+  HomeData copyWith({Membership? membership, Streak? streak, List<WeekDay>? week, int? totalVisits, int? unreadNotifications, Profile? profile, bool clearRatePrompt = false, int? giftsReceived}) =>
       HomeData(
+        birthday: birthday,
+        ratePrompt: clearRatePrompt ? null : ratePrompt,
+        giftsReceived: giftsReceived ?? this.giftsReceived,
         profile: profile ?? this.profile,
         membership: membership ?? this.membership,
         membershipsCount: membershipsCount,
@@ -803,8 +818,13 @@ class Payment {
   final String status;
   final DateTime? createdAt;
   final DateTime? paidAt;
+  /// s18: скидка в тенге (промокод/реферальная) и платёж за подарок
+  final int discount;
+  final bool gift;
 
   const Payment({
+    this.discount = 0,
+    this.gift = false,
     required this.id,
     required this.profileId,
     this.planId,
@@ -828,6 +848,8 @@ class Payment {
         status: _s(j['status'], 'paid'),
         createdAt: j['created_at'] == null ? null : DateTime.tryParse(_s(j['created_at'])),
         paidAt: j['paid_at'] == null ? null : DateTime.tryParse(_s(j['paid_at'])),
+        discount: _i(j['discount']),
+        gift: j['gift'] == true,
       );
 }
 

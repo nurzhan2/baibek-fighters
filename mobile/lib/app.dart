@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'controllers/ai_controller.dart';
+import 'controllers/club_controller.dart';
 import 'controllers/gamification_controller.dart';
 import 'controllers/home_controller.dart';
 import 'controllers/extras_controller.dart';
@@ -135,6 +136,10 @@ class _BaibekAppState extends State<BaibekApp> with WidgetsBindingObserver {
           return n;
         }),
         ChangeNotifierProvider(create: (c) => ExtrasController(c.read<SessionController>(), repo)),
+        // s18: соревнования, семья, подарки
+        ChangeNotifierProvider(create: (c) => CompetitionsController(c.read<SessionController>(), repo)),
+        ChangeNotifierProvider(create: (c) => FamilyController(c.read<SessionController>(), repo)),
+        ChangeNotifierProvider(create: (c) => GiftsController(c.read<SessionController>(), repo)),
         ChangeNotifierProvider(create: (c) => AiController(c.read<SessionController>(), widget.deps.ai)),
         // lazy: false — слушать поток покупок надо с запуска: незавершённая покупка прошлого сеанса приходит сразу
         ChangeNotifierProvider(lazy: false, create: (c) => SubscriptionController(c.read<AiController>(), widget.deps.ai, widget.deps.iap)),

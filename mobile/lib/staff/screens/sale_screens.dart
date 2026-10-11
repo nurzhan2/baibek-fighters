@@ -13,6 +13,7 @@ import '../../core/widgets/forms.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/client_features.dart';
 import '../controllers.dart';
 import '../models.dart';
 import '../repository.dart';
@@ -44,6 +45,9 @@ class _SaleScreenState extends State<SaleScreen> {
   String _method = SaleMethod.cash;
   final _amount = TextEditingController();
   final _comment = TextEditingController();
+  final _promoCode = TextEditingController();
+  PromoQuote? _promo; // s18: промокод применён — сумму считает сервер, поле суммы заблокировано
+  bool _promoBusy = false;
   bool _busy = false;
 
   /// Одна продажа = один request_id: повтор после обрыва связи вернёт тот же чек, а не второй платёж.
@@ -54,7 +58,34 @@ class _SaleScreenState extends State<SaleScreen> {
     _plans.dispose();
     _amount.dispose();
     _comment.dispose();
+    _promoCode.dispose();
     super.dispose();
+  }
+
+  Future<void> _applyPromo() async {
+    final code = _promoCode.text.trim();
+    if (code.isEmpty || _plan == null) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _promoBusy = true);
+    try {
+      final q = await context.read<StaffRepository>().checkPromo(planId: _plan!.id, code: code, profileId: _client?.id);
+      if (!mounted) return;
+      setState(() {
+        _promo = q;
+        _amount.text = formatNum(q.amount);
+        _requestId = newRequestId(); // другая сумма — другая продажа
+      });
+    } catch (e) {
+      if (mounted) showStaffError(context, e);
+    } finally {
+      if (mounted) setState(() => _promoBusy = false);
+    }
+  }
+
+  void _clearPromo({bool resetAmount = true}) {
+    _promo = null;
+    _promoCode.clear();
+    if (resetAmount && _plan != null) _amount.text = formatNum(_plan!.price);
   }
 
   int? get _sum => int.tryParse(_amount.text.replaceAll(RegExp(r'\D'), ''));
@@ -64,9 +95,12 @@ class _SaleScreenState extends State<SaleScreen> {
     HapticFeedback.selectionClick();
     setState(() {
       // другой тариф — другая продажа: прежний request_id вернул бы чек прошлой попытки
-      if (_plan?.id != p.id) _requestId = newRequestId();
+      if (_plan?.id != p.id) {
+        _requestId = newRequestId();
+        _clearPromo(resetAmount: false); // промокод проверяли для другого тарифа
+      }
       _plan = p;
-      _amount.text = formatNum(p.price);
+      _amount.text = formatNum(_promo?.amount ?? p.price);
     });
   }
 
@@ -76,7 +110,10 @@ class _SaleScreenState extends State<SaleScreen> {
     ));
     if (picked != null && mounted) {
       setState(() {
-        if (_client?.id != picked.id) _requestId = newRequestId(); // другой клиент — другая продажа
+        if (_client?.id != picked.id) {
+          _requestId = newRequestId(); // другой клиент — другая продажа
+          if (_promo != null) _clearPromo(); // лимиты «на человека» проверялись для прежнего клиента
+        }
         _client = picked;
       });
     }
@@ -102,6 +139,7 @@ class _SaleScreenState extends State<SaleScreen> {
             amount: _sum,
             comment: _comment.text.trim(),
             requestId: _requestId,
+            promoCode: _promo?.code,
           );
       if (!mounted) return;
       HapticFeedback.mediumImpact();
@@ -169,6 +207,32 @@ class _SaleScreenState extends State<SaleScreen> {
                 prefix: const Icon(Iconsax.money_3_copy, size: 20),
                 onChanged: (_) => setState(() {}),
               ),
+              if (_plan != null) ...[
+                const SizedBox(height: 14),
+                if (_promo == null)
+                  Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Expanded(
+                      child: LabeledField(
+                        label: s.s18PromoHint,
+                        controller: _promoCode,
+                        capitalization: TextCapitalization.characters,
+                        prefix: const Icon(Iconsax.discount_shape_copy, size: 20),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(width: 120, child: PrimaryButton(label: s.s18PromoApply, loading: _promoBusy, onTap: _applyPromo)),
+                  ])
+                else
+                  AppCard(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+                    child: Row(children: [
+                      Icon(Iconsax.discount_shape_copy, color: AppColors.lime),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text('${s.s18PromoApplied(_promo!.code)} · −${formatMoney(_promo!.discount)}', style: AppTheme.title(15, w: FontWeight.w500))),
+                      IconButton(tooltip: s.s18PromoRemove, onPressed: () => setState(_clearPromo), icon: const Icon(Iconsax.close_circle_copy, color: AppColors.text2)),
+                    ]),
+                  ),
+              ],
               const SizedBox(height: 14),
               LabeledField(label: s.stSellComment, controller: _comment, hint: s.stSellCommentHint, prefix: const Icon(Iconsax.note_1_copy, size: 20)),
             ]),
@@ -319,6 +383,7 @@ class ReceiptScreen extends StatelessWidget {
                     KeyValueRow(icon: saleMethodIcon(r.method), label: s.stSellMethod, value: saleMethodLabel(s, r.method)),
                     if (r.staff != null) KeyValueRow(icon: Iconsax.profile_circle_copy, label: s.stReceiptStaff, value: r.staff!),
                     if (r.comment.isNotEmpty) KeyValueRow(icon: Iconsax.note_1_copy, label: s.stSellComment, value: r.comment),
+                    if (r.discount > 0) KeyValueRow(icon: Iconsax.discount_shape_copy, label: r.promo ? s.s18PromoHint : s.s18Discount, value: '−${formatMoney(r.discount)}'),
                     const Divider(height: 22),
                     KeyValueRow(label: s.stTotal, value: formatMoney(r.amount), strong: true),
                   ]),

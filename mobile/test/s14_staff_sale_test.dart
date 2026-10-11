@@ -16,10 +16,10 @@ class _SellFlaky extends DemoStaffRepository {
   int fails = 2;
 
   @override
-  Future<Receipt> sell({required int profileId, required int planId, required String method, int? amount, String comment = '', required String requestId}) async {
+  Future<Receipt> sell({required int profileId, required int planId, required String method, int? amount, String comment = '', required String requestId, String? promoCode}) async {
     calls.add((planId, requestId));
     if (fails-- > 0) throw const ApiException(0, 'network', 'Нет соединения с сервером');
-    return super.sell(profileId: profileId, planId: planId, method: method, amount: amount, comment: comment, requestId: requestId);
+    return super.sell(profileId: profileId, planId: planId, method: method, amount: amount, comment: comment, requestId: requestId, promoCode: promoCode);
   }
 }
 

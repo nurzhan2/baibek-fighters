@@ -8,9 +8,12 @@ import 'features/achievements/achievements_screen.dart';
 import 'features/ai/assistant_screen.dart';
 import 'features/ai/paywall_screen.dart';
 import 'features/auth/login_screen.dart';
+import 'features/competitions/competitions_screen.dart';
 import 'features/extras/referral_screen.dart';
 import 'features/extras/trainers_screen.dart';
 import 'features/extras/trial_screen.dart';
+import 'features/family/family_screen.dart';
+import 'features/gifts/gift_screens.dart';
 import 'features/home/home_screen.dart';
 import 'features/home/news_screen.dart';
 import 'features/memberships/history_screen.dart';
@@ -103,6 +106,11 @@ GoRouter buildRouter(SessionController session) {
       GoRoute(path: '/trial', pageBuilder: (c, s) => _page(s, const TrialScreen())),
       GoRoute(path: '/referral', pageBuilder: (c, s) => _page(s, const ReferralScreen())),
       GoRoute(path: '/children', pageBuilder: (c, s) => _page(s, const ChildrenScreen())),
+      // s18: соревнования, семья, подарки
+      GoRoute(path: '/competitions', pageBuilder: (c, s) => _page(s, CompetitionsScreen(initialTab: s.uri.queryParameters['tab'] == 'results' ? 1 : 0))),
+      GoRoute(path: '/family', pageBuilder: (c, s) => _page(s, const FamilyScreen())),
+      GoRoute(path: '/gifts', pageBuilder: (c, s) => _page(s, GiftsScreen(openRedeem: s.uri.queryParameters['redeem'] == '1'))),
+      GoRoute(path: '/gift/buy/:planId', redirect: (c, s) => int.tryParse(s.pathParameters['planId'] ?? '') == null ? '/plans' : null, pageBuilder: (c, s) => _page(s, GiftBuyScreen(planId: int.parse(s.pathParameters['planId']!)), fromBottom: true)),
       GoRoute(path: '/edit-profile/:id', redirect: (c, s) => int.tryParse(s.pathParameters['id'] ?? '') == null ? '/home' : null, pageBuilder: (c, s) => _page(s, EditProfileScreen(profileId: int.parse(s.pathParameters['id']!)))),
     ],
     errorBuilder: (context, state) => const Scaffold(backgroundColor: AppColors.bg, body: Center(child: Text('404'))),

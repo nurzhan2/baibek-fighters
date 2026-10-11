@@ -277,8 +277,11 @@ class Receipt {
   final String? staff;
   final Membership? membership;
   final bool replayed;
+  /// s18: скидка в тенге и была ли она по промокоду
+  final int discount;
+  final bool promo;
 
-  const Receipt({required this.paymentId, required this.number, this.createdAt, required this.client, this.plan, required this.amount, required this.method, this.comment = '', this.staff, this.membership, this.replayed = false});
+  const Receipt({required this.paymentId, required this.number, this.createdAt, required this.client, this.plan, required this.amount, required this.method, this.comment = '', this.staff, this.membership, this.replayed = false, this.discount = 0, this.promo = false});
 
   factory Receipt.fromJson(Map<String, dynamic> j) => Receipt(
         paymentId: _i(j['payment_id']),
@@ -292,6 +295,8 @@ class Receipt {
         staff: j['staff'] as String?,
         membership: _map(j['membership']) == null ? null : Membership.fromJson(_map(j['membership'])!),
         replayed: j['replayed'] == true,
+        discount: _i(j['discount']),
+        promo: j['promo'] == true,
       );
 }
 

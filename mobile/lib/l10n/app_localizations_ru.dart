@@ -2351,4 +2351,352 @@ class SRu extends S {
 
   @override
   String get updateButton => 'Обновить';
+
+  @override
+  String get s18RateTitle => 'Как прошла тренировка?';
+
+  @override
+  String get s18RateAnon => 'Анонимно: тренер видит только средний балл';
+
+  @override
+  String get s18RateLater => 'Не сейчас';
+
+  @override
+  String get s18RateClose => 'Скрыть оценку';
+
+  @override
+  String get s18BirthdayTag => 'День рождения';
+
+  @override
+  String get s18GiftWaitingTitle => 'Вам подарили абонемент!';
+
+  @override
+  String get s18GiftWaitingSub => 'Нажмите, чтобы активировать';
+
+  @override
+  String get s18WhoseProfile => 'Чей кабинет показать';
+
+  @override
+  String get s18Me => 'Вы';
+
+  @override
+  String get s18Competitions => 'Соревнования';
+
+  @override
+  String get s18CompetitionsSub => 'Турниры и результаты зала';
+
+  @override
+  String get s18Family => 'Семья';
+
+  @override
+  String get s18FamilySub => 'Абонементы, посещения и QR детей';
+
+  @override
+  String get s18GiftPlan => 'Подарить абонемент';
+
+  @override
+  String get s18GiftPlanSub => 'Код и открытка для друга';
+
+  @override
+  String get s18PromoHave => 'Есть промокод?';
+
+  @override
+  String get s18PromoHint => 'Промокод';
+
+  @override
+  String get s18PromoApply => 'Применить';
+
+  @override
+  String s18PromoApplied(String code) {
+    return 'Промокод $code';
+  }
+
+  @override
+  String get s18PromoReferralBetter =>
+      'Реферальная скидка выгоднее — применили её';
+
+  @override
+  String get s18PromoRemove => 'Убрать промокод';
+
+  @override
+  String get s18Discount => 'Скидка';
+
+  @override
+  String get s18GiftThis => 'В подарок';
+
+  @override
+  String get s18GiftTitle => 'Абонемент в подарок';
+
+  @override
+  String get s18GiftRecipientName => 'Имя получателя';
+
+  @override
+  String get s18GiftRecipientPhone => 'Телефон получателя';
+
+  @override
+  String get s18GiftMessage => 'Поздравление';
+
+  @override
+  String get s18GiftMessageHint => 'С днём рождения! Ждём тебя на тренировке';
+
+  @override
+  String get s18GiftHow =>
+      'После оплаты вы получите код и ссылку. Получатель активирует абонемент в своём приложении — срок начнётся со дня активации.';
+
+  @override
+  String get s18ErrRecipient => 'Укажите имя и телефон получателя';
+
+  @override
+  String get s18GiftReadyTitle => 'Подарок готов!';
+
+  @override
+  String s18GiftReadySub(String name) {
+    return 'Отправьте $name код или ссылку';
+  }
+
+  @override
+  String get s18GiftCode => 'Код подарка';
+
+  @override
+  String s18GiftActivateUntil(String date) {
+    return 'Активировать до $date';
+  }
+
+  @override
+  String get s18Copy => 'Скопировать';
+
+  @override
+  String get s18Copied => 'Скопировано';
+
+  @override
+  String get s18SendWhatsapp => 'Отправить в WhatsApp';
+
+  @override
+  String s18GiftShareText(String plan, String code, String link) {
+    return 'Вам подарок — абонемент «$plan»! Код: $code. Активируйте в приложении зала: $link';
+  }
+
+  @override
+  String get s18GiftsTitle => 'Подарки';
+
+  @override
+  String get s18GiftsSent => 'Я подарил';
+
+  @override
+  String get s18GiftsReceived => 'Мне подарили';
+
+  @override
+  String get s18GiftsEmpty => 'Подарков пока нет';
+
+  @override
+  String get s18GiftsEmptySub =>
+      'Откройте тариф и нажмите «В подарок» — другу придёт код';
+
+  @override
+  String s18GiftTo(String name) {
+    return 'Для: $name';
+  }
+
+  @override
+  String get s18GiftStActive => 'Ждёт активации';
+
+  @override
+  String get s18GiftStRedeemed => 'Активирован';
+
+  @override
+  String get s18GiftStExpired => 'Срок истёк';
+
+  @override
+  String get s18GiftStCancelled => 'Отменён';
+
+  @override
+  String get s18RedeemGift => 'Активировать подарок';
+
+  @override
+  String get s18RedeemHint => 'Код с открытки, например K7MP-2XQ9';
+
+  @override
+  String get s18RedeemCheck => 'Проверить код';
+
+  @override
+  String s18RedeemFrom(String name) {
+    return 'От: $name';
+  }
+
+  @override
+  String get s18RedeemFor => 'Кому активировать';
+
+  @override
+  String get s18RedeemDo => 'Активировать';
+
+  @override
+  String get s18RedeemDone => 'Абонемент активирован!';
+
+  @override
+  String get s18RedeemDoneSub => 'Срок начался сегодня. Хороших тренировок!';
+
+  @override
+  String get s18MyGifts => 'Мои подарки';
+
+  @override
+  String get s18CompTournaments => 'Турниры';
+
+  @override
+  String get s18CompResults => 'Результаты';
+
+  @override
+  String get s18CompEmpty => 'Ближайших турниров пока нет';
+
+  @override
+  String get s18CompEmptySub => 'Тренер добавит турнир — он появится здесь';
+
+  @override
+  String s18GoingN(String n) {
+    return 'От зала едут: $n';
+  }
+
+  @override
+  String get s18ApplyBtn => 'Я участвую';
+
+  @override
+  String get s18Applied => 'Заявка у тренера';
+
+  @override
+  String get s18Going => 'Участие подтверждено';
+
+  @override
+  String get s18Declined => 'В этот раз без участия';
+
+  @override
+  String get s18Withdraw => 'Отозвать заявку';
+
+  @override
+  String s18ApplyUntil(String date) {
+    return 'Заявки до $date';
+  }
+
+  @override
+  String get s18ApplyClosed => 'Заявки закрыты';
+
+  @override
+  String get s18Regulations => 'Положение турнира';
+
+  @override
+  String get s18WeightClass => 'Вес / категория (необязательно)';
+
+  @override
+  String get s18ApplySent => 'Заявка отправлена тренеру';
+
+  @override
+  String get s18WhoApplies => 'Кто участвует';
+
+  @override
+  String get s18GoingList => 'Едут от зала';
+
+  @override
+  String get s18Past => 'Прошедшие';
+
+  @override
+  String get s18ResultsEmpty => 'Результатов пока нет';
+
+  @override
+  String get s18ResultsEmptySub =>
+      'После турнира тренер внесёт результаты бойцов зала — медали появятся и в ачивках';
+
+  @override
+  String get s18MedalTable => 'Медальный зачёт';
+
+  @override
+  String get s18LatestResults => 'Последние результаты';
+
+  @override
+  String get s18Place1 => '1 место';
+
+  @override
+  String get s18Place2 => '2 место';
+
+  @override
+  String get s18Place3 => '3 место';
+
+  @override
+  String get s18Participation => 'Участие';
+
+  @override
+  String get s18MyMedals => 'Мои медали';
+
+  @override
+  String s18MedalsSummary(String g, String s, String b) {
+    return 'Золото $g · серебро $s · бронза $b';
+  }
+
+  @override
+  String get s18FamilyTitle => 'Семья';
+
+  @override
+  String get s18CheckedToday => 'Сегодня на тренировке';
+
+  @override
+  String s18LastVisit(String date) {
+    return 'Последнее посещение: $date';
+  }
+
+  @override
+  String get s18NoVisits => 'Посещений ещё не было';
+
+  @override
+  String s18VisitsMonth(String n) {
+    return 'В этом месяце: $n';
+  }
+
+  @override
+  String get s18BuyFor => 'Абонемент';
+
+  @override
+  String get s18Visits => 'Посещения';
+
+  @override
+  String get s18FamilyNoKids =>
+      'Добавьте ребёнка — у него будет свой QR, абонемент и уведомления о посещениях';
+
+  @override
+  String get errPromoNotFound => 'Такого промокода нет';
+
+  @override
+  String get errPromoExpired => 'Срок действия промокода закончился';
+
+  @override
+  String get errPromoNotStarted => 'Промокод ещё не начал действовать';
+
+  @override
+  String get errPromoInactive => 'Промокод больше не действует';
+
+  @override
+  String get errPromoNotApplicable => 'Промокод не действует на этот тариф';
+
+  @override
+  String get errPromoExhausted =>
+      'Промокод уже использовали максимальное число раз';
+
+  @override
+  String get errPromoUsed => 'Вы уже использовали этот промокод';
+
+  @override
+  String get errPromoNewOnly => 'Промокод только для новых клиентов';
+
+  @override
+  String get errGiftNotFound => 'Подарок с таким кодом не найден';
+
+  @override
+  String get errGiftRedeemed => 'Этот подарок уже активирован';
+
+  @override
+  String get errGiftExpired =>
+      'Срок активации подарка истёк — обратитесь в зал';
+
+  @override
+  String get errApplyClosed => 'Заявки на этот турнир уже не принимаются';
+
+  @override
+  String get errEntryConfirmed =>
+      'Тренер уже подтвердил участие — отказаться можно через тренера';
 }

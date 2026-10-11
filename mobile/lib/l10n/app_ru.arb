@@ -1244,5 +1244,200 @@
   "exportDemoNA": "В демо-режиме недоступно",
   "updateTitle": "Обновите приложение",
   "updateBody": "Эта версия больше не поддерживается. Установите свежую версию из магазина, чтобы продолжить.",
-  "updateButton": "Обновить"
+  "updateButton": "Обновить",
+  "s18RateTitle": "Как прошла тренировка?",
+  "s18RateAnon": "Анонимно: тренер видит только средний балл",
+  "s18RateLater": "Не сейчас",
+  "s18RateClose": "Скрыть оценку",
+  "s18BirthdayTag": "День рождения",
+  "s18GiftWaitingTitle": "Вам подарили абонемент!",
+  "s18GiftWaitingSub": "Нажмите, чтобы активировать",
+  "s18WhoseProfile": "Чей кабинет показать",
+  "s18Me": "Вы",
+  "s18Competitions": "Соревнования",
+  "s18CompetitionsSub": "Турниры и результаты зала",
+  "s18Family": "Семья",
+  "s18FamilySub": "Абонементы, посещения и QR детей",
+  "s18GiftPlan": "Подарить абонемент",
+  "s18GiftPlanSub": "Код и открытка для друга",
+  "s18PromoHave": "Есть промокод?",
+  "s18PromoHint": "Промокод",
+  "s18PromoApply": "Применить",
+  "s18PromoApplied": "Промокод {code}",
+  "@s18PromoApplied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "s18PromoReferralBetter": "Реферальная скидка выгоднее — применили её",
+  "s18PromoRemove": "Убрать промокод",
+  "s18Discount": "Скидка",
+  "s18GiftThis": "В подарок",
+  "s18GiftTitle": "Абонемент в подарок",
+  "s18GiftRecipientName": "Имя получателя",
+  "s18GiftRecipientPhone": "Телефон получателя",
+  "s18GiftMessage": "Поздравление",
+  "s18GiftMessageHint": "С днём рождения! Ждём тебя на тренировке",
+  "s18GiftHow": "После оплаты вы получите код и ссылку. Получатель активирует абонемент в своём приложении — срок начнётся со дня активации.",
+  "s18ErrRecipient": "Укажите имя и телефон получателя",
+  "s18GiftReadyTitle": "Подарок готов!",
+  "s18GiftReadySub": "Отправьте {name} код или ссылку",
+  "@s18GiftReadySub": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "s18GiftCode": "Код подарка",
+  "s18GiftActivateUntil": "Активировать до {date}",
+  "@s18GiftActivateUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "s18Copy": "Скопировать",
+  "s18Copied": "Скопировано",
+  "s18SendWhatsapp": "Отправить в WhatsApp",
+  "s18GiftShareText": "Вам подарок — абонемент «{plan}»! Код: {code}. Активируйте в приложении зала: {link}",
+  "@s18GiftShareText": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "s18GiftsTitle": "Подарки",
+  "s18GiftsSent": "Я подарил",
+  "s18GiftsReceived": "Мне подарили",
+  "s18GiftsEmpty": "Подарков пока нет",
+  "s18GiftsEmptySub": "Откройте тариф и нажмите «В подарок» — другу придёт код",
+  "s18GiftTo": "Для: {name}",
+  "@s18GiftTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "s18GiftStActive": "Ждёт активации",
+  "s18GiftStRedeemed": "Активирован",
+  "s18GiftStExpired": "Срок истёк",
+  "s18GiftStCancelled": "Отменён",
+  "s18RedeemGift": "Активировать подарок",
+  "s18RedeemHint": "Код с открытки, например K7MP-2XQ9",
+  "s18RedeemCheck": "Проверить код",
+  "s18RedeemFrom": "От: {name}",
+  "@s18RedeemFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "s18RedeemFor": "Кому активировать",
+  "s18RedeemDo": "Активировать",
+  "s18RedeemDone": "Абонемент активирован!",
+  "s18RedeemDoneSub": "Срок начался сегодня. Хороших тренировок!",
+  "s18MyGifts": "Мои подарки",
+  "s18CompTournaments": "Турниры",
+  "s18CompResults": "Результаты",
+  "s18CompEmpty": "Ближайших турниров пока нет",
+  "s18CompEmptySub": "Тренер добавит турнир — он появится здесь",
+  "s18GoingN": "От зала едут: {n}",
+  "@s18GoingN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "s18ApplyBtn": "Я участвую",
+  "s18Applied": "Заявка у тренера",
+  "s18Going": "Участие подтверждено",
+  "s18Declined": "В этот раз без участия",
+  "s18Withdraw": "Отозвать заявку",
+  "s18ApplyUntil": "Заявки до {date}",
+  "@s18ApplyUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "s18ApplyClosed": "Заявки закрыты",
+  "s18Regulations": "Положение турнира",
+  "s18WeightClass": "Вес / категория (необязательно)",
+  "s18ApplySent": "Заявка отправлена тренеру",
+  "s18WhoApplies": "Кто участвует",
+  "s18GoingList": "Едут от зала",
+  "s18Past": "Прошедшие",
+  "s18ResultsEmpty": "Результатов пока нет",
+  "s18ResultsEmptySub": "После турнира тренер внесёт результаты бойцов зала — медали появятся и в ачивках",
+  "s18MedalTable": "Медальный зачёт",
+  "s18LatestResults": "Последние результаты",
+  "s18Place1": "1 место",
+  "s18Place2": "2 место",
+  "s18Place3": "3 место",
+  "s18Participation": "Участие",
+  "s18MyMedals": "Мои медали",
+  "s18MedalsSummary": "Золото {g} · серебро {s} · бронза {b}",
+  "@s18MedalsSummary": {
+    "placeholders": {
+      "g": {
+        "type": "String"
+      },
+      "s": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "s18FamilyTitle": "Семья",
+  "s18CheckedToday": "Сегодня на тренировке",
+  "s18LastVisit": "Последнее посещение: {date}",
+  "@s18LastVisit": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "s18NoVisits": "Посещений ещё не было",
+  "s18VisitsMonth": "В этом месяце: {n}",
+  "@s18VisitsMonth": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "s18BuyFor": "Абонемент",
+  "s18Visits": "Посещения",
+  "s18FamilyNoKids": "Добавьте ребёнка — у него будет свой QR, абонемент и уведомления о посещениях",
+  "errPromoNotFound": "Такого промокода нет",
+  "errPromoExpired": "Срок действия промокода закончился",
+  "errPromoNotStarted": "Промокод ещё не начал действовать",
+  "errPromoInactive": "Промокод больше не действует",
+  "errPromoNotApplicable": "Промокод не действует на этот тариф",
+  "errPromoExhausted": "Промокод уже использовали максимальное число раз",
+  "errPromoUsed": "Вы уже использовали этот промокод",
+  "errPromoNewOnly": "Промокод только для новых клиентов",
+  "errGiftNotFound": "Подарок с таким кодом не найден",
+  "errGiftRedeemed": "Этот подарок уже активирован",
+  "errGiftExpired": "Срок активации подарка истёк — обратитесь в зал",
+  "errApplyClosed": "Заявки на этот турнир уже не принимаются",
+  "errEntryConfirmed": "Тренер уже подтвердил участие — отказаться можно через тренера"
 }

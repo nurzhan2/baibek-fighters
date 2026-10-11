@@ -1,30 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../controllers/home_controller.dart';
 import '../../core/errors.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/common.dart';
 import '../../core/widgets/pressable.dart';
 import '../../l10n/app_localizations.dart';
 
-/// Оценка тренировки сразу после отметки (ТЗ 4.9): 1–5 звёзд + комментарий.
-Future<void> showRatingSheet(BuildContext context, HomeController c) async {
-  final a = c.pendingRating;
-  if (a == null) return;
-  await showAppSheet<void>(
-    context,
-    builder: (_) => RatingForm(
-      title: a.section?.name ?? '',
-      onSubmit: (stars, comment) => c.rate(stars, comment),
-    ),
-  );
-  // закрыли шторку без оценки — больше не навязываем
-  if (c.pendingRating != null) c.dismissRating();
-}
-
+/// Оценка тренировки из истории посещений (ТЗ 4.9): 1–5 звёзд + комментарий. На главной — карточка [RateCard] (s18).
 class RatingForm extends StatefulWidget {
   final String title;
   final Future<void> Function(int stars, String comment) onSubmit;

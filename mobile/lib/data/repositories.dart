@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../models/client_features.dart';
 import '../models/models.dart';
 
 /// Ответ /app/config: новый JSON или «не изменилось» (304 по ETag — трафик не тратится).
@@ -54,12 +55,14 @@ abstract class GymRepository {
   // абонементы и оплата
   Future<List<Membership>> memberships(int profileId);
   Future<Membership> membership(int id);
-  Future<PaymentResult> pay(int planId, int profileId);
+  Future<PaymentResult> pay(int planId, int profileId, {String? promoCode});
   Future<List<Payment>> payments(int profileId);
 
   // посещения, стрик, геймификация
   Future<AttendancePage> attendances(int profileId, {int limit = 50, int offset = 0});
   Future<void> rate(int attendanceId, int stars, String comment);
+  /// «Не сейчас» на карточке оценки — больше об этом занятии не спрашиваем (s18).
+  Future<void> dismissRating(int attendanceId);
   Future<List<Achievement>> achievements(int profileId);
   Future<Leaderboard> leaderboard({int? sectionId, String? month, int? profileId});
 
@@ -84,6 +87,20 @@ abstract class GymRepository {
   Future<void> addWeight(int profileId, {required double weightKg, String? date, Map<String, double>? measurements, String? note});
   Future<void> deleteWeight(int id);
   Future<TargetResult> setTarget(int profileId, {double? targetWeightKg, String? targetDate, String? weightClass});
+
+  // s18: промокоды, подарки, соревнования, семья
+  Future<PromoQuote> promoCheck(int planId, String code);
+  Future<Gift> buyGift({required int planId, required String recipientName, required String recipientPhone, String message = '', String? promoCode});
+  Future<GiftsData> gifts();
+  Future<Gift> giftPreview(String code);
+  Future<Membership> redeemGift(String code, int profileId);
+  Future<TournamentList> tournaments();
+  Future<Tournament> tournament(int id);
+  Future<void> applyTournament(int id, int profileId, {String weightClass = '', String note = ''});
+  Future<void> withdrawTournament(int id, int profileId);
+  Future<ResultsBoard> results();
+  Future<Medals> medals(int profileId);
+  Future<List<FamilyMember>> family();
 
   /// Только демо: имитация скана администратором. В боевом режиме отметку ставит сканер зала.
   Future<void> simulateScan(int profileId) async {}

@@ -81,11 +81,23 @@ class _PlansScreenState extends State<PlansScreen> {
                               onChanged: (v) => c.setSectionFilter(v == 0 ? null : v),
                             ),
                           const SizedBox(height: 16),
+                          // s18: подарочный абонемент — активировать код с открытки
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 16),
+                            child: ListRow(
+                              icon: Iconsax.gift_copy,
+                              title: s.s18RedeemGift,
+                              subtitle: s.s18MyGifts,
+                              height: 72,
+                              trailing: const Icon(Iconsax.arrow_right_3_copy, size: 20, color: AppColors.text2),
+                              onTap: () => context.push('/gifts?redeem=1'),
+                            ),
+                          ),
                           if (plans.isEmpty) SizedBox(height: 260, child: EmptyState(icon: Iconsax.ticket_copy, text: s.s14NoPlansSection)),
                           for (final p in plans)
                             Padding(
                               padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 16),
-                              child: PlanCard(plan: p, c: c, onBuy: () => context.push('/checkout/${p.id}')),
+                              child: PlanCard(plan: p, c: c, onBuy: () => context.push('/checkout/${p.id}'), onGift: () => context.push('/gift/buy/${p.id}')),
                             ),
                         ],
                       ),
@@ -138,7 +150,8 @@ class PlanCard extends StatelessWidget {
   final Plan plan;
   final MembershipController c;
   final VoidCallback onBuy;
-  const PlanCard({super.key, required this.plan, required this.c, required this.onBuy});
+  final VoidCallback? onGift;
+  const PlanCard({super.key, required this.plan, required this.c, required this.onBuy, this.onGift});
 
   @override
   Widget build(BuildContext context) {
@@ -175,6 +188,10 @@ class PlanCard extends StatelessWidget {
         ]),
         const SizedBox(height: 14),
         PrimaryButton(label: s.buyNow, onTap: onBuy),
+        if (onGift != null) ...[
+          const SizedBox(height: 8),
+          SecondaryButton(label: s.s18GiftThis, icon: Iconsax.gift_copy, height: 44, radius: 10, onTap: onGift),
+        ],
       ]),
     );
   }

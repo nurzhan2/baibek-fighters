@@ -4224,6 +4224,642 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'Обновить'**
   String get updateButton;
+
+  /// No description provided for @s18RateTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Как прошла тренировка?'**
+  String get s18RateTitle;
+
+  /// No description provided for @s18RateAnon.
+  ///
+  /// In ru, this message translates to:
+  /// **'Анонимно: тренер видит только средний балл'**
+  String get s18RateAnon;
+
+  /// No description provided for @s18RateLater.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не сейчас'**
+  String get s18RateLater;
+
+  /// No description provided for @s18RateClose.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скрыть оценку'**
+  String get s18RateClose;
+
+  /// No description provided for @s18BirthdayTag.
+  ///
+  /// In ru, this message translates to:
+  /// **'День рождения'**
+  String get s18BirthdayTag;
+
+  /// No description provided for @s18GiftWaitingTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вам подарили абонемент!'**
+  String get s18GiftWaitingTitle;
+
+  /// No description provided for @s18GiftWaitingSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нажмите, чтобы активировать'**
+  String get s18GiftWaitingSub;
+
+  /// No description provided for @s18WhoseProfile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чей кабинет показать'**
+  String get s18WhoseProfile;
+
+  /// No description provided for @s18Me.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы'**
+  String get s18Me;
+
+  /// No description provided for @s18Competitions.
+  ///
+  /// In ru, this message translates to:
+  /// **'Соревнования'**
+  String get s18Competitions;
+
+  /// No description provided for @s18CompetitionsSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Турниры и результаты зала'**
+  String get s18CompetitionsSub;
+
+  /// No description provided for @s18Family.
+  ///
+  /// In ru, this message translates to:
+  /// **'Семья'**
+  String get s18Family;
+
+  /// No description provided for @s18FamilySub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Абонементы, посещения и QR детей'**
+  String get s18FamilySub;
+
+  /// No description provided for @s18GiftPlan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подарить абонемент'**
+  String get s18GiftPlan;
+
+  /// No description provided for @s18GiftPlanSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код и открытка для друга'**
+  String get s18GiftPlanSub;
+
+  /// No description provided for @s18PromoHave.
+  ///
+  /// In ru, this message translates to:
+  /// **'Есть промокод?'**
+  String get s18PromoHave;
+
+  /// No description provided for @s18PromoHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Промокод'**
+  String get s18PromoHint;
+
+  /// No description provided for @s18PromoApply.
+  ///
+  /// In ru, this message translates to:
+  /// **'Применить'**
+  String get s18PromoApply;
+
+  /// No description provided for @s18PromoApplied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Промокод {code}'**
+  String s18PromoApplied(String code);
+
+  /// No description provided for @s18PromoReferralBetter.
+  ///
+  /// In ru, this message translates to:
+  /// **'Реферальная скидка выгоднее — применили её'**
+  String get s18PromoReferralBetter;
+
+  /// No description provided for @s18PromoRemove.
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать промокод'**
+  String get s18PromoRemove;
+
+  /// No description provided for @s18Discount.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скидка'**
+  String get s18Discount;
+
+  /// No description provided for @s18GiftThis.
+  ///
+  /// In ru, this message translates to:
+  /// **'В подарок'**
+  String get s18GiftThis;
+
+  /// No description provided for @s18GiftTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Абонемент в подарок'**
+  String get s18GiftTitle;
+
+  /// No description provided for @s18GiftRecipientName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Имя получателя'**
+  String get s18GiftRecipientName;
+
+  /// No description provided for @s18GiftRecipientPhone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Телефон получателя'**
+  String get s18GiftRecipientPhone;
+
+  /// No description provided for @s18GiftMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поздравление'**
+  String get s18GiftMessage;
+
+  /// No description provided for @s18GiftMessageHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'С днём рождения! Ждём тебя на тренировке'**
+  String get s18GiftMessageHint;
+
+  /// No description provided for @s18GiftHow.
+  ///
+  /// In ru, this message translates to:
+  /// **'После оплаты вы получите код и ссылку. Получатель активирует абонемент в своём приложении — срок начнётся со дня активации.'**
+  String get s18GiftHow;
+
+  /// No description provided for @s18ErrRecipient.
+  ///
+  /// In ru, this message translates to:
+  /// **'Укажите имя и телефон получателя'**
+  String get s18ErrRecipient;
+
+  /// No description provided for @s18GiftReadyTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подарок готов!'**
+  String get s18GiftReadyTitle;
+
+  /// No description provided for @s18GiftReadySub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправьте {name} код или ссылку'**
+  String s18GiftReadySub(String name);
+
+  /// No description provided for @s18GiftCode.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код подарка'**
+  String get s18GiftCode;
+
+  /// No description provided for @s18GiftActivateUntil.
+  ///
+  /// In ru, this message translates to:
+  /// **'Активировать до {date}'**
+  String s18GiftActivateUntil(String date);
+
+  /// No description provided for @s18Copy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скопировать'**
+  String get s18Copy;
+
+  /// No description provided for @s18Copied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скопировано'**
+  String get s18Copied;
+
+  /// No description provided for @s18SendWhatsapp.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправить в WhatsApp'**
+  String get s18SendWhatsapp;
+
+  /// No description provided for @s18GiftShareText.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вам подарок — абонемент «{plan}»! Код: {code}. Активируйте в приложении зала: {link}'**
+  String s18GiftShareText(String plan, String code, String link);
+
+  /// No description provided for @s18GiftsTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подарки'**
+  String get s18GiftsTitle;
+
+  /// No description provided for @s18GiftsSent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Я подарил'**
+  String get s18GiftsSent;
+
+  /// No description provided for @s18GiftsReceived.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мне подарили'**
+  String get s18GiftsReceived;
+
+  /// No description provided for @s18GiftsEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подарков пока нет'**
+  String get s18GiftsEmpty;
+
+  /// No description provided for @s18GiftsEmptySub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Откройте тариф и нажмите «В подарок» — другу придёт код'**
+  String get s18GiftsEmptySub;
+
+  /// No description provided for @s18GiftTo.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для: {name}'**
+  String s18GiftTo(String name);
+
+  /// No description provided for @s18GiftStActive.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ждёт активации'**
+  String get s18GiftStActive;
+
+  /// No description provided for @s18GiftStRedeemed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Активирован'**
+  String get s18GiftStRedeemed;
+
+  /// No description provided for @s18GiftStExpired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок истёк'**
+  String get s18GiftStExpired;
+
+  /// No description provided for @s18GiftStCancelled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отменён'**
+  String get s18GiftStCancelled;
+
+  /// No description provided for @s18RedeemGift.
+  ///
+  /// In ru, this message translates to:
+  /// **'Активировать подарок'**
+  String get s18RedeemGift;
+
+  /// No description provided for @s18RedeemHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Код с открытки, например K7MP-2XQ9'**
+  String get s18RedeemHint;
+
+  /// No description provided for @s18RedeemCheck.
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверить код'**
+  String get s18RedeemCheck;
+
+  /// No description provided for @s18RedeemFrom.
+  ///
+  /// In ru, this message translates to:
+  /// **'От: {name}'**
+  String s18RedeemFrom(String name);
+
+  /// No description provided for @s18RedeemFor.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кому активировать'**
+  String get s18RedeemFor;
+
+  /// No description provided for @s18RedeemDo.
+  ///
+  /// In ru, this message translates to:
+  /// **'Активировать'**
+  String get s18RedeemDo;
+
+  /// No description provided for @s18RedeemDone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Абонемент активирован!'**
+  String get s18RedeemDone;
+
+  /// No description provided for @s18RedeemDoneSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок начался сегодня. Хороших тренировок!'**
+  String get s18RedeemDoneSub;
+
+  /// No description provided for @s18MyGifts.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мои подарки'**
+  String get s18MyGifts;
+
+  /// No description provided for @s18CompTournaments.
+  ///
+  /// In ru, this message translates to:
+  /// **'Турниры'**
+  String get s18CompTournaments;
+
+  /// No description provided for @s18CompResults.
+  ///
+  /// In ru, this message translates to:
+  /// **'Результаты'**
+  String get s18CompResults;
+
+  /// No description provided for @s18CompEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ближайших турниров пока нет'**
+  String get s18CompEmpty;
+
+  /// No description provided for @s18CompEmptySub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тренер добавит турнир — он появится здесь'**
+  String get s18CompEmptySub;
+
+  /// No description provided for @s18GoingN.
+  ///
+  /// In ru, this message translates to:
+  /// **'От зала едут: {n}'**
+  String s18GoingN(String n);
+
+  /// No description provided for @s18ApplyBtn.
+  ///
+  /// In ru, this message translates to:
+  /// **'Я участвую'**
+  String get s18ApplyBtn;
+
+  /// No description provided for @s18Applied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заявка у тренера'**
+  String get s18Applied;
+
+  /// No description provided for @s18Going.
+  ///
+  /// In ru, this message translates to:
+  /// **'Участие подтверждено'**
+  String get s18Going;
+
+  /// No description provided for @s18Declined.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этот раз без участия'**
+  String get s18Declined;
+
+  /// No description provided for @s18Withdraw.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отозвать заявку'**
+  String get s18Withdraw;
+
+  /// No description provided for @s18ApplyUntil.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заявки до {date}'**
+  String s18ApplyUntil(String date);
+
+  /// No description provided for @s18ApplyClosed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заявки закрыты'**
+  String get s18ApplyClosed;
+
+  /// No description provided for @s18Regulations.
+  ///
+  /// In ru, this message translates to:
+  /// **'Положение турнира'**
+  String get s18Regulations;
+
+  /// No description provided for @s18WeightClass.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вес / категория (необязательно)'**
+  String get s18WeightClass;
+
+  /// No description provided for @s18ApplySent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заявка отправлена тренеру'**
+  String get s18ApplySent;
+
+  /// No description provided for @s18WhoApplies.
+  ///
+  /// In ru, this message translates to:
+  /// **'Кто участвует'**
+  String get s18WhoApplies;
+
+  /// No description provided for @s18GoingList.
+  ///
+  /// In ru, this message translates to:
+  /// **'Едут от зала'**
+  String get s18GoingList;
+
+  /// No description provided for @s18Past.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прошедшие'**
+  String get s18Past;
+
+  /// No description provided for @s18ResultsEmpty.
+  ///
+  /// In ru, this message translates to:
+  /// **'Результатов пока нет'**
+  String get s18ResultsEmpty;
+
+  /// No description provided for @s18ResultsEmptySub.
+  ///
+  /// In ru, this message translates to:
+  /// **'После турнира тренер внесёт результаты бойцов зала — медали появятся и в ачивках'**
+  String get s18ResultsEmptySub;
+
+  /// No description provided for @s18MedalTable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Медальный зачёт'**
+  String get s18MedalTable;
+
+  /// No description provided for @s18LatestResults.
+  ///
+  /// In ru, this message translates to:
+  /// **'Последние результаты'**
+  String get s18LatestResults;
+
+  /// No description provided for @s18Place1.
+  ///
+  /// In ru, this message translates to:
+  /// **'1 место'**
+  String get s18Place1;
+
+  /// No description provided for @s18Place2.
+  ///
+  /// In ru, this message translates to:
+  /// **'2 место'**
+  String get s18Place2;
+
+  /// No description provided for @s18Place3.
+  ///
+  /// In ru, this message translates to:
+  /// **'3 место'**
+  String get s18Place3;
+
+  /// No description provided for @s18Participation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Участие'**
+  String get s18Participation;
+
+  /// No description provided for @s18MyMedals.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мои медали'**
+  String get s18MyMedals;
+
+  /// No description provided for @s18MedalsSummary.
+  ///
+  /// In ru, this message translates to:
+  /// **'Золото {g} · серебро {s} · бронза {b}'**
+  String s18MedalsSummary(String g, String s, String b);
+
+  /// No description provided for @s18FamilyTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Семья'**
+  String get s18FamilyTitle;
+
+  /// No description provided for @s18CheckedToday.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сегодня на тренировке'**
+  String get s18CheckedToday;
+
+  /// No description provided for @s18LastVisit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Последнее посещение: {date}'**
+  String s18LastVisit(String date);
+
+  /// No description provided for @s18NoVisits.
+  ///
+  /// In ru, this message translates to:
+  /// **'Посещений ещё не было'**
+  String get s18NoVisits;
+
+  /// No description provided for @s18VisitsMonth.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этом месяце: {n}'**
+  String s18VisitsMonth(String n);
+
+  /// No description provided for @s18BuyFor.
+  ///
+  /// In ru, this message translates to:
+  /// **'Абонемент'**
+  String get s18BuyFor;
+
+  /// No description provided for @s18Visits.
+  ///
+  /// In ru, this message translates to:
+  /// **'Посещения'**
+  String get s18Visits;
+
+  /// No description provided for @s18FamilyNoKids.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавьте ребёнка — у него будет свой QR, абонемент и уведомления о посещениях'**
+  String get s18FamilyNoKids;
+
+  /// No description provided for @errPromoNotFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Такого промокода нет'**
+  String get errPromoNotFound;
+
+  /// No description provided for @errPromoExpired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок действия промокода закончился'**
+  String get errPromoExpired;
+
+  /// No description provided for @errPromoNotStarted.
+  ///
+  /// In ru, this message translates to:
+  /// **'Промокод ещё не начал действовать'**
+  String get errPromoNotStarted;
+
+  /// No description provided for @errPromoInactive.
+  ///
+  /// In ru, this message translates to:
+  /// **'Промокод больше не действует'**
+  String get errPromoInactive;
+
+  /// No description provided for @errPromoNotApplicable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Промокод не действует на этот тариф'**
+  String get errPromoNotApplicable;
+
+  /// No description provided for @errPromoExhausted.
+  ///
+  /// In ru, this message translates to:
+  /// **'Промокод уже использовали максимальное число раз'**
+  String get errPromoExhausted;
+
+  /// No description provided for @errPromoUsed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы уже использовали этот промокод'**
+  String get errPromoUsed;
+
+  /// No description provided for @errPromoNewOnly.
+  ///
+  /// In ru, this message translates to:
+  /// **'Промокод только для новых клиентов'**
+  String get errPromoNewOnly;
+
+  /// No description provided for @errGiftNotFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подарок с таким кодом не найден'**
+  String get errGiftNotFound;
+
+  /// No description provided for @errGiftRedeemed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот подарок уже активирован'**
+  String get errGiftRedeemed;
+
+  /// No description provided for @errGiftExpired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Срок активации подарка истёк — обратитесь в зал'**
+  String get errGiftExpired;
+
+  /// No description provided for @errApplyClosed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заявки на этот турнир уже не принимаются'**
+  String get errApplyClosed;
+
+  /// No description provided for @errEntryConfirmed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тренер уже подтвердил участие — отказаться можно через тренера'**
+  String get errEntryConfirmed;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

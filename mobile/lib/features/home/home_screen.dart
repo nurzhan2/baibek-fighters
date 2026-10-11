@@ -22,8 +22,8 @@ import '../ai/calories_card.dart';
 import '../common/membership_card.dart';
 import '../common/state_views.dart';
 import '../common/ui_helpers.dart';
+import 'home_cards.dart';
 import 'news_screen.dart';
-import 'rating_sheet.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -33,7 +33,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
-  int? _ratingShownFor;
   /// выбранный чип секции над featured; null — «Все» (ближайшая тренировка из /home)
   int? _section;
 
@@ -59,23 +58,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) context.read<HomeController>().reload(silent: true);
   }
 
-  void _maybeAskRating(HomeController c) {
-    final a = c.pendingRating;
-    if (a == null || _ratingShownFor == a.id) return;
-    // не перебиваем другие экраны: оценка — только когда главная реально на виду
-    if (ModalRoute.of(context)?.isCurrent != true || !TickerMode.valuesOf(context).enabled) return;
-    _ratingShownFor = a.id;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showRatingSheet(context, c);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.watch<HomeController>();
     final s = S.of(context);
     final session = context.watch<SessionController>();
-    _maybeAskRating(c);
 
     Widget body;
     if (c.data == null && c.loading) {
@@ -107,6 +94,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       padding: EdgeInsets.only(bottom: tabBarInset(context)),
       children: [
         _Header(data: d, session: session),
+        // s18: семейный аккаунт — чей кабинет открыт, видно и переключается прямо на главной
+        if (session.hasChildren) ...[const SizedBox(height: 14), ProfileSwitcher(session: session)],
+        if (d.birthday != null) Padding(padding: kHomeBlockPad, child: BirthdayCardView(key: ValueKey('bd${d.birthday!.profileId}'), card: d.birthday!)),
+        if (d.giftsReceived > 0)
+          Padding(padding: kHomeBlockPad, child: GiftWaitingRow(count: d.giftsReceived, onTap: () => context.push('/gifts?redeem=1'))),
         const SizedBox(height: 20),
         Padding(padding: kPagePadding, child: HeroTitle(line1: line1, line2: line2)),
         const SizedBox(height: 20),
@@ -153,6 +145,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: KeyedSubtree(key: ValueKey(_section), child: _featured(context, c, d, sc, lang)),
           ),
         ),
+        // «Как прошла тренировка?» — через час после отметки, в ленте (не модально)
+        if (d.ratePrompt != null)
+          Padding(padding: kHomeBlockPad, child: RateCard(key: ValueKey('rate${d.ratePrompt!.attendanceId}'), prompt: d.ratePrompt!, controller: c, lang: lang)),
         if (d.news.isNotEmpty) ...[
           SectionTitle(tx(context, 'news', s.news)),
           _NewsRow(news: d.news),
@@ -335,12 +330,21 @@ class _QuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     const arrow = Icon(Iconsax.arrow_right_3_copy, size: 20, color: AppColors.text2);
+    final hasKids = context.watch<SessionController>().hasChildren;
     return Column(children: [
+      ListRow(icon: Iconsax.cup_copy, title: s.s18Competitions, subtitle: s.s18CompetitionsSub, trailing: arrow, onTap: () => context.push('/competitions')),
+      const SizedBox(height: 10),
+      if (hasKids) ...[
+        ListRow(icon: Iconsax.people_copy, title: s.s18Family, subtitle: s.s18FamilySub, trailing: arrow, onTap: () => context.push('/family')),
+        const SizedBox(height: 10),
+      ],
       ListRow(icon: Iconsax.timer_1_copy, title: s.roundTimer, subtitle: s.roundTimerSub, trailing: arrow, onTap: () => context.push('/timer')),
       const SizedBox(height: 10),
       ListRow(icon: Iconsax.ticket_copy, title: s.plansTitle, trailing: arrow, height: 72, onTap: () => context.push('/plans')),
       const SizedBox(height: 10),
-      ListRow(icon: Iconsax.people_copy, title: s.trainersTitle, trailing: arrow, height: 72, onTap: () => context.push('/trainers')),
+      ListRow(icon: Iconsax.gift_copy, title: s.s18GiftPlan, subtitle: s.s18GiftPlanSub, trailing: arrow, onTap: () => context.push('/gifts')),
+      const SizedBox(height: 10),
+      ListRow(icon: Iconsax.profile_2user_copy, title: s.trainersTitle, trailing: arrow, height: 72, onTap: () => context.push('/trainers')),
     ]);
   }
 }

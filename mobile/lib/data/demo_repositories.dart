@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:convert';
 import 'dart:typed_data';
 
 
 import '../core/format.dart';
+import '../models/client_features.dart';
 import '../models/models.dart';
 import 'api_client.dart';
 import 'demo_app_config.dart';
@@ -34,6 +36,17 @@ class DemoStore {
   final ratings = <int, int>{};
   int discount = 0;
   bool referralApplied = false;
+
+  // s18: промокоды/подарки/турниры/оценки — состояние демо в памяти
+  final dismissedRatings = <int>{};
+  final usedPromos = <String>{};
+  final gifts = <Gift>[];
+  final giftPlans = <String, int>{};
+  final entries = <int, List<TournamentEntryRef>>{};
+
+  /// Через сколько после «скана» спросить «Как прошла тренировка?». На сервере — час (настройка зала);
+  /// в демо минута, чтобы тренер увидел карточку, не дожидаясь часа.
+  Duration ratingDelay = const Duration(minutes: 1);
 
   /// Первый вход показывает онбординг, как у нового клиента.
   bool pendingOnboarding = true;
@@ -88,6 +101,28 @@ class DemoStore {
     const Plan(id: 20, name: 'Бокс + ММА · 20 занятий', description: 'Комбо: ходите на бокс и ММА по одному абонементу.', sectionIds: [2, 1], price: 32000, visits: 20),
     const Plan(id: 21, name: 'Безлимит · все секции', description: 'Неограниченное число тренировок во всех взрослых секциях.', sectionIds: [1, 2, 3, 4, 5], price: 45000, visits: null),
   ];
+
+  /// Демо-промокод зала (настоящие создаёт владелец в админке «Промокоды»).
+  static const promoCodes = <String, int>{'BAIBEK10': 10};
+
+  /// Демо-календарь соревнований — контент зала, как новости; людей и результатов не выдумываем.
+  static List<Tournament> demoTournaments() {
+    final today = almatyToday();
+    return [
+      Tournament(
+        id: 1, name: 'Открытый турнир Baibek Fighters', nameKk: 'Baibek Fighters ашық турнирі', date: isoDate(today.add(const Duration(days: 14))),
+        city: 'Алматы', discipline: 'ММА, грэпплинг', sectionId: 1, canApply: true,
+        applyUntil: isoDate(today.add(const Duration(days: 9))),
+        description: 'Взвешивание накануне, категории по весу и возрасту. Нужны капа, бинты и справка от врача.',
+        descriptionKk: 'Салмақ өлшеу бір күн бұрын, санаттар салмақ пен жас бойынша. Капа, бинт және дәрігер анықтамасы керек.',
+      ),
+      Tournament(
+        id: 2, name: 'Кубок города по боксу', nameKk: 'Бокстан қала кубогы', date: isoDate(today.add(const Duration(days: 33))),
+        dateEnd: isoDate(today.add(const Duration(days: 35))), city: 'Алматы', discipline: 'Бокс', sectionId: 2, canApply: true,
+        description: 'Юниоры и взрослые. Заявку подтверждает тренер.', descriptionKk: 'Жасөспірімдер мен ересектер. Өтінімді жаттықтырушы растайды.',
+      ),
+    ];
+  }
 
   static final news = <NewsItem>[
     const NewsItem(id: 1, title: 'Открытый турнир Baibek Fighters', body: '25 октября — открытый турнир по ММА и грэпплингу. Регистрация у тренера до 20 октября. Призовой фонд и медали для всех участников.'),
@@ -318,8 +353,44 @@ class DemoGymRepository extends GymRepository {
           news: DemoStore.news,
           unreadNotifications: s.notifications.where((n) => !n.read).length,
           totalVisits: s.totalVisits(profileId),
+          birthday: _birthday(p),
+          ratePrompt: _ratePrompt(profileId),
         );
       });
+
+  /// Как на сервере: свежая отметка без оценки, не закрытая, старше задержки и моложе суток.
+  RatePrompt? _ratePrompt(int profileId) {
+    final now = DateTime.now();
+    for (final a in s.attendances[profileId] ?? const <Attendance>[]) {
+      final age = now.difference(a.checkedAt);
+      if (age > const Duration(hours: 24)) break;
+      if (age < s.ratingDelay || s.ratings.containsKey(a.id) || s.dismissedRatings.contains(a.id) || a.section == null) continue;
+      final sec = DemoStore.sections.firstWhere((x) => x.id == a.section!.id);
+      final tr = DemoStore.trainers.where((t) => sec.trainerIds.contains(t.id)).firstOrNull;
+      return RatePrompt(attendanceId: a.id, date: a.date, section: a.section!, sectionNameKk: sec.nameKk, trainerName: tr?.name);
+    }
+    return null;
+  }
+
+  /// Праздничная карточка — по дате рождения, которую клиент ввёл сам; тексты — как шаблоны сервера по умолчанию.
+  BirthdayCard? _birthday(Profile selected) {
+    final today = almatyToday();
+    bool isToday(String? iso) {
+      if (iso == null || iso.isEmpty) return false;
+      final d = parseDate(iso);
+      return d.month == today.month && d.day == today.day;
+    }
+    final candidates = [selected, if (!selected.isChild) ...s.profiles.where((p) => p.isChild)];
+    final p = candidates.where((c) => isToday(c.birthDate) && c.firstName.isNotEmpty).firstOrNull;
+    if (p == null) return null;
+    final kk = s.user.lang == 'kk';
+    final n = p.firstName;
+    final title = p.isChild ? (kk ? 'Бүгін $n туған күні! 🎉' : 'Сегодня день рождения у $n! 🎉') : (kk ? 'Туған күніңмен, $n! 🎉' : 'С днём рождения, $n! 🎉');
+    final body = p.isChild
+        ? (kk ? 'BAIBEK FIGHTERS командасы $n құттықтап, денсаулық, батылдық және жаңа жеңістер тілейді. Жаттығуда күтеміз!' : 'Команда BAIBEK FIGHTERS поздравляет $n и желает здоровья, смелости и новых побед. Ждём на тренировке!')
+        : (kk ? 'BAIBEK FIGHTERS командасы құттықтайды! Денсаулық, күш және рингте де, өмірде де жаңа жеңістер.' : 'Команда BAIBEK FIGHTERS поздравляет тебя! Здоровья, сил и новых побед — на ринге и в жизни.');
+    return BirthdayCard(profileId: p.id, name: n, isChild: p.isChild, title: title, body: body);
+  }
 
   @override
   Future<QrToken> qr(int profileId) => s.run(() {
@@ -355,10 +426,15 @@ class DemoGymRepository extends GymRepository {
       });
 
   @override
-  Future<PaymentResult> pay(int planId, int profileId) => s.run(() {
+  Future<PaymentResult> pay(int planId, int profileId, {String? promoCode}) => s.run(() {
         final plan = DemoStore.plans.firstWhere((p) => p.id == planId);
         final today = almatyToday();
-        final amount = (plan.price * (100 - s.discount) / 100).round();
+        var amount = (plan.price * (100 - s.discount) / 100).round();
+        final quote = promoCode == null || promoCode.trim().isEmpty ? null : _quote(plan, promoCode);
+        if (quote != null && quote.amount <= amount) {
+          amount = quote.amount;
+          s.usedPromos.add(quote.code);
+        }
         final m = Membership(
           id: s.nextId(), profileId: profileId, planId: plan.id, name: plan.name, sectionIds: plan.sectionIds, status: 'active',
           visitsTotal: plan.visits, visitsLeft: plan.visits, startsOn: isoDate(today),
@@ -366,7 +442,7 @@ class DemoGymRepository extends GymRepository {
           daysLeft: plan.durationDays,
         );
         s.memberships.add(m);
-        final pay = Payment(id: s.nextId(), profileId: profileId, planId: plan.id, planName: plan.name, membershipId: m.id, amount: amount, method: 'mock', createdAt: DateTime.now(), paidAt: DateTime.now());
+        final pay = Payment(id: s.nextId(), profileId: profileId, planId: plan.id, planName: plan.name, membershipId: m.id, amount: amount, discount: plan.price - amount, method: 'mock', createdAt: DateTime.now(), paidAt: DateTime.now());
         s.payments.add(pay);
         s.discount = 0;
         return PaymentResult(pay, null, m);
@@ -389,6 +465,129 @@ class DemoGymRepository extends GymRepository {
         s.ratings[attendanceId] = stars;
       });
 
+  @override
+  Future<void> dismissRating(int attendanceId) => s.run(() => s.dismissedRatings.add(attendanceId));
+
+  /// Та же логика, что на сервере: неизвестный/использованный код — ошибка с кодом promo_*.
+  PromoQuote _quote(Plan plan, String raw) {
+    final code = raw.trim().toUpperCase().replaceAll(' ', '');
+    final pct = DemoStore.promoCodes[code];
+    if (pct == null) throw const ApiException(404, 'promo_not_found', 'Такого промокода нет');
+    if (s.usedPromos.contains(code)) throw const ApiException(409, 'promo_used', 'Вы уже использовали этот промокод');
+    final d = plan.price * pct ~/ 100;
+    return PromoQuote(code: code, price: plan.price, amount: plan.price - d, discount: d, applied: 'promo');
+  }
+
+  @override
+  Future<PromoQuote> promoCheck(int planId, String code) => s.run(() {
+        final plan = DemoStore.plans.firstWhere((p) => p.id == planId);
+        final q = _quote(plan, code);
+        final ref = (plan.price * (100 - s.discount) / 100).round();
+        if (ref < q.amount) return PromoQuote(code: q.code, price: plan.price, amount: ref, discount: plan.price - ref, applied: 'referral');
+        return q;
+      });
+
+  @override
+  Future<Gift> buyGift({required int planId, required String recipientName, required String recipientPhone, String message = '', String? promoCode}) => s.run(() {
+        final plan = DemoStore.plans.firstWhere((p) => p.id == planId);
+        var amount = plan.price;
+        if (promoCode != null && promoCode.trim().isNotEmpty) {
+          final q = _quote(plan, promoCode);
+          amount = q.amount;
+          s.usedPromos.add(q.code);
+        }
+        const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        final rnd = Random();
+        final raw = List.generate(8, (_) => abc[rnd.nextInt(abc.length)]).join();
+        final code = '${raw.substring(0, 4)}-${raw.substring(4)}';
+        final g = Gift(
+          code: code, planName: plan.name, planId: plan.id, recipientName: recipientName.trim(), recipientPhone: recipientPhone,
+          message: message.trim(), status: 'active', expiresOn: isoDate(almatyToday().add(const Duration(days: 90))),
+          createdAt: DateTime.now(), amount: amount, link: 'https://baibekfighters.kz/gift/$code', visits: plan.visits, durationDays: plan.durationDays,
+        );
+        s.gifts.insert(0, g);
+        s.giftPlans[code] = plan.id;
+        s.payments.add(Payment(id: s.nextId(), profileId: s.profiles.first.id, planId: plan.id, planName: plan.name, amount: amount,
+            discount: plan.price - amount, gift: true, createdAt: DateTime.now(), paidAt: DateTime.now()));
+        return g;
+      });
+
+  @override
+  Future<GiftsData> gifts() => s.run(() => GiftsData(sent: List.of(s.gifts)));
+
+  Gift _gift(String raw) {
+    final norm = raw.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
+    final code = norm.length == 8 ? '${norm.substring(0, 4)}-${norm.substring(4)}' : norm;
+    return s.gifts.firstWhere((g) => g.code == code, orElse: () => throw const ApiException(404, 'gift_not_found', 'Подарок с таким кодом не найден'));
+  }
+
+  @override
+  Future<Gift> giftPreview(String code) => s.run(() => _gift(code));
+
+  /// В демо получатель и покупатель — один телефон: подарок можно активировать самому себе или ребёнку.
+  @override
+  Future<Membership> redeemGift(String code, int profileId) => s.run(() {
+        final g = _gift(code);
+        if (g.status == 'redeemed') throw const ApiException(409, 'gift_redeemed', 'Этот подарок уже активирован');
+        final plan = DemoStore.plans.firstWhere((p) => p.id == s.giftPlans[g.code]);
+        final today = almatyToday();
+        final m = Membership(
+          id: s.nextId(), profileId: profileId, planId: plan.id, name: plan.name, sectionIds: plan.sectionIds, status: 'active',
+          visitsTotal: plan.visits, visitsLeft: plan.visits, startsOn: isoDate(today),
+          endsOn: isoDate(today.add(Duration(days: plan.durationDays - 1))), durationDays: plan.durationDays, daysLeft: plan.durationDays,
+        );
+        s.memberships.add(m);
+        s.gifts[s.gifts.indexOf(g)] = g.copyWith(status: 'redeemed');
+        return m;
+      });
+
+  Tournament _withEntries(Tournament t) => t.copyWith(myEntries: List.of(s.entries[t.id] ?? const []));
+
+  @override
+  Future<TournamentList> tournaments() => s.run(() => TournamentList(upcoming: DemoStore.demoTournaments().map(_withEntries).toList()));
+
+  @override
+  Future<Tournament> tournament(int id) => s.run(() => _withEntries(DemoStore.demoTournaments()
+      .firstWhere((t) => t.id == id, orElse: () => throw const ApiException(404, 'tournament_not_found', 'Турнир не найден'))));
+
+  @override
+  Future<void> applyTournament(int id, int profileId, {String weightClass = '', String note = ''}) => s.run(() {
+        final list = s.entries.putIfAbsent(id, () => []);
+        list.removeWhere((e) => e.profileId == profileId);
+        list.add(TournamentEntryRef(profileId: profileId, status: 'applied', weightClass: weightClass.trim()));
+      });
+
+  @override
+  Future<void> withdrawTournament(int id, int profileId) => s.run(() => s.entries[id]?.removeWhere((e) => e.profileId == profileId));
+
+  /// Результаты — только реальные из админки: в демо их нет (без выдуманных бойцов).
+  @override
+  Future<ResultsBoard> results() => s.run(() => const ResultsBoard());
+
+  @override
+  Future<Medals> medals(int profileId) => s.run(() => const Medals());
+
+  FamilyMember _member(Profile p) {
+    final today = isoDate(almatyToday());
+    final att = s.attendances[p.id] ?? const <Attendance>[];
+    final last = att.firstOrNull;
+    return FamilyMember(
+      profile: p,
+      membership: s.mainMembership(p.id),
+      membershipsCount: s.membershipsOf(p.id).length,
+      streak: s.streaks[p.id] ?? const Streak(),
+      visitsMonth: att.where((a) => a.date.startsWith(today.substring(0, 7))).length,
+      lastVisitDate: last?.date,
+      lastVisitAt: last?.checkedAt,
+      lastVisitSection: last?.section?.name,
+      checkedInToday: last?.date == today,
+    );
+  }
+
+  @override
+  Future<List<FamilyMember>> family() =>
+      s.run(() => [for (final p in s.profiles.where((p) => !p.isChild)) _member(p), for (final p in s.profiles.where((p) => p.isChild)) _member(p)]);
+
   static const _achMeta = <(String, String, String, String, String, String)>[
     ('first_visit', 'Первая тренировка', 'Бірінші жаттығу', 'Пришёл на первую тренировку', 'Алғашқы жаттығуға келдің', 'flag'),
     ('visits_10', '10 тренировок', '10 жаттығу', 'Десять посещений', 'Он келу', 'looks_one'),
@@ -405,6 +604,10 @@ class DemoGymRepository extends GymRepository {
     ('weeks_26', '26 недель подряд', '26 апта қатарынан', 'Полгода без срывов', 'Жарты жыл үзіліссіз', 'event_available'),
     ('early_bird', 'Ранняя пташка', 'Ерте тұрған құс', 'Тренировка до 9:00', 'Таңғы 9:00-ге дейінгі жаттығу', 'wb_sunny'),
     ('brought_friend', 'Привёл друга', 'Дос әкелдің', 'Друг купил абонемент по твоему коду', 'Досың сенің кодың бойынша абонемент алды', 'group_add'),
+    ('first_tournament', 'Первый турнир', 'Алғашқы турнир', 'Выступил на турнире за зал', 'Зал атынан турнирге шықтың', 'sports'),
+    ('medal_gold', 'Золото турнира', 'Турнир алтыны', '1 место на турнире', 'Турнирде 1-орын', 'emoji_events'),
+    ('medal_silver', 'Серебро турнира', 'Турнир күмісі', '2 место на турнире', 'Турнирде 2-орын', 'military_tech'),
+    ('medal_bronze', 'Бронза турнира', 'Турнир қоласы', '3 место на турнире', 'Турнирде 3-орын', 'workspace_premium'),
   ];
 
   @override

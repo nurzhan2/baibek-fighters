@@ -101,15 +101,14 @@ class ProfileScreen extends StatelessWidget {
               () => context.push('/history'),
             ),
             _Item(Iconsax.cup_copy, s.achTitle, () => context.push('/achievements')),
+            _Item(Iconsax.medal_star_copy, s.s18Competitions, () => context.push('/competitions')),
             _Item(Iconsax.timer_1_copy, s.roundTimer, () => context.push('/timer')),
           ]),
           SectionTitle(_t(context, 'Зал и семья', 'Зал және отбасы')),
           _group([
-            _Item(
-              Iconsax.people_copy,
-              s.childrenTitle,
-              () => context.push('/children'),
-            ),
+            // s18: семья — всё о детях на одном экране (если детей ещё нет — добавить там же)
+            _Item(Iconsax.people_copy, s.s18Family, () => context.push(session.hasChildren ? '/family' : '/children')),
+            _Item(Iconsax.gift_copy, s.s18GiftsTitle, () => context.push('/gifts')),
             _Item(
               Iconsax.weight_1_copy,
               s.trainersTitle,
