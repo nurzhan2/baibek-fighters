@@ -146,9 +146,10 @@ class AiDisclaimer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Iconsax.info_circle_copy, size: 14, color: AppColors.text3)),
+      // дисклеймер «не заменяет врача» — важный текст: text2, а не text3 (контраст на тёмном фоне)
+      const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Iconsax.info_circle_copy, size: 14, color: AppColors.text2)),
       const SizedBox(width: 6),
-      Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.caption.copyWith(color: AppColors.text3, fontSize: 12))),
+      Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.caption.copyWith(color: AppColors.text2, fontSize: 12))),
     ]);
   }
 }

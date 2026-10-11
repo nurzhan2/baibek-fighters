@@ -16,6 +16,7 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/photo.dart';
 import '../../core/widgets/pressable.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/state_views.dart';
 
 /// Форматирует ввод как «700 123 45 67» (код страны +7 показан отдельно).
 class PhoneFormatter extends TextInputFormatter {
@@ -186,9 +187,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (_showRef)
         TextField(controller: _ref, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(hintText: s.referralOptional))
       else
-        GestureDetector(
-          onTap: () => setState(() => _showRef = true),
-          child: Text(s.referralOptional, style: AppTheme.title(14, color: AppColors.lime)),
+        // текст-ссылка: зона нажатия ≥ 44 по высоте, сам текст не меняется
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextTapTarget(onTap: () => setState(() => _showRef = true), child: Text(s.referralOptional, style: AppTheme.title(14, color: AppColors.lime))),
         ),
       const SizedBox(height: 20),
       PrimaryButton(label: s.getCode, loading: _busy, onTap: valid ? _requestCode : null),
@@ -227,11 +229,11 @@ class _LoginScreenState extends State<LoginScreen> {
       Center(
         child: _resend > 0
             ? Text(s.resendIn(_resend.toString()), style: AppTheme.title(14, color: AppColors.text2, w: FontWeight.w400))
-            : GestureDetector(onTap: _requestCode, child: Text(s.resend, style: AppTheme.title(14, color: AppColors.lime))),
+            : TextTapTarget(onTap: _requestCode, child: Text(s.resend, style: AppTheme.title(14, color: AppColors.lime))),
       ),
       const SizedBox(height: 10),
       Center(
-        child: GestureDetector(
+        child: TextTapTarget(
           onTap: () => setState(() => _codeStep = false),
           child: Text(s.changeNumber, style: AppTheme.title(14, color: AppColors.text2)),
         ),

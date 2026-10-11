@@ -283,7 +283,7 @@ class _ItemEditorState extends State<_ItemEditor> {
             child: AppField(label: s.aiFoodName, controller: _name, capitalization: TextCapitalization.sentences, onChanged: (v) => widget.onChanged(it.copyWith(name: v))),
           ),
           const SizedBox(width: 8),
-          RoundButton(icon: Iconsax.close_circle_copy, size: 44, color: AppColors.surface3, onTap: widget.onRemove),
+          RoundButton(icon: Iconsax.close_circle_copy, size: 44, color: AppColors.surface3, tooltip: s.s14RemoveFood, onTap: widget.onRemove),
         ]),
         const SizedBox(height: 12),
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [

@@ -15,6 +15,7 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/ring.dart';
 import '../../core/widgets/sport.dart';
 import '../../features/auth/login_screen.dart' show PhoneFormatter;
+import '../../features/common/state_views.dart';
 import '../../features/common/ui_helpers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
@@ -104,7 +105,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                     action: canCreate ? SizedBox(width: 220, child: SecondaryButton(label: s.stNewClient, icon: Iconsax.user_add_copy, height: 46, onTap: _create)) : null,
                   );
                 }
-                if (_c.loading && _c.items.isEmpty) return const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Column(children: [Skeleton(height: 76), SizedBox(height: 8), Skeleton(height: 76)]));
+                if (_c.loading && _c.items.isEmpty) return const SkeletonList(count: 5, padding: EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 0));
                 if (_c.error != null && _c.items.isEmpty) return ErrorState(message: staffErrorText(s, _c.error!), retryLabel: s.retry, onRetry: _c.run);
                 if (_c.items.isEmpty) {
                   return EmptyState(
@@ -255,15 +256,25 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
                 Expanded(
                   child: _c.error != null
                       ? ErrorState(message: staffErrorText(s, _c.error!), retryLabel: s.retry, onRetry: _c.reload)
-                      : const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Column(children: [Skeleton(height: 180), SizedBox(height: 12), Skeleton(height: 120)])),
+                      // скелетон в форме карточки: шапка с аватаром и тремя цифрами, кнопки, абонемент
+                      : const Padding(
+                          padding: EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 0),
+                          child: Column(children: [
+                            Skeleton(height: 190),
+                            SizedBox(height: 12),
+                            Row(children: [Expanded(child: Skeleton(height: 48, radius: AppSizes.rField)), SizedBox(width: AppSizes.gap), Expanded(child: Skeleton(height: 48, radius: AppSizes.rField))]),
+                            SizedBox(height: 24),
+                            SkeletonRow(),
+                          ]),
+                        ),
                 ),
               ]);
             }
             return RefreshIndicator(
               color: AppColors.lime,
               backgroundColor: AppColors.surface2,
-              onRefresh: () => _c.reload(silent: true),
-              child: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+              onRefresh: () => refreshKeepingData(context, () => _c.reload(silent: true), error: () => _c.error),
+              child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.only(bottom: 32), children: [
                 AppHeader(s.stOpenCard),
                 Padding(padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad), child: _Head(card: card)),
                 const SizedBox(height: 12),

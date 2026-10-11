@@ -32,6 +32,12 @@ class ScheduleController extends ProfileScoped {
   /// Номер последнего запроса: ответ, обогнанный более новым (быстро сменили фильтр/неделю), отбрасываем.
   int _req = 0;
 
+  /// Для какой недели и фильтров загружены [items]. Если ключ не совпадает с текущим — на экране не «нет занятий»,
+  /// а загрузка (запрос в полёте) или ошибка с «Повторить» (s14: раньше сбой при смене недели выглядел как пустой день).
+  String? _itemsKey;
+  String get _key => '${isoDate(weekStart)}|$sectionId|$trainerId';
+  bool get itemsValid => _itemsKey == _key;
+
   @override
   Future<void> reload({bool silent = false}) async {
     final my = ++_req;
@@ -49,6 +55,7 @@ class ScheduleController extends ProfileScoped {
       if (my != _req) return;
       items = fresh;
       myBookings = bookings;
+      _itemsKey = _key;
       markLoaded();
     }, silent: silent && items.isNotEmpty);
   }
@@ -61,22 +68,30 @@ class ScheduleController extends ProfileScoped {
   Future<void> shiftWeek(int delta) async {
     weekStart = DateTime(weekStart.year, weekStart.month, weekStart.day + 7 * delta);
     selected = delta == 0 ? almatyToday() : weekStart;
+    error = null; // ошибка прошлой недели не относится к новой
+    notifyListeners();
     await reload(silent: true);
   }
 
   Future<void> setFilters({int? section, int? trainer, bool clear = false}) async {
     sectionId = clear ? null : section ?? sectionId;
     trainerId = clear ? null : trainer ?? trainerId;
+    error = null;
+    notifyListeners();
     await reload(silent: true);
   }
 
   Future<void> setSection(int? id) async {
     sectionId = id;
+    error = null;
+    notifyListeners();
     await reload(silent: true);
   }
 
   Future<void> setTrainer(int? id) async {
     trainerId = id;
+    error = null;
+    notifyListeners();
     await reload(silent: true);
   }
 
@@ -127,6 +142,7 @@ class ScheduleController extends ProfileScoped {
   void onLoggedOut() {
     items = [];
     myBookings = [];
+    _itemsKey = null;
     notifyListeners();
   }
 }

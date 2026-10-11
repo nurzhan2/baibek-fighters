@@ -156,7 +156,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
                 children: [
                   Center(
-                    child: Pressable(
+                    child: Semantics(
+                      button: true,
+                      label: s.s14ChangePhoto,
+                      child: Pressable(
                       onTap: _pickAvatar,
                       scale: 0.94,
                       child: Stack(
@@ -195,6 +198,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                         ],
                       ),
+                    ),
                     ),
                   ),
                   const SizedBox(height: 22),

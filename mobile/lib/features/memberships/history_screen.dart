@@ -15,6 +15,7 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import '../common/state_views.dart';
 import '../common/ui_helpers.dart';
 import '../home/rating_sheet.dart';
 
@@ -47,11 +48,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
           AppHeader(s.historyTitle),
           Padding(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 12), child: SegmentSwitch<int>(options: [(0, s.tabVisits), (1, s.tabPayments)], value: _tab, onChanged: (v) => setState(() => _tab = v))),
           Expanded(
-            child: c.loading && c.attendances.isEmpty && c.payments.isEmpty
-                ? const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Column(children: [Skeleton(height: 84), SizedBox(height: 10), Skeleton(height: 84)]))
-                : c.error != null && c.attendances.isEmpty
-                    ? ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.loadHistory)
-                    : _tab == 0 ? _visits(c, lang, s) : _payments(c, lang, s),
+            child: !c.historyLoaded && (c.loading || c.error == null)
+                ? const SkeletonList(count: 6, padding: EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 0))
+                : RefreshIndicator(
+                    color: AppColors.lime,
+                    backgroundColor: AppColors.surface2,
+                    onRefresh: () => refreshKeepingData(context, () => c.loadHistory(silent: true), error: () => c.error, hasData: () => c.historyLoaded),
+                    child: !c.historyLoaded
+                        ? ScrollableFill(child: ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.loadHistory))
+                        : _tab == 0
+                            ? _visits(c, lang, s)
+                            : _payments(c, lang, s),
+                  ),
           ),
         ]),
       ),
@@ -59,15 +67,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _visits(MembershipController c, String lang, S s) {
-    if (c.attendances.isEmpty) return EmptyState(icon: Iconsax.weight_1_copy, text: s.noVisits);
-    return ListView(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40), children: [
+    if (c.attendances.isEmpty) return ScrollableFill(child: EmptyState(icon: Iconsax.weight_1_copy, text: s.noVisits));
+    return ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40), children: [
       Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(s.visitsTotalN(c.attendancesTotal.toString()), style: AppTheme.title(15, color: AppColors.text2))),
       for (final a in c.attendances)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: ListRow(
             icon: Iconsax.weight_1_copy,
-            title: a.section?.name ?? '—',
+            title: a.section == null ? '—' : (c.sectionById(a.section!.id)?.nameFor(lang) ?? a.section!.name),
             subtitle: '${dayLabel(s, a.date, lang)} · ${_time(a)}',
             trailing: a.rating != null
                 ? Row(mainAxisSize: MainAxisSize.min, children: [
@@ -75,13 +83,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     const SizedBox(width: 4),
                     Text('${a.rating}', style: AppTheme.display(20)),
                   ])
-                : Pressable(
-                    onTap: () => _rate(c, a),
-                    scale: 0.92,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(color: AppColors.surface3, borderRadius: BorderRadius.circular(AppSizes.rField)),
-                      child: const Icon(Icons.star_outline_rounded, color: AppColors.warm, size: 20),
+                : Semantics(
+                    button: true,
+                    label: s.s14RateVisit,
+                    excludeSemantics: true,
+                    child: Pressable(
+                      onTap: () => _rate(c, a),
+                      scale: 0.92,
+                      // невидимая зона нажатия 48×48 вокруг пилюли 44×36
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(color: AppColors.surface3, borderRadius: BorderRadius.circular(AppSizes.rField)),
+                          child: const Icon(Icons.star_outline_rounded, color: AppColors.warm, size: 20),
+                        ),
+                      ),
                     ),
                   ),
           ),
@@ -104,8 +121,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _payments(MembershipController c, String lang, S s) {
-    if (c.payments.isEmpty) return EmptyState(icon: Iconsax.receipt_copy, text: s.noPayments);
-    return ListView(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40), children: [
+    if (c.payments.isEmpty) return ScrollableFill(child: EmptyState(icon: Iconsax.receipt_copy, text: s.noPayments));
+    return ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40), children: [
       for (final p in c.payments)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),

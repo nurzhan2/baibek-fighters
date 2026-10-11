@@ -29,7 +29,16 @@ class SaleScreen extends StatefulWidget {
 }
 
 class _SaleScreenState extends State<SaleScreen> {
-  late final DataController<List<SalePlan>> _plans = DataController(context.read<StaffRepository>().plans)..reload();
+  // создаём сразу (не лениво): ленивое поле, впервые тронутое в dispose, читало бы context уже снятого экрана
+  late final DataController<List<SalePlan>> _plans;
+
+  @override
+  void initState() {
+    super.initState();
+    _plans = DataController(context.read<StaffRepository>().plans);
+    // без права продажи тарифы не запрашиваем: экран всё равно покажет отказ
+    if (context.read<StaffSession>().can(Perm.sell)) _plans.reload();
+  }
   late StaffClient? _client = widget.client;
   SalePlan? _plan;
   String _method = SaleMethod.cash;
@@ -54,6 +63,8 @@ class _SaleScreenState extends State<SaleScreen> {
   void _pickPlan(SalePlan p) {
     HapticFeedback.selectionClick();
     setState(() {
+      // другой тариф — другая продажа: прежний request_id вернул бы чек прошлой попытки
+      if (_plan?.id != p.id) _requestId = newRequestId();
       _plan = p;
       _amount.text = formatNum(p.price);
     });
@@ -63,7 +74,12 @@ class _SaleScreenState extends State<SaleScreen> {
     final picked = await Navigator.of(context).push<StaffClient>(MaterialPageRoute(
       builder: (ctx) => ClientsScreen(onPick: (c) => Navigator.of(ctx).pop(c)),
     ));
-    if (picked != null && mounted) setState(() => _client = picked);
+    if (picked != null && mounted) {
+      setState(() {
+        if (_client?.id != picked.id) _requestId = newRequestId(); // другой клиент — другая продажа
+        _client = picked;
+      });
+    }
   }
 
   Future<void> _submit() async {
@@ -102,6 +118,13 @@ class _SaleScreenState extends State<SaleScreen> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    // прямой переход /sell без права «продажа» (тренер) — не форма, а понятный отказ
+    if (!context.select<StaffSession, bool>((c) => c.can(Perm.sell))) {
+      return Scaffold(
+        backgroundColor: AppColors.bg,
+        body: SafeArea(child: Column(children: [AppHeader(s.stSellTitle), Expanded(child: EmptyState(icon: Iconsax.lock_1_copy, text: s.stForbidden))])),
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
@@ -124,6 +147,7 @@ class _SaleScreenState extends State<SaleScreen> {
                   final plans = _plans.data;
                   if (plans == null && _plans.error != null) return ErrorState(message: staffErrorText(s, _plans.error!), retryLabel: s.retry, onRetry: _plans.reload);
                   if (plans == null) return const Column(children: [Skeleton(height: 72), SizedBox(height: 8), Skeleton(height: 72)]);
+                  if (plans.isEmpty) return AppCard(child: Text(s.s14NoSalePlans, style: AppTheme.caption.copyWith(fontSize: 14)));
                   return Column(children: [for (final p in plans) _PlanTile(plan: p, selected: _plan?.id == p.id, onTap: () => _pickPlan(p))]);
                 },
               ),

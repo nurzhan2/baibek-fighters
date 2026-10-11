@@ -119,7 +119,7 @@ class _ChatTabState extends State<ChatTab> {
           const SizedBox(width: 10),
           Opacity(
             opacity: c.sending || c.limitReached ? 0.45 : 1,
-            child: RoundButton(icon: Iconsax.arrow_up_3_copy, color: AppColors.lime, glow: true, size: 56, onTap: c.sending || c.limitReached ? null : _send),
+            child: RoundButton(icon: Iconsax.arrow_up_3_copy, color: AppColors.lime, glow: true, size: 56, tooltip: s.send, onTap: c.sending || c.limitReached ? null : _send),
           ),
         ]),
       ),

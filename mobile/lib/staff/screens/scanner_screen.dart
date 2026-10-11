@@ -19,6 +19,7 @@ import '../demo_repository.dart';
 import '../models.dart';
 import '../staff_app.dart';
 import '../widgets.dart';
+import '../../core/widgets/sport.dart';
 
 /// Сканер QR: камера постоянно активна, результат — на весь экран (зелёный / красный), звук и вибрация,
 /// через ~2.6 с снова сканер. Экран не гаснет, пока открыт (ресепшен).
@@ -76,6 +77,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
     final s = S.of(context);
     final deps = context.read<StaffDeps>();
     final demoRepo = deps.repo is DemoStaffRepository ? deps.repo as DemoStaffRepository : null;
+    if (!context.select<StaffSession, bool>((c) => c.can(Perm.scan))) return _Forbidden(title: s.stNavScan);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -190,13 +192,19 @@ class ManualCheckinScreen extends StatefulWidget {
 class _ManualCheckinScreenState extends State<ManualCheckinScreen> {
   late final ScannerController _c;
   bool _started = false;
+  bool _allowed = true;
 
   @override
   void initState() {
     super.initState();
     final deps = context.read<StaffDeps>();
     _c = ScannerController(deps.repo, feedback: deps.feedback())..addListener(_onChange);
-    _c.manual(widget.profileId).then((_) => _started = true);
+    // без права «отметка» запрос не шлём: экран сразу показывает отказ (сервер ответил бы 403)
+    if (context.read<StaffSession>().can(Perm.checkin)) {
+      _c.manual(widget.profileId).then((_) => _started = true);
+    } else {
+      _allowed = false;
+    }
   }
 
   void _onChange() {
@@ -212,11 +220,30 @@ class _ManualCheckinScreenState extends State<ManualCheckinScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => !_allowed
+      ? _Forbidden(title: S.of(context).stCheckinDo)
+      : Scaffold(
     backgroundColor: Colors.black,
     body: ListenableBuilder(
       listenable: _c,
       builder: (context, _) => ScanResultLayer(controller: _c, manual: true),
+    ),
+  );
+}
+
+/// Нет права на экран (прямой переход по адресу) — понятный отказ вместо камеры/запроса, который вернёт 403.
+class _Forbidden extends StatelessWidget {
+  final String title;
+  const _Forbidden({required this.title});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.bg,
+    body: SafeArea(
+      child: Column(children: [
+        AppHeader(title),
+        Expanded(child: EmptyState(icon: Iconsax.lock_1_copy, text: S.of(context).stForbidden)),
+      ]),
     ),
   );
 }

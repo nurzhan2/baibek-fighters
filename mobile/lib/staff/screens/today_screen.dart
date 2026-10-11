@@ -16,6 +16,7 @@ import '../models.dart';
 import '../repository.dart';
 import '../staff_app.dart';
 import '../widgets.dart';
+import '../../features/common/state_views.dart';
 
 /// «Сегодня»: отметки за день, касса по способам оплаты (не для тренера), продажи, быстрые действия.
 class TodayScreen extends StatefulWidget {
@@ -44,7 +45,7 @@ class _TodayScreenState extends State<TodayScreen> {
     super.dispose();
   }
 
-  Future<void> _refresh() => Future.wait([_today.reload(silent: true), _classes.reload(silent: true)]);
+  Future<void> _refresh() => refreshKeepingData(context, () => Future.wait([_today.reload(silent: true), _classes.reload(silent: true)]), error: () => _today.error, hasData: () => _today.data != null);
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +76,19 @@ class _TodayScreenState extends State<TodayScreen> {
                     if (d == null && _today.error != null)
                       SizedBox(height: 360, child: ErrorState(message: staffErrorText(s, _today.error!), retryLabel: s.retry, onRetry: _today.reload))
                     else if (d == null)
-                      const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Column(children: [Skeleton(height: 150), SizedBox(height: 12), Skeleton(height: 220)]))
+                      // скелетон в форме экрана: две плитки, кнопки действий, строки отметок
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 0),
+                        child: Column(children: [
+                          Row(children: [Expanded(child: Skeleton(height: 150, radius: AppSizes.rTile)), SizedBox(width: AppSizes.gap), Expanded(child: Skeleton(height: 150, radius: AppSizes.rTile))]),
+                          SizedBox(height: 12),
+                          Skeleton(height: 48, radius: AppSizes.rField),
+                          SizedBox(height: 24),
+                          SkeletonRow(),
+                          SizedBox(height: 8),
+                          SkeletonRow(),
+                        ]),
+                      )
                     else ...[
                       Padding(padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad), child: _Tiles(data: d, classes: _classes.data)),
                       if (session.can(Perm.sell) || session.can(Perm.checkin)) ...[
@@ -157,7 +170,8 @@ class _Tiles extends StatelessWidget {
           label: s.stCheckinsToday,
           value: '${data.checkins.length}',
           sub: data.checkins.isEmpty ? null : '${data.checkins.first.time} · ${data.checkins.first.profile.name}',
-          onTap: () => context.push('/scan'),
+          // сканер — только с правом scan: иначе тренер открывал камеру и получал красное «нет прав» на каждый код
+          onTap: context.select<StaffSession, bool>((c) => c.can(Perm.scan)) ? () => context.push('/scan') : null,
         ),
       ),
       const SizedBox(width: AppSizes.gap),

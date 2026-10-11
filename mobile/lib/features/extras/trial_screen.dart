@@ -10,10 +10,12 @@ import '../../core/errors.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/common.dart';
 import '../../core/widgets/forms.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/state_views.dart';
 
 /// Заявка на пробное занятие → лид в админке (ТЗ 4.9).
 class TrialScreen extends StatefulWidget {
@@ -173,10 +175,20 @@ class _TrialScreenState extends State<TrialScreen> {
                   Text(s.trialSection, style: AppTheme.title(14)),
                   const SizedBox(height: 10),
                   // повторный тап по выбранной секции снимает выбор, как и раньше
-                  if (c.sections.isNotEmpty)
+                  // секции не пришли: пока грузятся — скелетон чипов, при ошибке — «Повторить» прямо здесь
+                  if (c.sections.isEmpty && c.loading)
+                    const Row(children: [Skeleton(height: 38, width: 90, radius: 10), SizedBox(width: 8), Skeleton(height: 38, width: 110, radius: 10), SizedBox(width: 8), Skeleton(height: 38, width: 70, radius: 10)])
+                  else if (c.sections.isEmpty && c.error != null)
+                    Row(children: [
+                      const Icon(Iconsax.wifi_copy, size: 18, color: AppColors.text2),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(s.s14SectionsFailed, style: AppTheme.caption.copyWith(fontSize: 14))),
+                      TextTapTarget(onTap: c.loadSections, child: Text(s.retry, style: AppTheme.title(14, color: AppColors.lime))),
+                    ])
+                  else if (c.sections.isNotEmpty)
                     FilterChips<int?>(
                       padding: EdgeInsets.zero,
-                      items: [for (final sec in c.sections) (sec.id, sec.name)],
+                      items: [for (final sec in c.sections) (sec.id, sec.nameFor(context.read<SessionController>().lang))],
                       selected: _section,
                       onChanged: (v) =>
                           setState(() => _section = _section == v ? null : v),

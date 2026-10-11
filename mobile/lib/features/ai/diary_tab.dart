@@ -15,6 +15,7 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/ai_models.dart';
+import '../common/state_views.dart';
 import 'ai_widgets.dart';
 import 'food_capture_sheet.dart';
 
@@ -48,7 +49,7 @@ class DiaryTab extends StatelessWidget {
     return RefreshIndicator(
       color: AppColors.lime,
       backgroundColor: AppColors.surface2,
-      onRefresh: () => c.reload(silent: true),
+      onRefresh: () => refreshKeepingData(context, () => c.reload(silent: true), error: () => c.error),
       child: ListView(
         // таб-бар-остров плавает над контентом
         padding: EdgeInsets.fromLTRB(AppSizes.pad, 8, AppSizes.pad, tabBarInset(context)),
@@ -149,15 +150,27 @@ class _DateBar extends StatelessWidget {
   final String lang;
   const _DateBar({required this.c, required this.lang});
 
+  /// Смена дня: при сбое сети контроллер остаётся на прежнем дне — сообщаем, а не молчим.
+  Future<void> _shift(BuildContext context, int delta) async {
+    final cur = parseDate(c.date);
+    final next = DateTime(cur.year, cur.month, cur.day + delta);
+    if (next.isAfter(almatyToday())) return;
+    try {
+      await c.loadDay(isoDate(next));
+    } catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final d = parseDate(c.date);
     final label = c.isToday ? s.today : '${Fmt.weekdayShort(d, lang)}, ${Fmt.dayMonthShort(d, lang)}';
     return Row(children: [
-      RoundButton(icon: Iconsax.arrow_left_2_copy, size: 40, onTap: () => c.shiftDay(-1)),
+      IconTapTarget(icon: Iconsax.arrow_left_2_copy, label: s.s14PrevDay, size: 40, onTap: () => _shift(context, -1)),
       Expanded(child: Text(label, textAlign: TextAlign.center, style: AppTheme.title(18, w: FontWeight.w500))),
-      Opacity(opacity: c.isToday ? 0.3 : 1, child: RoundButton(icon: Iconsax.arrow_right_3_copy, size: 40, onTap: c.isToday ? null : () => c.shiftDay(1))),
+      Opacity(opacity: c.isToday ? 0.3 : 1, child: IconTapTarget(icon: Iconsax.arrow_right_3_copy, label: s.s14NextDay, size: 40, onTap: c.isToday ? null : () => _shift(context, 1))),
     ]);
   }
 }
@@ -210,7 +223,7 @@ class _MealSection extends StatelessWidget {
           child: Row(children: [
             Icon(mealIcon(meal), size: 20, color: AppColors.text3),
             const SizedBox(width: 12),
-            Expanded(child: Text(s.aiNoFood, style: AppTheme.caption.copyWith(color: AppColors.text3, fontSize: 14))),
+            Expanded(child: Text(s.aiNoFood, style: AppTheme.caption.copyWith(fontSize: 14))),
           ]),
         )
       else

@@ -252,7 +252,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _nameStep(S s) => _stepBox(
         child: Column(children: [
           Center(
-            child: Pressable(
+            child: Semantics(
+              button: true,
+              label: s.s14ChangePhoto,
+              child: Pressable(
               onTap: _pickAvatar,
               scale: 0.93,
               child: Stack(children: [
@@ -268,6 +271,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   child: Container(width: 36, height: 36, decoration: BoxDecoration(shape: BoxShape.circle, gradient: AppColors.limeGrad), child: Icon(Iconsax.camera_copy, size: 18, color: AppColors.onLime)),
                 ),
               ]),
+            ),
             ),
           ),
           const SizedBox(height: 8),

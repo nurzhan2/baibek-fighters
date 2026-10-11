@@ -15,6 +15,7 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import '../common/state_views.dart';
 
 /// Ачивки и лидерборд (ТЗ 4.6; поясов нет — решение 11.10).
 class AchievementsScreen extends StatefulWidget {
@@ -49,13 +50,18 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
           ),
           Expanded(
             child: c.loading && c.achievements.isEmpty
-                ? const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Skeleton(height: 300))
-                : c.error != null && c.achievements.isEmpty
-                    ? ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload)
-                    : AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: switch (_tab) {
-                        0 => _AchievementsTab(c: c, key: const ValueKey(0)),
-                        _ => _BoardTab(c: c, key: const ValueKey(1)),
-                      }),
+                ? const _AchievementsSkeleton()
+                : RefreshIndicator(
+                    color: AppColors.lime,
+                    backgroundColor: AppColors.surface2,
+                    onRefresh: () => refreshKeepingData(context, () => c.reload(silent: true), error: () => c.error, hasData: () => c.achievements.isNotEmpty || c.leaderboard != null),
+                    child: c.error != null && c.achievements.isEmpty && c.leaderboard == null
+                        ? ScrollableFill(child: ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload))
+                        : AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: switch (_tab) {
+                            0 => _AchievementsTab(c: c, key: const ValueKey(0)),
+                            _ => _BoardTab(c: c, key: const ValueKey(1)),
+                          }),
+                  ),
           ),
         ]),
       ),
@@ -71,7 +77,8 @@ class _AchievementsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final lang = context.watch<SessionController>().lang;
-    return ListView(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40), children: [
+    if (c.achievements.isEmpty) return ScrollableFill(child: EmptyState(icon: Iconsax.cup_copy, text: s.s14NoAchievements, sub: s.s14NoAchievementsSub));
+    return ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40), children: [
       AppCard(
         child: Row(children: [
           IconBadge(Iconsax.cup_copy, size: 48, color: AppColors.lime),
@@ -149,7 +156,7 @@ class _Badge extends StatelessWidget {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           _BadgeIcon(a: a, size: 54),
           const SizedBox(height: 8),
-          Text(a.titleFor(lang), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(12, color: earned ? AppColors.text : AppColors.text3, w: FontWeight.w500)),
+          Text(a.titleFor(lang), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(12, color: earned ? AppColors.text : AppColors.text2, w: FontWeight.w500)),
         ]),
       ),
     );
@@ -187,7 +194,8 @@ class LeaderboardRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final e = entry;
-    final rankColor = e.rank == 1 ? AppColors.lime : (e.rank <= 3 ? AppColors.warm : AppColors.text3);
+    // место — важная цифра: text2, а не text3 (контраст на тёмном)
+    final rankColor = e.rank == 1 ? AppColors.lime : (e.rank <= 3 ? AppColors.warm : AppColors.text2);
     return ListRow(
       leading: ColoredBox(color: AppColors.surface3, child: Center(child: Text('${e.rank}', style: AppTheme.display(28, color: rankColor)))),
       title: e.me ? '${e.name} · ${s.youLabel}' : e.name,
@@ -208,12 +216,13 @@ class _BoardTab extends StatelessWidget {
     final session = context.watch<SessionController>();
     final lang = session.lang;
     final board = c.leaderboard;
-    return ListView(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40), children: [
+    return ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 40), children: [
       FilterChips<int?>(
         padding: EdgeInsets.zero,
-        items: [(null, s.all), for (final sec in c.sections) (sec.id, sec.name)],
+        items: [(null, s.all), for (final sec in c.sections) (sec.id, sec.nameFor(lang))],
         selected: c.boardSection,
-        onChanged: (v) => c.setBoardSection(v),
+        // сбой загрузки рейтинга по секции — говорим об этом, а не молча показываем прежний список
+        onChanged: (v) => refreshKeepingData(context, () => c.setBoardSection(v), error: () => c.error),
       ),
       const SizedBox(height: 14),
       Text(s.leaderboardMonth(Fmt.monthYear(c.month, lang)), style: AppTheme.title(14, color: AppColors.text2)),
@@ -251,5 +260,31 @@ class _BoardTab extends StatelessWidget {
         )),
       ),
     ]);
+  }
+}
+
+/// Скелетон в форме вкладки ачивок: карточка-счётчик и сетка значков 3×N.
+class _AchievementsSkeleton extends StatelessWidget {
+  const _AchievementsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 0),
+      child: Column(children: [
+        const SkeletonRow(height: 80, circle: 48),
+        const SizedBox(height: 16),
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 0.82,
+          children: [for (var i = 0; i < 6; i++) const Skeleton(radius: AppSizes.rCard)],
+        ),
+      ]),
+    );
   }
 }

@@ -117,7 +117,7 @@ class _QrScreenState extends State<QrScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSizes.pad, 10, AppSizes.pad, 0),
               child: Row(children: [
-                RoundButton(icon: Iconsax.close_circle_copy, onTap: () => context.pop()),
+                RoundButton(icon: Iconsax.close_circle_copy, tooltip: s.close, onTap: () => context.pop()),
                 const Spacer(),
                 Avatar(url: profile.avatarUrl, initials: profile.initials, size: 44, ring: true),
               ]),

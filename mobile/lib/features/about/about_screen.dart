@@ -381,7 +381,7 @@ class _Hours extends StatelessWidget {
                     style: AppTheme.title(
                       15,
                       color: cfg.hours[i].isEmpty
-                          ? AppColors.text3
+                          ? AppColors.text2
                           : AppColors.text,
                       w: FontWeight.w400,
                     ),

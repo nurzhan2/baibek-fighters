@@ -29,13 +29,18 @@ class MembershipController extends ProfileScoped {
     }, silent: silent && plans.isNotEmpty);
   }
 
-  Future<void> loadHistory() async {
+  /// История посещений уже загружалась (s14: платежи приходят и из reload, поэтому по ним судить нельзя —
+  /// иначе «Нет посещений» мелькало до ответа сервера).
+  bool historyLoaded = false;
+
+  Future<void> loadHistory({bool silent = false}) async {
     await guard(() async {
       final page = await repo.attendances(profileId, limit: 100);
       attendances = page.items;
       attendancesTotal = page.total;
       payments = await repo.payments(profileId);
-    });
+      historyLoaded = true;
+    }, silent: silent && historyLoaded);
   }
 
   void setSectionFilter(int? id) {
@@ -83,6 +88,7 @@ class MembershipController extends ProfileScoped {
 
   @override
   void onLoggedOut() {
+    historyLoaded = false;
     memberships = [];
     payments = [];
     attendances = [];

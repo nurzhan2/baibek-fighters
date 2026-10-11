@@ -36,6 +36,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _confetti = ConfettiController(duration: const Duration(seconds: 2));
 
   @override
+  void initState() {
+    super.initState();
+    // прямой переход по ссылке /checkout/<id> без открытого каталога: тарифов ещё нет — грузим, а не «ошибка»
+    final c = context.read<MembershipController>();
+    if (c.plans.isEmpty && !c.loading) c.reload();
+  }
+
+  @override
   void dispose() {
     _confetti.dispose();
     super.dispose();
@@ -67,9 +75,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final s = S.of(context);
     final plan = c.plans.where((p) => p.id == widget.planId).firstOrNull;
     if (plan == null) {
-      return Scaffold(
-        body: SafeArea(child: Column(children: [AppHeader(s.checkoutTitle), Expanded(child: EmptyState(icon: Iconsax.danger_copy, text: s.errorGeneric))])),
-      );
+      final Widget body;
+      if (c.plans.isEmpty && c.error == null) {
+        // скелетон в форме сводки оплаты: карточка тарифа и кнопка
+        body = const Padding(
+          padding: EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, 0),
+          child: Column(children: [Skeleton(height: 210), SizedBox(height: 20), Skeleton(height: 76, radius: 14), Spacer(), Skeleton(height: AppSizes.cta, radius: AppSizes.rField), SizedBox(height: 16)]),
+        );
+      } else if (c.plans.isEmpty) {
+        body = ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload);
+      } else {
+        body = EmptyState(
+          icon: Iconsax.ticket_copy,
+          text: s.s14PlanNotFound,
+          action: SizedBox(width: 240, child: PrimaryButton(label: s.plansTitle, onTap: () => context.pushReplacement('/plans'))),
+        );
+      }
+      return Scaffold(body: SafeArea(child: Column(children: [AppHeader(s.checkoutTitle), Expanded(child: body)])));
     }
     _forProfile ??= session.profileId;
     final discount = session.discountPercent;
@@ -103,11 +125,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             AppCard(
               padding: const EdgeInsets.all(20),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(plan.name, style: AppTheme.title(20)),
+                Text(plan.nameFor(session.lang), style: AppTheme.title(20)),
                 const SizedBox(height: 6),
                 Text('${plan.unlimited ? s.unlimited : s.visitsN(plan.visits!)} · ${s.daysN(plan.durationDays)}', style: AppTheme.caption.copyWith(fontSize: 14)),
                 const SizedBox(height: 16),
-                _line(plan.name, formatMoney(plan.price)),
+                _line(plan.nameFor(session.lang), formatMoney(plan.price)),
                 if (discount > 0) ...[const SizedBox(height: 10), _line(s.discountApplied(discount.toString()), '−${formatMoney(plan.price - total)}', color: AppColors.warm)],
                 const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Divider(height: 1, color: AppColors.surface3)),
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -211,7 +233,7 @@ class _Success extends StatelessWidget {
         const SizedBox(height: 10),
         Text(sub, textAlign: TextAlign.center, style: AppTheme.caption.copyWith(fontSize: 16, height: 1.4)),
         const SizedBox(height: 18),
-        Text(plan.name, textAlign: TextAlign.center, style: AppTheme.title(18, color: AppColors.lime, w: FontWeight.w500)),
+        Text(plan.nameFor(Localizations.localeOf(context).languageCode), textAlign: TextAlign.center, style: AppTheme.title(18, color: AppColors.lime, w: FontWeight.w500)),
         const Spacer(),
         PrimaryButton(label: s.done, onTap: onDone),
       ]),

@@ -36,7 +36,8 @@ class ChildrenScreen extends StatelessWidget {
               child: kids.isEmpty
                   ? EmptyState(
                       icon: Iconsax.people_copy,
-                      text: s.childrenTitle,
+                      text: s.s14NoChildren,
+                      sub: s.s14NoChildrenSub,
                       action: SizedBox(
                         width: 240,
                         child: PrimaryButton(
@@ -74,7 +75,8 @@ class ChildrenScreen extends StatelessWidget {
                                   context.push('/edit-profile/${k.id}'),
                               trailing: RoundButton(
                                 icon: Iconsax.trash_copy,
-                                size: 40,
+                                size: 44,
+                                tooltip: s.delete,
                                 iconColor: AppColors.danger,
                                 color: AppColors.surface3,
                                 onTap: () =>

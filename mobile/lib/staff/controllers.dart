@@ -290,10 +290,17 @@ class ClientSearchController extends ChangeNotifier with Loadable {
     query = q;
     _t?.cancel();
     if (q.trim().length < 2) {
+      _seq++; // запрос, ушедший до очистки поля, не должен вернуть старые результаты в пустой поиск
       items = [];
       error = null;
+      loading = false;
       notifyListeners();
       return;
+    }
+    // пока ждём паузу в наборе, показываем загрузку, а не «никого не нашли» (s14)
+    if (!loading) {
+      loading = true;
+      notifyListeners();
     }
     _t = Timer(debounce, run);
   }
@@ -305,6 +312,11 @@ class ClientSearchController extends ChangeNotifier with Loadable {
       final res = await repo.searchClients(q);
       if (seq == _seq) items = res; // ответ на старый запрос не затирает новый
     });
+    // ответ устаревшего запроса не снимает загрузку, если уже ждём новый
+    if (seq != _seq && _t?.isActive == true && !disposed) {
+      loading = true;
+      notifyListeners();
+    }
   }
 
   @override

@@ -13,6 +13,7 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import '../common/state_views.dart';
 
 /// Тренеры: фото, регалии, секции (ТЗ 4.9).
 class TrainersScreen extends StatefulWidget {
@@ -41,36 +42,26 @@ class _TrainersScreenState extends State<TrainersScreen> {
             AppHeader(s.trainersTitle),
             Expanded(
               child: c.loading && c.trainers.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.all(AppSizes.pad),
-                      child: Column(
-                        children: [
-                          Skeleton(height: 84),
-                          SizedBox(height: 10),
-                          Skeleton(height: 84),
-                        ],
-                      ),
-                    )
-                  : c.error != null && c.trainers.isEmpty
-                  ? ErrorState(
-                      message: errorText(s, c.error!),
-                      retryLabel: s.retry,
-                      onRetry: c.loadTrainers,
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSizes.pad,
-                        4,
-                        AppSizes.pad,
-                        40,
-                      ),
-                      children: [
-                        for (final t in c.trainers)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _TrainerCard(t: t, c: c),
-                          ),
-                      ],
+                  ? const SkeletonList(count: 5, circle: 56, padding: EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, 0))
+                  : RefreshIndicator(
+                      color: AppColors.lime,
+                      backgroundColor: AppColors.surface2,
+                      onRefresh: () => refreshKeepingData(context, c.loadTrainers, error: () => c.error, hasData: () => c.trainers.isNotEmpty),
+                      child: c.error != null && c.trainers.isEmpty
+                          ? ScrollableFill(child: ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.loadTrainers))
+                          : c.trainers.isEmpty
+                              ? ScrollableFill(child: EmptyState(icon: Iconsax.people_copy, text: s.s14NoTrainers, sub: s.s14NoTrainersSub))
+                              : ListView(
+                                  physics: const AlwaysScrollableScrollPhysics(),
+                                  padding: const EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, 40),
+                                  children: [
+                                    for (final t in c.trainers)
+                                      Padding(
+                                        padding: const EdgeInsets.only(bottom: 10),
+                                        child: _TrainerCard(t: t, c: c),
+                                      ),
+                                  ],
+                                ),
                     ),
             ),
           ],
@@ -96,9 +87,11 @@ class _TrainerCard extends StatelessWidget {
   final ExtrasController c;
   const _TrainerCard({required this.t, required this.c});
 
-  String get _sections => [
+  String _secName(int id, String lang) => c.sections.where((e) => e.id == id).firstOrNull?.nameFor(lang) ?? '';
+
+  String _sections(String lang) => [
     for (final id in t.sectionIds)
-      if (c.sectionName(id).isNotEmpty) c.sectionName(id),
+      if (_secName(id, lang).isNotEmpty) _secName(id, lang),
   ].join(' · ');
 
   // короткая пилюля-регалия справа; длинные тексты остаются только в шите, чтобы строка не распухала
@@ -113,10 +106,11 @@ class _TrainerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final secs = _sections(Localizations.localeOf(context).languageCode);
     return ListRow(
       leading: _avatar,
       title: t.name,
-      subtitle: _sections.isEmpty ? null : _sections,
+      subtitle: secs.isEmpty ? null : secs,
       pill: _pill,
       onTap: () => _open(context),
     );
@@ -181,7 +175,7 @@ class _TrainerCard extends StatelessWidget {
               runSpacing: 8,
               children: [
                 for (final id in t.sectionIds)
-                  if (c.sectionName(id).isNotEmpty) _chip(c.sectionName(id)),
+                  if (_secName(id, Localizations.localeOf(context).languageCode).isNotEmpty) _chip(_secName(id, Localizations.localeOf(context).languageCode)),
               ],
             ),
             const SizedBox(height: 22),

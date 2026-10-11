@@ -17,6 +17,7 @@ import '../../core/widgets/sport.dart';
 import '../../core/widgets/pressable.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import '../common/state_views.dart';
 
 /// Каталог тарифов (ТЗ 4.4): featured-карточка с фото секции на каждый тариф.
 class PlansScreen extends StatefulWidget {
@@ -47,10 +48,17 @@ class _PlansScreenState extends State<PlansScreen> {
           AppHeader(tx(context, 'plansTitle', s.plansTitle)),
           Expanded(
             child: c.loading && c.plans.isEmpty
-                ? const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Column(children: [Skeleton(height: 300, radius: 24), SizedBox(height: 12), Skeleton(height: 300, radius: 24)]))
-                : c.error != null && c.plans.isEmpty
-                    ? ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload)
+                ? const _PlansSkeleton()
+                : RefreshIndicator(
+                    color: AppColors.lime,
+                    backgroundColor: AppColors.surface2,
+                    onRefresh: () => refreshKeepingData(context, () => c.reload(silent: true), error: () => c.error, hasData: () => c.plans.isNotEmpty),
+                    child: c.error != null && c.plans.isEmpty
+                    ? ScrollableFill(child: ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload))
+                    : c.plans.isEmpty
+                    ? ScrollableFill(child: EmptyState(icon: Iconsax.ticket_copy, text: s.s14NoPlans, sub: s.s14NoPlansSub))
                     : ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.only(bottom: 40),
                         children: [
                           if (session.discountPercent > 0)
@@ -68,11 +76,12 @@ class _PlansScreenState extends State<PlansScreen> {
                           // Фильтр по секции (тип тарифа); 0 = «Все»
                           if (c.sections.isNotEmpty)
                             FilterChips<int>(
-                              items: [(0, s.all), for (final sec in c.sections) (sec.id, sec.name)],
+                              items: [(0, s.all), for (final sec in c.sections) (sec.id, sec.nameFor(session.lang))],
                               selected: c.sectionFilter ?? 0,
                               onChanged: (v) => c.setSectionFilter(v == 0 ? null : v),
                             ),
                           const SizedBox(height: 16),
+                          if (plans.isEmpty) SizedBox(height: 260, child: EmptyState(icon: Iconsax.ticket_copy, text: s.s14NoPlansSection)),
                           for (final p in plans)
                             Padding(
                               padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 16),
@@ -80,9 +89,47 @@ class _PlansScreenState extends State<PlansScreen> {
                             ),
                         ],
                       ),
+                  ),
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// Скелетон в форме featured-карточки тарифа: фото r18, заголовок, цена Display и CTA.
+class _PlansSkeleton extends StatelessWidget {
+  const _PlansSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget card() => Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(22)),
+          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Skeleton(height: 200, radius: 18),
+            Padding(
+              padding: EdgeInsets.fromLTRB(10, 14, 10, 10),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                FractionallySizedBox(widthFactor: 0.6, child: Skeleton(height: 20, radius: 6)),
+                SizedBox(height: 12),
+                FractionallySizedBox(widthFactor: 0.4, child: Skeleton(height: 36, radius: 8)),
+                SizedBox(height: 14),
+                Skeleton(height: AppSizes.cta, radius: AppSizes.rField),
+              ]),
+            ),
+          ]),
+        );
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 0),
+      child: Column(children: [
+        const Row(children: [Skeleton(height: 38, width: 70, radius: 10), SizedBox(width: 8), Skeleton(height: 38, width: 90, radius: 10), SizedBox(width: 8), Skeleton(height: 38, width: 80, radius: 10)]),
+        const SizedBox(height: 16),
+        card(),
+        const SizedBox(height: 16),
+        card(),
+      ]),
     );
   }
 }

@@ -153,13 +153,15 @@ class _PlansTabState extends State<PlansTab> {
         const SizedBox(height: 12),
         SecondaryButton(
           label: plan == null ? s.aiGenerate : s.aiRegenerate,
-          icon: Iconsax.magicpen_copy,
+          icon: c.hasAccess ? Iconsax.magicpen_copy : Iconsax.lock_copy,
           onTap: c.limitReached
               ? null
-              : () => _run(() async {
-                    await c.generateNutrition(days: _nutritionDays, preferences: _prefs.text.trim());
-                    if (mounted) setState(() => _nutritionDay = 0);
-                  }),
+              : () => !c.hasAccess
+                  ? openPaywall(context)
+                  : _run(() async {
+                      await c.generateNutrition(days: _nutritionDays, preferences: _prefs.text.trim());
+                      if (mounted) setState(() => _nutritionDay = 0);
+                    }),
         ),
       ],
     ]);
@@ -427,14 +429,17 @@ class _ExerciseRow extends StatelessWidget {
                   child: Text(swapped ? '$equipment · ${s.aiSwapped}' : equipment, style: AppTheme.caption.copyWith(fontSize: 13, color: swapped ? AppColors.lime : AppColors.text2)),
                 ),
               if (scheme.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(scheme, style: AppTheme.title(14, color: AppColors.text2, w: FontWeight.w400))),
-              if (exercise.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(exercise.note, style: AppTheme.caption.copyWith(fontSize: 12, color: AppColors.text3))),
+              if (exercise.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(exercise.note, style: AppTheme.caption.copyWith(fontSize: 12, color: AppColors.text2))),
               if (original.alternatives.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Pressable(
                     onTap: () => showSwapSheet(context, original: original, swapped: swapped, onPick: onSwap),
                     scale: 0.96,
-                    child: Container(
+                    // пилюля 36 по высоте, зона нажатия 44 (невидимые поля сверху/снизу)
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Container(
                       constraints: const BoxConstraints(minHeight: 36),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                       decoration: BoxDecoration(color: AppColors.surface3, borderRadius: BorderRadius.circular(8)),
@@ -443,6 +448,7 @@ class _ExerciseRow extends StatelessWidget {
                         const SizedBox(width: 8),
                         Flexible(child: Text(s.aiSwapBusy, style: AppTheme.title(13, color: AppColors.text2, w: FontWeight.w400))),
                       ]),
+                    ),
                     ),
                   ),
                 ),
@@ -570,7 +576,7 @@ class _NutritionView extends StatelessWidget {
               const SizedBox(height: 4),
               for (final it in m.items) Text('• $it', style: AppTheme.caption.copyWith(fontSize: 14, height: 1.4)),
               const SizedBox(height: 8),
-              Text('${s.aiProteinShort} ${m.protein} · ${s.aiFatShort} ${m.fat} · ${s.aiCarbsShort} ${m.carbs}', style: AppTheme.caption.copyWith(fontSize: 13, color: AppColors.text3)),
+              Text('${s.aiProteinShort} ${m.protein} · ${s.aiFatShort} ${m.fat} · ${s.aiCarbsShort} ${m.carbs}', style: AppTheme.caption.copyWith(fontSize: 13, color: AppColors.text2)),
             ]),
           ),
         ),

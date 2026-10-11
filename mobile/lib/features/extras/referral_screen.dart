@@ -13,6 +13,7 @@ import '../../core/widgets/forms.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/state_views.dart';
 
 /// Реферальная программа (ТЗ 4.9): свой код, статистика, ввод кода друга.
 class ReferralScreen extends StatefulWidget {
@@ -80,12 +81,13 @@ class _ReferralScreenState extends State<ReferralScreen> {
                             retryLabel: s.retry,
                             onRetry: c.loadReferral,
                           )
-                        : Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.lime,
-                            ),
-                          ))
-                  : ListView(
+                        : const _ReferralSkeleton())
+                  : RefreshIndicator(
+                      color: AppColors.lime,
+                      backgroundColor: AppColors.surface2,
+                      onRefresh: () => refreshKeepingData(context, c.loadReferral, error: () => c.error),
+                      child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(
                         AppSizes.pad,
                         4,
@@ -142,7 +144,11 @@ class _ReferralScreenState extends State<ReferralScreen> {
                             // системного шеринга в проекте нет — «поделиться» кладёт готовый текст приглашения в буфер
                             SizedBox(
                               width: 56,
-                              child: Pressable(
+                              child: Semantics(
+                                button: true,
+                                label: s.s14Share,
+                                excludeSemantics: true,
+                                child: Pressable(
                                 onTap: copy,
                                 scale: 0.94,
                                 child: Container(
@@ -158,6 +164,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                                     color: AppColors.text,
                                   ),
                                 ),
+                              ),
                               ),
                             ),
                           ],
@@ -224,10 +231,39 @@ class _ReferralScreenState extends State<ReferralScreen> {
                         ],
                       ],
                     ),
+                  ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Скелетон в форме экрана: текст условий, карточка кода, кнопки, две плитки.
+class _ReferralSkeleton extends StatelessWidget {
+  const _ReferralSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SingleChildScrollView(
+      physics: NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, 0),
+      child: Column(children: [
+        Skeleton(height: 14, radius: 6),
+        SizedBox(height: 8),
+        FractionallySizedBox(widthFactor: 0.7, child: Skeleton(height: 14, radius: 6)),
+        SizedBox(height: 18),
+        Skeleton(height: 124),
+        SizedBox(height: 12),
+        Skeleton(height: AppSizes.cta, radius: AppSizes.rField),
+        SizedBox(height: 20),
+        Row(children: [
+          Expanded(child: Skeleton(height: 170, radius: AppSizes.rTile)),
+          SizedBox(width: 12),
+          Expanded(child: Skeleton(height: 170, radius: AppSizes.rTile)),
+        ]),
+      ]),
     );
   }
 }

@@ -72,7 +72,12 @@ class _RatingFormState extends State<RatingForm> {
         const SizedBox(height: 22),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           for (var i = 1; i <= 5; i++)
-            Pressable(
+            Semantics(
+              button: true,
+              selected: i <= _stars,
+              label: s.s14StarsN(i.toString()),
+              excludeSemantics: true,
+              child: Pressable(
               onTap: () {
                 HapticFeedback.selectionClick();
                 setState(() => _stars = i);
@@ -87,6 +92,7 @@ class _RatingFormState extends State<RatingForm> {
                   child: Icon(i <= _stars ? Icons.star_rounded : Icons.star_outline_rounded, size: 44, color: i <= _stars ? AppColors.lime : AppColors.text3),
                 ),
               ),
+            ),
             ),
         ]),
         const SizedBox(height: 18),

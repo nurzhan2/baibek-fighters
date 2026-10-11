@@ -16,6 +16,7 @@ import '../controllers.dart';
 import '../models.dart';
 import '../repository.dart';
 import '../widgets.dart';
+import '../../features/common/state_views.dart';
 
 IconData sectionIcon(String name, bool kids) {
   final n = name.toLowerCase();
@@ -59,7 +60,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
             return RefreshIndicator(
               color: AppColors.lime,
               backgroundColor: AppColors.surface2,
-              onRefresh: () => _c.reload(silent: true),
+              onRefresh: () => refreshKeepingData(context, () => _c.reload(silent: true), error: () => _c.error, hasData: () => _c.data != null),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.only(bottom: tabBarInset(context)),
@@ -68,7 +69,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
                   if (d == null && _c.error != null)
                     SizedBox(height: 360, child: ErrorState(message: staffErrorText(s, _c.error!), retryLabel: s.retry, onRetry: _c.reload))
                   else if (d == null)
-                    const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Column(children: [Skeleton(height: 130), SizedBox(height: 10), Skeleton(height: 130)]))
+                    const Padding(padding: EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 0), child: Column(children: [Skeleton(height: 112, radius: 16), SizedBox(height: AppSizes.gap), Skeleton(height: 112, radius: 16), SizedBox(height: AppSizes.gap), Skeleton(height: 112, radius: 16)]))
                   else if (d.items.isEmpty)
                     SizedBox(height: 360, child: EmptyState(icon: Iconsax.calendar_remove_copy, text: trainer ? s.stNoClassesTrainer : s.stNoClasses))
                   else
@@ -124,7 +125,12 @@ class _RosterScreenState extends State<RosterScreen> {
 
   Future<void> _mark() async {
     final s = S.of(context);
-    if (_selected.isEmpty || _busy) return;
+    final markable = {for (final r in _c.data?.items ?? const <RosterRow>[]) if (!r.came && r.canCome) r.profile.id};
+    _selected.retainWhere(markable.contains); // после обновления списка кто-то мог уже прийти (отметил другой сотрудник)
+    if (_selected.isEmpty || _busy) {
+      setState(() {});
+      return;
+    }
     final ok = await confirmAction(context, title: s.stMarkSelected(_selected.length.toString()), body: s.stCheckinConfirmSub, action: s.stCheckinDo, icon: Iconsax.people_copy);
     if (!ok || !mounted) return;
     setState(() => _busy = true);
@@ -165,7 +171,11 @@ class _RosterScreenState extends State<RosterScreen> {
                 Expanded(
                   child: _c.error != null
                       ? ErrorState(message: staffErrorText(s, _c.error!), retryLabel: s.retry, onRetry: _c.reload)
-                      : const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Column(children: [Skeleton(height: 110), SizedBox(height: 10), Skeleton(height: 300)])),
+                      : const SingleChildScrollView(
+                          physics: NeverScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 0),
+                          child: Column(children: [Skeleton(height: 96), SizedBox(height: 24), SkeletonRow(circle: 46), SizedBox(height: 8), SkeletonRow(circle: 46), SizedBox(height: 8), SkeletonRow(circle: 46)]),
+                        ),
                 ),
               ]);
             }
@@ -178,8 +188,8 @@ class _RosterScreenState extends State<RosterScreen> {
                 child: RefreshIndicator(
                   color: AppColors.lime,
                   backgroundColor: AppColors.surface2,
-                  onRefresh: () => _c.reload(silent: true),
-                  child: ListView(padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 24), children: [
+                  onRefresh: () => refreshKeepingData(context, () => _c.reload(silent: true), error: () => _c.error),
+                  child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(AppSizes.pad, 0, AppSizes.pad, 24), children: [
                     AppCard(
                       padding: const EdgeInsets.all(16),
                       child: Row(children: [
@@ -205,7 +215,10 @@ class _RosterScreenState extends State<RosterScreen> {
                           row: row,
                           selectable: canMark && isToday && row.canCome,
                           selected: _selected.contains(row.profile.id),
-                          onToggle: () => setState(() => _selected.contains(row.profile.id) ? _selected.remove(row.profile.id) : _selected.add(row.profile.id)),
+                          onToggle: () => setState(() {
+                            _selected.contains(row.profile.id) ? _selected.remove(row.profile.id) : _selected.add(row.profile.id);
+                            _requestId = null; // другой состав — другая пачка: старый request_id вернул бы прошлый результат
+                          }),
                         ),
                     ],
                     if (came.isNotEmpty) ...[
@@ -250,7 +263,10 @@ class _RosterTile extends StatelessWidget {
     ];
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Pressable(
+      child: Semantics(
+        selected: selectable ? selected : null,
+        button: true,
+        child: Pressable(
         onTap: selectable ? onToggle : () => context.push('/client/${p.id}'),
         scale: 0.98,
         child: AnimatedContainer(
@@ -286,6 +302,7 @@ class _RosterTile extends StatelessWidget {
               ),
           ]),
         ),
+      ),
       ),
     );
   }

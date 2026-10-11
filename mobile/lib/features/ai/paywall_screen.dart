@@ -123,7 +123,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   const SizedBox(height: 4),
                   Text(
                     s.aiPayDisclosure(planPrice(selected), selected.isYear ? s.aiPeriodYear : s.aiPeriodMonth),
-                    style: AppTheme.caption.copyWith(fontSize: 12, height: 1.4, color: AppColors.text3),
+                    // условия автопродления обязаны читаться (требование сторов): text2, не text3
+                    style: AppTheme.caption.copyWith(fontSize: 12, height: 1.4, color: AppColors.text2),
                   ),
                 ],
                 const SizedBox(height: 14),
@@ -324,7 +325,7 @@ class _LinkText extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 40), // зона нажатия не меньше 40
+        constraints: const BoxConstraints(minHeight: 44), // зона нажатия не меньше 44
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (loading) ...[SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.lime)), const SizedBox(width: 8)],
           Flexible(

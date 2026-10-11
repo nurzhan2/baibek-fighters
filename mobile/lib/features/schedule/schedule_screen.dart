@@ -14,6 +14,7 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import '../common/state_views.dart';
 import '../common/ui_helpers.dart';
 
 /// Инициалы из имени («Ерлан Нурпеисов» → «ЕН»).
@@ -44,6 +45,37 @@ class ScheduleScreen extends StatefulWidget {
   State<ScheduleScreen> createState() => _ScheduleScreenState();
 }
 
+/// Скелетон в форме карточек занятий (ClassCard): круг секции слева, крупное время по центру, справа тренер.
+class _ClassesSkeleton extends StatelessWidget {
+  const _ClassesSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget card() => Container(
+          height: 112,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(16)),
+          child: const Row(children: [
+            Skeleton(height: 44, width: 44, radius: 22),
+            SizedBox(width: 14),
+            Expanded(
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                FractionallySizedBox(widthFactor: 0.5, child: Skeleton(height: 10, radius: 5)),
+                SizedBox(height: 10),
+                FractionallySizedBox(widthFactor: 0.7, child: Skeleton(height: 28, radius: 8)),
+              ]),
+            ),
+            SizedBox(width: 14),
+            Skeleton(height: 36, width: 36, radius: 18),
+          ]),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSizes.pad, 6, AppSizes.pad, 6),
+      child: Column(children: [card(), const SizedBox(height: 12), card(), const SizedBox(height: 12), card()]),
+    );
+  }
+}
+
 class _ScheduleScreenState extends State<ScheduleScreen> {
   @override
   void initState() {
@@ -68,7 +100,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         child: RefreshIndicator(
           color: AppColors.lime,
           backgroundColor: AppColors.surface2,
-          onRefresh: () => c.reload(silent: true),
+          onRefresh: () => refreshKeepingData(context, () => c.reload(silent: true), error: () => c.error, hasData: () => c.itemsValid),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.only(bottom: tabBarInset(context)),
@@ -125,24 +157,16 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               FilterChips<int?>(
                 items: [
                   (null, s.allSections),
-                  for (final sec in c.sections) (sec.id, sec.name),
+                  for (final sec in c.sections) (sec.id, sec.nameFor(lang)),
                 ],
                 selected: c.sectionId,
                 onChanged: c.setSection,
               ),
               const SizedBox(height: 14),
-              if (c.loading && c.items.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(AppSizes.pad),
-                  child: Column(
-                    children: [
-                      Skeleton(height: 120),
-                      SizedBox(height: 12),
-                      Skeleton(height: 120),
-                    ],
-                  ),
-                )
-              else if (c.error != null && c.items.isEmpty)
+              // неделя/фильтры сменились, а ответа ещё нет — скелетон карточек, а не ложное «нет занятий»
+              if (!c.itemsValid && c.error == null)
+                const _ClassesSkeleton()
+              else if (c.error != null && !c.itemsValid)
                 SizedBox(
                   height: 300,
                   child: ErrorState(

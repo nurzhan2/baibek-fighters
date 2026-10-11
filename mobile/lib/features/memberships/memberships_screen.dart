@@ -16,6 +16,7 @@ import '../../core/widgets/ring.dart';
 import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import '../common/state_views.dart';
 import '../common/ui_helpers.dart';
 
 /// Кольцо абонемента с числом посещений Display внутри.
@@ -84,16 +85,17 @@ class _MembershipsScreenState extends State<MembershipsScreen> {
           AppHeader(s.myMemberships, trailing: RoundButton(icon: Iconsax.clock_1_copy, tooltip: s.historyTitle, onTap: () => context.push('/history'))),
           Expanded(
             child: c.loading && c.memberships.isEmpty
-                ? const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Skeleton(height: 140, radius: AppSizes.rCard))
-                : c.error != null && c.memberships.isEmpty
-                    ? ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload)
+                ? const _MembershipsSkeleton()
+                : RefreshIndicator(
+                    color: AppColors.lime,
+                    backgroundColor: AppColors.surface2,
+                    onRefresh: () => refreshKeepingData(context, () => c.reload(silent: true), error: () => c.error, hasData: () => c.memberships.isNotEmpty),
+                    child: c.error != null && c.memberships.isEmpty
+                    ? ScrollableFill(child: ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload))
                     : c.memberships.isEmpty
-                    ? EmptyState(icon: Iconsax.ticket_copy, text: s.noMemberships, sub: s.noMembershipSub, action: SizedBox(width: 240, child: PrimaryButton(label: s.buyMembership, onTap: () => context.push('/plans'))))
-                    : RefreshIndicator(
-                        color: AppColors.lime,
-                        backgroundColor: AppColors.surface2,
-                        onRefresh: () => c.reload(silent: true),
-                        child: ListView(
+                    ? ScrollableFill(child: EmptyState(icon: Iconsax.ticket_copy, text: s.noMemberships, sub: s.noMembershipSub, action: SizedBox(width: 240, child: PrimaryButton(label: s.buyMembership, onTap: () => context.push('/plans')))))
+                    : ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, 40),
                           children: [
                             for (final m in c.memberships)
@@ -148,6 +150,11 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
     _load();
   }
 
+  void _retry() {
+    setState(() => _error = null);
+    _load();
+  }
+
   Future<void> _load() async {
     try {
       final m = await context.read<MembershipController>().details(widget.id);
@@ -167,7 +174,19 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
         body: SafeArea(
           child: Column(children: [
             const AppHeader(''),
-            Expanded(child: _error != null ? ErrorState(message: errorText(s, _error!), retryLabel: s.retry, onRetry: _load) : Center(child: CircularProgressIndicator(color: AppColors.lime))),
+            Expanded(
+              child: _error != null
+                  ? ErrorState(message: errorText(s, _error!), retryLabel: s.retry, onRetry: _retry)
+                  // скелетон в форме карточки: большое кольцо, статус, срок; ниже — строки дат
+                  : const Padding(
+                      padding: EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, 0),
+                      child: Column(children: [
+                        _DetailSkeleton(),
+                        SizedBox(height: 12),
+                        Skeleton(height: 130),
+                      ]),
+                    ),
+            ),
           ]),
         ),
       );
@@ -220,4 +239,54 @@ class _MembershipDetailScreenState extends State<MembershipDetailScreen> {
         padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(children: [Expanded(child: Text(a, style: AppTheme.title(15, color: AppColors.text2))), const SizedBox(width: 8), Flexible(child: Text(b, textAlign: TextAlign.end, style: AppTheme.title(15, w: FontWeight.w500)))]),
       );
+}
+
+/// Скелетон списка абонементов: карточка с кольцом 96 слева и строками справа.
+class _MembershipsSkeleton extends StatelessWidget {
+  const _MembershipsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget card() => Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(AppSizes.rCard)),
+          child: const Row(children: [
+            Skeleton(height: 96, width: 96, radius: 48),
+            SizedBox(width: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                FractionallySizedBox(widthFactor: 0.7, child: Skeleton(height: 16, radius: 6)),
+                SizedBox(height: 12),
+                Skeleton(height: 24, width: 80, radius: 8),
+                SizedBox(height: 12),
+                FractionallySizedBox(widthFactor: 0.5, child: Skeleton(height: 10, radius: 5)),
+              ]),
+            ),
+          ]),
+        );
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, 0),
+      child: Column(children: [card(), const SizedBox(height: 12), card()]),
+    );
+  }
+}
+
+class _DetailSkeleton extends StatelessWidget {
+  const _DetailSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(AppSizes.rCard)),
+      child: const Column(children: [
+        Skeleton(height: 168, width: 168, radius: 84),
+        SizedBox(height: 16),
+        Skeleton(height: 24, width: 90, radius: 8),
+        SizedBox(height: 10),
+        Skeleton(height: 12, width: 180, radius: 6),
+      ]),
+    );
+  }
 }

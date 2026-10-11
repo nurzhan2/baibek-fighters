@@ -20,6 +20,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../ai/calories_card.dart';
 import '../common/membership_card.dart';
+import '../common/state_views.dart';
 import '../common/ui_helpers.dart';
 import 'news_screen.dart';
 import 'rating_sheet.dart';
@@ -80,14 +81,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (c.data == null && c.loading) {
       body = const _HomeSkeleton();
     } else if (c.data == null) {
-      body = ErrorState(message: c.error == null ? s.errorGeneric : errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload);
+      body = ScrollableFill(child: ErrorState(message: c.error == null ? s.errorGeneric : errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload));
     } else {
       body = _content(context, c, c.data!, session, s);
     }
     return TintBackground(
       child: SafeArea(
         bottom: false,
-        child: RefreshIndicator(color: AppColors.lime, backgroundColor: AppColors.surface2, onRefresh: () => c.reload(silent: true), child: body),
+        child: RefreshIndicator(color: AppColors.lime, backgroundColor: AppColors.surface2, onRefresh: () => refreshKeepingData(context, () => c.reload(silent: true), error: () => c.error, hasData: () => c.data != null), child: body),
       ),
     );
   }
@@ -196,7 +197,11 @@ class _Header extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, 14, AppSizes.pad, 0),
       child: Row(children: [
-        Pressable(onTap: () => _onAvatar(context), scale: 0.92, child: Avatar(url: p.avatarUrl, initials: p.initials, size: 52, square: true)),
+        Semantics(
+          button: true,
+          label: S.of(context).s14ProfileMenu,
+          child: Pressable(onTap: () => _onAvatar(context), scale: 0.92, child: Avatar(url: p.avatarUrl, initials: p.initials, size: 52, square: true)),
+        ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -206,7 +211,11 @@ class _Header extends StatelessWidget {
             Text(kk ? 'Қайта оралуыңмен' : 'С возвращением', style: AppTheme.caption.copyWith(fontSize: 14)),
           ]),
         ),
-        Pressable(
+        Semantics(
+          button: true,
+          label: unread > 0 ? S.of(context).s14NotificationsN(unread.toString()) : S.of(context).notifications,
+          excludeSemantics: true,
+          child: Pressable(
           onTap: () => context.push('/notifications'),
           scale: 0.92,
           child: SizedBox(
@@ -233,6 +242,7 @@ class _Header extends StatelessWidget {
                 ),
             ]),
           ),
+        ),
         ),
       ]),
     );

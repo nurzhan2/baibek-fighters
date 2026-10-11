@@ -26,6 +26,7 @@ import '../achievements/achievements_screen.dart';
 import '../ai/calories_card.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import '../common/state_views.dart';
 
 /// Прогресс (ТЗ 4.7): тренировки и стрик, неделя, ачивки, вес и замеры с графиком, цель к турниру, фото до/после, рейтинг.
 class ProgressScreen extends StatefulWidget {
@@ -60,7 +61,17 @@ class _ProgressScreenState extends State<ProgressScreen> {
       child: RefreshIndicator(
         color: AppColors.lime,
         backgroundColor: AppColors.surface2,
-        onRefresh: () => c.reload(silent: true),
+        // тянем вниз — обновляем всё, что на экране: вес, плитки/неделю (главная) и ачивки
+        onRefresh: () => refreshKeepingData(
+          context,
+          () => Future.wait([
+            c.reload(silent: true),
+            context.read<HomeController>().reload(silent: true),
+            context.read<GamificationController>().reload(silent: true),
+          ]),
+          error: () => c.error,
+          hasData: () => c.weight.items.isNotEmpty || c.photos.isNotEmpty,
+        ),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.only(bottom: tabBarInset(context)), // таб-бар плавает над контентом
@@ -74,7 +85,17 @@ class _ProgressScreenState extends State<ProgressScreen> {
             ],
             const _AchievementStories(),
             if (c.loading && c.weight.items.isEmpty && c.error == null)
-              const Padding(padding: EdgeInsets.all(AppSizes.pad), child: Column(children: [Skeleton(height: 240), SizedBox(height: 12), Skeleton(height: 150)]))
+              // скелетон в форме блоков: карточка графика веса, строка цели, два фото
+              const Padding(
+                padding: EdgeInsets.all(AppSizes.pad),
+                child: Column(children: [
+                  Skeleton(height: 240),
+                  SizedBox(height: 20),
+                  SkeletonRow(),
+                  SizedBox(height: 20),
+                  Row(children: [Expanded(child: Skeleton(height: 150)), SizedBox(width: 12), Expanded(child: Skeleton(height: 150))]),
+                ]),
+              )
             else if (c.error != null && c.weight.items.isEmpty && c.photos.isEmpty)
               SizedBox(height: 360, child: ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload))
             else ...[
@@ -399,7 +420,7 @@ class _GoalCard extends StatelessWidget {
           const SizedBox(height: 10),
           Row(children: [
             Expanded(child: Text(reached ? s.goalReached : (left == null ? '' : s.goalLeft(left.abs().toStringAsFixed(1))), style: AppTheme.title(15, color: reached ? AppColors.lime : AppColors.text, w: FontWeight.w500))),
-            GestureDetector(onTap: onEdit, child: Text(s.editGoal, style: AppTheme.title(14, color: AppColors.lime))),
+            TextTapTarget(onTap: onEdit, child: Text(s.editGoal, style: AppTheme.title(14, color: AppColors.lime))),
           ]),
           if (c.warning != null) ...[
             const SizedBox(height: 12),
@@ -511,7 +532,8 @@ class _Photos extends StatelessWidget {
               Text(s.addPhoto, style: AppTheme.caption.copyWith(fontSize: 13)),
             ]),
             Positioned(left: 10, top: 10, child: TagPill(label, bg: kind == 'before' ? null : AppColors.lime, fg: kind == 'before' ? AppColors.text : AppColors.onLime)),
-            if (p != null) Positioned(right: 8, bottom: 8, child: RoundButton(icon: Iconsax.camera_copy, size: 36, color: Colors.black54, onTap: () => _add(context, kind))),
+            // круг 36 как раньше, зона нажатия 48 и подпись для скринридера
+            if (p != null) Positioned(right: 2, bottom: 2, child: IconTapTarget(icon: Iconsax.camera_copy, label: s.s14ReplacePhoto, size: 36, color: Colors.black54, onTap: () => _add(context, kind))),
           ]),
         ),
       ),

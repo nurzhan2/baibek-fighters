@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../controllers/ai_controller.dart';
 import '../../controllers/session_controller.dart';
+import '../../core/errors.dart';
 import '../../core/links.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
@@ -49,7 +50,12 @@ class _AssistantScreenState extends State<AssistantScreen> {
         ],
       ),
     );
-    if (ok == true) await c.clearChat();
+    if (ok != true) return;
+    try {
+      await c.clearChat();
+    } catch (e) {
+      if (mounted) showError(context, e); // раньше сбой сети тут был необработанным исключением
+    }
   }
 
   @override
@@ -95,7 +101,13 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       ),
                   ]),
                 ),
-                Expanded(child: IndexedStack(index: _tab, children: const [DiaryTab(), PlansTab(), ChatTab()])),
+                Expanded(
+                  child: c.loaded
+                      ? IndexedStack(index: _tab, children: const [DiaryTab(), PlansTab(), ChatTab()])
+                      : c.error != null && !c.loading
+                          ? ErrorState(message: errorText(s, c.error!), retryLabel: s.retry, onRetry: c.reload)
+                          : const _AssistantSkeleton(),
+                ),
               ]),
       ),
     );
@@ -161,5 +173,29 @@ class _SubscriptionLine extends StatelessWidget {
         ),
       ),
     ]);
+  }
+}
+
+/// Скелетон до первого ответа: строка подписки, две плитки, CTA и строки приёмов пищи.
+class _AssistantSkeleton extends StatelessWidget {
+  const _AssistantSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SingleChildScrollView(
+      physics: NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(AppSizes.pad, 10, AppSizes.pad, 0),
+      child: Column(children: [
+        Row(children: [
+          Expanded(child: Skeleton(height: 160, radius: AppSizes.rTile)),
+          SizedBox(width: AppSizes.gap),
+          Expanded(child: Skeleton(height: 160, radius: AppSizes.rTile)),
+        ]),
+        SizedBox(height: 20),
+        Skeleton(height: AppSizes.cta, radius: AppSizes.rField),
+        SizedBox(height: 20),
+        Skeleton(height: 76, radius: 14),
+      ]),
+    );
   }
 }

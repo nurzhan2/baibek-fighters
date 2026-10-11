@@ -125,9 +125,9 @@ class _TimerView extends StatelessWidget {
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Opacity(opacity: idle ? 0.4 : 1, child: RoundButton(icon: Iconsax.refresh_copy, size: 72, color: AppColors.surface2, onTap: idle ? null : t.reset, tooltip: s.timerReset)),
                   const SizedBox(width: 24),
-                  RoundButton(icon: e.running ? Iconsax.pause_copy : Iconsax.play_copy, size: 72, color: AppColors.lime, glow: true, onTap: t.toggle),
+                  RoundButton(icon: e.running ? Iconsax.pause_copy : Iconsax.play_copy, size: 72, color: AppColors.lime, glow: true, onTap: t.toggle, tooltip: e.running ? s.timerPause : (idle ? s.timerStart : s.timerResume)),
                   const SizedBox(width: 24),
-                  Opacity(opacity: (idle || e.phase == TimerPhase.done) ? 0.4 : 1, child: RoundButton(icon: Iconsax.next_copy, size: 72, color: AppColors.surface2, onTap: (idle || e.phase == TimerPhase.done) ? null : t.skip)),
+                  Opacity(opacity: (idle || e.phase == TimerPhase.done) ? 0.4 : 1, child: RoundButton(icon: Iconsax.next_copy, size: 72, color: AppColors.surface2, onTap: (idle || e.phase == TimerPhase.done) ? null : t.skip, tooltip: s.skip)),
                 ]),
                 const SizedBox(height: 30),
                 if (t.config.name == 'custom' && idle) Padding(padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad), child: _CustomEditor(t: t)),
