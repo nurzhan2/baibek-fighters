@@ -61,6 +61,8 @@
     // маска +7 7XX XXX XX XX: 8 в начале → +7, лишнее отрезаем
     var fmt = function (v) {
       var d = v.replace(/\D/g, "");
+      // после подставленного «+7 » набрали номер целиком с 8/7 в начале — лишнюю цифру кода страны убираем
+      if (d.length > 11 && /^7[78]/.test(d)) d = d.slice(1);
       if (d.charAt(0) === "8") d = "7" + d.slice(1);
       if (d && d.charAt(0) !== "7") d = "7" + d;
       d = d.slice(0, 11);
@@ -104,8 +106,10 @@
           if (res.ok) {
             form.hidden = true;
             done.hidden = false;
-            done.focus && done.setAttribute("tabindex", "-1");
-            done.focus();
+            // форма короче блока «Отправлено» — без прокрутки он оказался бы выше экрана
+            done.setAttribute("tabindex", "-1");
+            done.focus({ preventScroll: true });
+            done.scrollIntoView({ block: "center" });
           } else {
             showErr(res.error && res.error.code ? res.error.code : "err_generic");
           }

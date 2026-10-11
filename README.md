@@ -14,6 +14,7 @@ python -m venv .venv && .venv\Scripts\pip install -r requirements.txt -r require
 copy .env.example .env
 .venv\Scripts\alembic upgrade head && .venv\Scripts\python -m app.seed
 .venv\Scripts\uvicorn app.main:app --reload --port 8010
+# Сайт зала (s16): http://localhost:8010/ и /kk
 # 3. Админка: http://localhost:8010/admin (демо-логин owner / owner123 (после сида; на проде владельца создаёт `python -m app.bootstrap`)), сканер — /admin/scanner
 # 4. Приложение
 cd ..\mobile && flutter pub get
