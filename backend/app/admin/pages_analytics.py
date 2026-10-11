@@ -5,6 +5,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -44,8 +45,9 @@ async def _filters(request: Request, session: AsyncSession) -> an.Filters:
                                  _int(qp.get("section_id")), _int(qp.get("trainer_id")))
 
 
-async def _tab(session: AsyncSession, tab: str, f: an.Filters, qp, *, export: bool = False) -> dict:
-    """Данные вкладки. export=True — постраничные таблицы целиком."""
+async def _tab(session: AsyncSession, tab: str, f: an.Filters, qp, *, export: bool = False, only: str = "all") -> dict:
+    """Данные вкладки. export=True — постраничные таблицы целиком; only — какую таблицу выгружают
+    (на «Контроле» журнал и проверки считаются отдельно, чтобы не делать лишнюю работу)."""
     page = max(_int(qp.get("page")) or 1, 1)
     limit = None if export else an.PAGE
     if tab == "money":
@@ -66,6 +68,10 @@ async def _tab(session: AsyncSession, tab: str, f: an.Filters, qp, *, export: bo
     if tab == "control":
         opts = {"staff_id": _int(qp.get("staff_id")), "action": qp.get("action", ""), "source": qp.get("source", ""),
                 "q": qp.get("aq", "")}
+        if export and only == "audit":
+            return {"tables": [await an.audit_table(session, f, **opts, limit=None)]}
+        if export and only != "all":
+            return await an.suspicious(session, f)
         t = await an.audit_table(session, f, **opts, page=page, limit=limit)
         s = await an.suspicious(session, f)
         return {**s, "tables": s["tables"] + [t], "audit": t, "opts": opts, "page": page,
@@ -115,14 +121,15 @@ async def analytics_export(tab: str, request: Request, table: str = "all", staff
     if tab not in TAB_KEYS:
         raise HTTPException(404)
     f = await _filters(request, session)
-    data = await _tab(session, tab, f, request.query_params, export=True)
+    data = await _tab(session, tab, f, request.query_params, export=True, only=table)
     tables = [t for t in data["tables"] if table in ("all", t.key)]
     if not tables:
         raise HTTPException(404)
     sec = ""
     if f.secs is not None:
         sec = " · фильтр по секции/тренеру"
-    body = xlsx.build(tables, f"Период: {f.label}{sec}")
+    # сборка xlsx — чистый CPU; в потоке, чтобы большая выгрузка не держала остальные запросы
+    body = await run_in_threadpool(xlsx.build, tables, f"Период: {f.label}{sec}")
     name = f"baibek-{tables[0].key if len(tables) == 1 else tab}-{xlsx.stamp(f.start)}-{xlsx.stamp(f.end)}.xlsx"
     audit(session, staff.id, "export", tab, ", ".join(t.key for t in tables))
     await session.commit()

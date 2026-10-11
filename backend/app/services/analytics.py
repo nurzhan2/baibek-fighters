@@ -155,6 +155,8 @@ SC_ATT = _scope("a.section_id = ANY(CAST(:secs AS integer[]))")
 SC_MEM = _scope("m.section_ids && CAST(:secs AS integer[])")
 SC_PROFILE = _scope("""(EXISTS (SELECT 1 FROM memberships m WHERE m.profile_id = pr.id AND m.section_ids && CAST(:secs AS integer[]))
     OR EXISTS (SELECT 1 FROM attendances a WHERE a.profile_id = pr.id AND a.section_id = ANY(CAST(:secs AS integer[]))))""")
+# телефон заявки → формат users.phone (+7XXXXXXXXXX): клиент ищется по уникальному индексу, а не перебором
+PHONE_T = "('+' || regexp_replace(regexp_replace(t.phone, '\\D', '', 'g'), '^8', '7'))"
 ACTIVE_MEM = ("m.status <> 'closed' AND (m.ends_on IS NULL OR m.ends_on >= CAST(:today AS date)) "
               "AND (m.visits_left IS NULL OR m.visits_left > 0)")
 
@@ -453,9 +455,8 @@ async def funnel(session: AsyncSession, f: Filters) -> dict:
     tr_scope = _scope("t.section_id = ANY(CAST(:secs AS integer[]))")
     # заявка на пробное → клиент (по user_id или тому же номеру) → первая оплата после заявки → продление
     trial = await _one(session, f"""
-        WITH tr AS (
-            SELECT t.id, t.created_at, coalesce(t.user_id, (SELECT u.id FROM users u
-                WHERE regexp_replace(u.phone, '\\D', '', 'g') = regexp_replace(t.phone, '\\D', '', 'g') LIMIT 1)) AS uid
+        WITH tr AS MATERIALIZED (
+            SELECT t.id, t.created_at, coalesce(t.user_id, (SELECT u.id FROM users u WHERE u.phone = {PHONE_T})) AS uid
             FROM trial_requests t WHERE t.created_at >= :a AND t.created_at < :b AND {tr_scope}),
         pc AS (SELECT tr.id, count(p.id) AS n FROM tr LEFT JOIN payments p
                ON p.user_id = tr.uid AND p.status = 'paid' AND p.paid_at >= tr.created_at GROUP BY tr.id)
@@ -670,7 +671,7 @@ async def calls(session: AsyncSession, f: Filters, *, away_days: int = 14, limit
         WHERE t.status <> 'rejected' AND t.created_at >= :a AND t.created_at < :b
           AND {_scope('t.section_id = ANY(CAST(:secs AS integer[]))')}
           AND NOT EXISTS (SELECT 1 FROM payments p JOIN users u ON u.id = p.user_id WHERE p.status = 'paid'
-                          AND (u.id = t.user_id OR regexp_replace(u.phone, '\\D', '', 'g') = regexp_replace(t.phone, '\\D', '', 'g')))
+                          AND (u.id = t.user_id OR u.phone = {PHONE_T}))
         ORDER BY (mk.created_at IS NOT NULL OR t.status <> 'new'), t.created_at DESC {lim}""", **p)
 
     def mark(at, by):

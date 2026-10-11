@@ -5,6 +5,7 @@ from datetime import date, datetime
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
+from openpyxl.cell import WriteOnlyCell
 from openpyxl.utils import get_column_letter
 
 from app.services.analytics import Table
@@ -23,28 +24,33 @@ def _cell(v, fmt: str):
 
 
 def build(tables: list[Table], subtitle: str) -> bytes:
-    wb = Workbook()
-    wb.remove(wb.active)
+    # write_only: потоковая запись — журнал на десятки тысяч строк выгружается за секунды
+    wb = Workbook(write_only=True)
     head_fill = PatternFill("solid", fgColor="51D33A")
     for t in tables:
         ws = wb.create_sheet(t.title[:31].replace("/", "-").replace(":", " "))
-        ws.append([t.title])
-        ws["A1"].font = Font(bold=True, size=13)
-        ws.append([subtitle])
-        ws.append([h for h, _ in t.cols])
-        for c in ws[3]:
-            c.font = Font(bold=True)
-            c.fill = head_fill
-        for row in t.rows:
-            ws.append([_cell(v, fmt) for v, (_, fmt) in zip(row, t.cols)])
         for i, (h, fmt) in enumerate(t.cols, start=1):
-            letter = get_column_letter(i)
-            if fmt in FORMATS:
-                for (c,) in ws.iter_rows(min_row=4, min_col=i, max_col=i):
-                    c.number_format = FORMATS[fmt]
             width = max([len(h)] + [len(str(r[i - 1])) for r in t.rows[:500] if r[i - 1] is not None])
-            ws.column_dimensions[letter].width = min(max(width + 2, 10), 60)
+            ws.column_dimensions[get_column_letter(i)].width = min(max(width + 2, 10), 60)
         ws.freeze_panes = "A4"
+
+        def styled(v, font=None, fill=None, number_format=None):
+            c = WriteOnlyCell(ws, value=v)
+            if font:
+                c.font = font
+            if fill:
+                c.fill = fill
+            if number_format:
+                c.number_format = number_format
+            return c
+
+        ws.append([styled(t.title, font=Font(bold=True, size=13))])
+        ws.append([subtitle])
+        ws.append([styled(h, font=Font(bold=True), fill=head_fill) for h, _ in t.cols])
+        fmts = [FORMATS.get(fmt) for _, fmt in t.cols]
+        for row in t.rows:
+            ws.append([styled(_cell(v, kind), number_format=nf) if nf and v is not None else _cell(v, kind)
+                       for v, (_, kind), nf in zip(row, t.cols, fmts)])
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
