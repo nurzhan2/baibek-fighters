@@ -2451,7 +2451,7 @@ class SRu extends S {
 
   @override
   String s18GiftReadySub(String name) {
-    return 'Отправьте $name код или ссылку';
+    return 'Для: $name — отправьте код или ссылку';
   }
 
   @override

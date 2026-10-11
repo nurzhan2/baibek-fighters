@@ -90,7 +90,8 @@ class _BirthdayCardViewState extends State<BirthdayCardView> {
                   TagPill(s.s18BirthdayTag, icon: Iconsax.gift_copy),
                 ]),
                 const SizedBox(height: 18),
-                Text(c.title.toUpperCase(), style: AppTheme.display(30, height: 1.0)),
+                // эмодзи из шаблона в узком Display-шрифте выглядят чужеродно — в заголовке их не показываем
+                Text(_noEmoji(c.title).toUpperCase(), style: AppTheme.display(30, height: 1.0)),
                 const SizedBox(height: 10),
                 Text(c.body, style: AppTheme.title(15, color: const Color(0xE6FFFFFF)).copyWith(height: 1.35)),
               ]),
@@ -102,6 +103,8 @@ class _BirthdayCardViewState extends State<BirthdayCardView> {
     );
   }
 }
+
+String _noEmoji(String t) => t.replaceAll(RegExp(r'[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]', unicode: true), '').trim();
 
 /// Мелкое «конфетти» на плитке: детерминированно (без мерцания при перерисовке), цвета только из палитры.
 class _DotsPainter extends CustomPainter {

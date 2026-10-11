@@ -4414,7 +4414,7 @@ abstract class S {
   /// No description provided for @s18GiftReadySub.
   ///
   /// In ru, this message translates to:
-  /// **'Отправьте {name} код или ссылку'**
+  /// **'Для: {name} — отправьте код или ссылку'**
   String s18GiftReadySub(String name);
 
   /// No description provided for @s18GiftCode.

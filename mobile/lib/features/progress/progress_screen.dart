@@ -42,7 +42,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     super.initState();
     final c = context.read<ProgressController>();
     c.reload(silent: c.weight.items.isNotEmpty);
-    // Пояс, неделя и стрик раньше жили на главной — подтягиваем их, если главная ещё не грузилась.
+    // Неделя и стрик раньше жили на главной — подтягиваем их, если главная ещё не грузилась.
     final home = context.read<HomeController>();
     if (home.data == null) home.reload();
     final g = context.read<GamificationController>();

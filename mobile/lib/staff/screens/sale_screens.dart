@@ -205,7 +205,10 @@ class _SaleScreenState extends State<SaleScreen> {
                 keyboard: TextInputType.number,
                 formatters: [FilteringTextInputFormatter.digitsOnly],
                 prefix: const Icon(Iconsax.money_3_copy, size: 20),
-                onChanged: (_) => setState(() {}),
+                // сумму правят вручную — значит, промокод больше не действует (с кодом сумму считает сервер)
+                onChanged: (_) => setState(() {
+                  if (_promo != null) _clearPromo(resetAmount: false);
+                }),
               ),
               if (_plan != null) ...[
                 const SizedBox(height: 14),

@@ -2382,7 +2382,7 @@ class SKk extends S {
 
   @override
   String s18GiftReadySub(String name) {
-    return '$name кодты немесе сілтемені жіберіңіз';
+    return '$name үшін — кодты немесе сілтемені жіберіңіз';
   }
 
   @override
