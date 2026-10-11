@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 WEB = os.path.join(ROOT, 'build', 'web_staff')
-OUT = os.path.abspath(os.path.join(ROOT, '..', 'docs', 'screens', 's10'))
+OUT = os.path.abspath(os.path.join(ROOT, '..', 'docs', 'screens', os.environ.get('SHOTS', 's10')))
 PORT = 8078
 BASE = f'http://127.0.0.1:{PORT}/'
 os.makedirs(OUT, exist_ok=True)
