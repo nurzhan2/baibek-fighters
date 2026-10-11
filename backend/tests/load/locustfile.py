@@ -70,3 +70,23 @@ class Client(HttpUser):
         token = r.json().get("token")
         # 200 с ok=false (нет абонемента у синтетического клиента) — это штатный ответ сканера, не ошибка сервера
         self.client.post(f"{API}/staff/scan", json={"token": token}, headers=_staff_headers, name="staff/scan")
+
+    # ---- s19: функции s16–s18 в том же профиле нагрузки ----
+    @task(2)
+    def s18_screens(self):
+        """Соревнования, доска результатов, семья, подарки — новые экраны клиента."""
+        self.client.get(random.choice([f"{API}/tournaments", f"{API}/results", f"{API}/family", f"{API}/gifts",
+                                       f"{API}/medals"]), headers=self.h, name="s18 screens")
+
+    @task(1)
+    def promo_check(self):
+        plans = self.client.get(f"{API}/plans", headers=self.h, name="plans").json().get("items") or []
+        if plans:  # промокода нет — 404 штатный ответ, нам важна цена проверки
+            with self.client.post(f"{API}/promo/check", json={"code": "LOADTEST", "plan_id": plans[0]["id"]},
+                                  headers=self.h, name="promo/check", catch_response=True) as r:
+                r.success() if r.status_code in (200, 404, 409) else r.failure(str(r.status_code))
+
+    @task(1)
+    def public_site(self):
+        """Сайт зала (SSR) открывают с телефонов параллельно с приложением."""
+        self.client.get(random.choice(["/", "/kk"]), name="site")
