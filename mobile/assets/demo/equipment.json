@@ -1,0 +1,30 @@
+{
+  "_comment": "Демо-список тренажёров и инвентаря типового зала (без личных данных). В боевом режиме список приходит из админки (GET /equipment).",
+  "items": [
+    {"id": 1, "name": "Скамья для жима лёжа", "muscle_group": "chest", "exercise": "Жим штанги лёжа", "quantity": 2},
+    {"id": 2, "name": "Тренажёр «Бабочка»", "muscle_group": "chest", "exercise": "Сведение рук в тренажёре", "quantity": 1},
+    {"id": 3, "name": "Тренажёр для жима от груди", "muscle_group": "chest", "exercise": "Жим от груди сидя", "quantity": 1},
+    {"id": 4, "name": "Наклонная скамья и гантели", "muscle_group": "chest", "exercise": "Жим гантелей на наклонной скамье", "quantity": 2},
+    {"id": 5, "name": "Верхний блок", "muscle_group": "back", "exercise": "Тяга верхнего блока к груди", "quantity": 1},
+    {"id": 6, "name": "Тренажёр для горизонтальной тяги", "muscle_group": "back", "exercise": "Горизонтальная тяга сидя", "quantity": 1},
+    {"id": 7, "name": "Тренажёр для гиперэкстензии", "muscle_group": "back", "exercise": "Гиперэкстензия", "quantity": 1},
+    {"id": 8, "name": "Турник", "muscle_group": "back", "exercise": "Подтягивания", "quantity": 2},
+    {"id": 9, "name": "Платформа для жима ногами", "muscle_group": "legs", "exercise": "Жим ногами", "quantity": 1},
+    {"id": 10, "name": "Тренажёр для разгибания ног", "muscle_group": "legs", "exercise": "Разгибание ног сидя", "quantity": 1},
+    {"id": 11, "name": "Тренажёр для сгибания ног", "muscle_group": "legs", "exercise": "Сгибание ног лёжа", "quantity": 1},
+    {"id": 12, "name": "Стойка для приседаний", "muscle_group": "legs", "exercise": "Приседания со штангой", "quantity": 2},
+    {"id": 13, "name": "Тренажёр Смита", "muscle_group": "legs", "exercise": "Приседания в тренажёре Смита", "quantity": 1},
+    {"id": 14, "name": "Гантели", "muscle_group": "shoulders", "exercise": "Жим гантелей сидя", "quantity": 4},
+    {"id": 15, "name": "Тренажёр для жима от плеч", "muscle_group": "shoulders", "exercise": "Жим от плеч в тренажёре", "quantity": 1},
+    {"id": 16, "name": "Тренажёр для задней дельты", "muscle_group": "shoulders", "exercise": "Разведение рук в тренажёре", "quantity": 1},
+    {"id": 17, "name": "Кроссовер", "muscle_group": "arms", "exercise": "Разгибание рук на блоке", "quantity": 1},
+    {"id": 18, "name": "Скамья Скотта", "muscle_group": "arms", "exercise": "Сгибание рук на скамье Скотта", "quantity": 1},
+    {"id": 19, "name": "Брусья", "muscle_group": "arms", "exercise": "Отжимания на брусьях", "quantity": 1},
+    {"id": 20, "name": "Римский стул", "muscle_group": "core", "exercise": "Подъём корпуса на римском стуле", "quantity": 1},
+    {"id": 21, "name": "Коврик для пресса", "muscle_group": "core", "exercise": "Скручивания", "quantity": 4},
+    {"id": 22, "name": "Беговая дорожка", "muscle_group": "cardio", "exercise": "Бег на дорожке", "quantity": 3},
+    {"id": 23, "name": "Велотренажёр", "muscle_group": "cardio", "exercise": "Велотренажёр", "quantity": 2},
+    {"id": 24, "name": "Гребной тренажёр", "muscle_group": "cardio", "exercise": "Гребля", "quantity": 1},
+    {"id": 25, "name": "Боксёрский мешок", "muscle_group": "cardio", "exercise": "Раунды на мешке", "quantity": 3}
+  ]
+}
