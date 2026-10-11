@@ -35,6 +35,7 @@
 | 404 | `profile_not_found`, `membership_not_found`, `plan_not_found`, `slot_not_found`, `booking_not_found`, `attendance_not_found`, `notification_not_found`, `section_not_found`, `not_found` | объект не найден или принадлежит другому пользователю |
 | 400 | `phone_invalid` (422), `otp_invalid`, `booking_not_required`, `date_out_of_range`, `class_started`, `referral_invalid`, `provider_unknown`, `cannot_delete_self` | неверные данные |
 | 409 | `membership_inactive`, `already_booked`, `class_cancelled`, `too_late_to_cancel`, `already_rated` | конфликт состояния |
+| 404/409 | `promo_*`, `gift_not_found`, `gift_redeemed`, `gift_expired`, `tournament_not_found`, `apply_closed`, `entry_confirmed` | промокоды, подарки, турниры (s18, §14) |
 | 413/415 | `file_too_large`, `unsupported_media` | загрузка аватара (JPEG/PNG/WEBP/GIF до 5 МБ) |
 | 429 | `otp_too_often` | SMS чаще раза в минуту (в dev-режиме не применяется) |
 | 501 | `provider_unavailable` | выбран платёжный провайдер `kaspi`/`freedompay` (заглушки) |
@@ -257,7 +258,7 @@
 
 ### `POST /payments` (201) — покупка / продление
 ```json
-{ "plan_id": 2, "profile_id": 26, "provider": "mock" }
+{ "plan_id": 2, "profile_id": 26, "provider": "mock", "promo_code": null }
 ```
 `profile_id` — кому покупаем (по умолчанию себе; ребёнку — id детского профиля), `provider` — `mock` (по умолчанию из настроек сервера; в демо мгновенная «оплата»), `kaspi`/`freedompay` — пока `501 provider_unavailable`.
 ```json
@@ -267,7 +268,7 @@
   "redirect_url": null,
   "membership": { "...Membership": "" } }
 ```
-Для боевых провайдеров будущая схема такая: `status="pending"`, `membership=null`, `redirect_url` — куда отправить клиента (WebView/Kaspi), затем приложение опрашивает `GET /payments`/`GET /memberships` до появления абонемента. `amount` учитывает реферальную скидку.
+`promo_code` — промокод (s18, §14). Для боевых провайдеров будущая схема такая: `status="pending"`, `membership=null`, `redirect_url` — куда отправить клиента (WebView/Kaspi), затем приложение опрашивает `GET /payments`/`GET /memberships` до появления абонемента. `amount` учитывает реферальную скидку.
 
 ### `GET /payments?profile_id=` → `{ "items": [ Payment ] }` — история оплат (до 100).
 
@@ -301,7 +302,7 @@
 { "total": 21, "items": [ { "id": 21, "date": "2026-10-02", "checked_at": "2026-10-02T19:00:00+05:00",
   "section": { "id": 2, "name": "Бокс", "color": "#F5B301" }, "method": "qr", "rating": null } ] }
 ```
-`rating` — поставленная оценка 1–5 или `null` (показать форму оценки после свежей отметки).
+`rating` — поставленная оценка 1–5 или `null` (оценить можно из истории). Карточку «Как прошла тренировка?» на главной приложение показывает по `home.rate_prompt` (s18, §14).
 
 ### `POST /attendances/{id}/rating` (201)
 `{ "stars": 5, "comment": "Круто" }` → `{ "ok": true }`. Повторная оценка → `409 already_rated`.
@@ -314,7 +315,7 @@
 `current` — тренировок подряд по расписанию секций клиента; пропуск запланированной тренировки обнуляет стрик (заморозок нет); `week_current` — недель подряд с нормой `weekly_norm`; `best`/`week_best` — рекорды.
 
 ### `GET /achievements?profile_id=` → `{ "items": [ { "code": "first_visit", "title": "Первая тренировка", "title_kk": "…", "description": "…", "description_kk": "…", "icon": "flag", "earned": true, "earned_at": "…" } ] }`
-Коды: `first_visit`, `visits_10|25|50|100|250`, `streak_5|10|25|50`, `weeks_4|12|26`, `early_bird`, `brought_friend`. `earned=false` — серый бейдж, `true` — золотой.
+Коды: `first_visit`, `visits_10|25|50|100|250`, `streak_5|10|25|50`, `weeks_4|12|26`, `early_bird`, `brought_friend`; s18 — `first_tournament`, `medal_gold`, `medal_silver`, `medal_bronze` (по результатам турниров из админки, снимаются при удалении результата). `earned=false` — серый бейдж, `true` — золотой.
 
 ### `GET /leaderboard?section_id=&month=2026-10&profile_id=`
 ```json
@@ -356,7 +357,7 @@
   "body": "По абонементу «Бокс · 12 занятий» осталось 2 посещ.", "data": { "membership_id": 2 },
   "profile_id": 1, "read": false, "created_at": "2026-10-07T21:13:42+00:00" } ] }
 ```
-`kind`: `low_visits`, `ending`, `expired` (в `data.action="renew"` — показать кнопку «Продлить»), `class` (за 2 ч до записанной тренировки), `inactive`, `schedule`, `cancellation`, `waitlist`, `achievement`, `referral`, `membership`, `broadcast`. `data` — служебные поля для перехода по тапу (`membership_id`, `slot_id`, `date`, `achievement`).
+`kind`: `low_visits`, `ending`, `expired` (в `data.action="renew"` — показать кнопку «Продлить»), `class` (за 2 ч до записанной тренировки), `inactive`, `schedule`, `cancellation`, `waitlist`, `achievement`, `referral`, `membership`, `broadcast`. s18: `birthday` (поздравление, `data.profile_id`), `child_visit` (ребёнок отметился), `gift` (подарок на ваш номер / ваш подарок активирован, `data.gift_code`), `tournament` (тренер подтвердил/отклонил участие, `data.tournament_id`). `data` — служебные поля для перехода по тапу (`membership_id`, `slot_id`, `date`, `achievement`).
 ### `POST /notifications/{id}/read` → уведомление. `POST /notifications/read-all` → `{ "ok": true }`.
 
 ### `POST /devices` (201) — регистрация FCM-токена
@@ -567,6 +568,58 @@ Plan дополнен: `"progress": { "2026-10-12": [0, 2] }` (индексы в
 * Админка: «Зал → Сайт» (`/admin/site`, owner/admin) — ссылки на сторы (`site_app_store_url`, `site_google_play_url`; пусто →
   ссылки обновления из «Настроек», иначе «скоро»), описание ru/kk, фото сайта (`site_hero`, `site_gallery_1..6` → настройка
   `site_photos`), отзывы (таблица `reviews`: автор, подпись, текст ru/kk, оценка 1–5, ссылка на оригинал, показ, порядок).
+
+## 14. Новые функции для клиентов (s18)
+
+### Промокоды
+* `POST /promo/check` — `{ "code": "OCT10", "plan_id": 2 }` → итог для текущего клиента:
+  ```json
+  { "price": 20000, "amount": 18000, "discount": 2000, "applied": "promo",
+    "promo": { "code": "OCT10", "kind": "percent", "value": 10, "price": 20000, "discount": 2000, "amount": 18000, "ends_on": "2026-10-31" } }
+  ```
+  `applied`: `promo` — сработал промокод; `referral` — реферальная скидка первой покупки выгоднее (не суммируются, берётся лучшая); `null` — без скидки.
+  Код без учёта регистра и пробелов. Ошибки (`error.code`): `404 promo_not_found`, `409 promo_inactive | promo_not_started | promo_expired | promo_not_applicable | promo_exhausted | promo_used | promo_new_only`.
+* `POST /payments` — новое поле `promo_code` (необязательно). Неверный код → та же ошибка promo_*, платёж не создаётся. В `Payment` добавлены `discount` (скидка в тенге), `promo` (bool), `gift` (bool — платёж за подарок).
+* Staff: `POST /staff/promo/check` (`sell`) — `{ "code", "plan_id", "profile_id": null }` → объект `promo` выше (с `profile_id` проверяются и лимиты «на клиента» / «только новым»). `POST /staff/sales` — поле `promo_code`: сумму считает сервер, `amount` игнорируется. В чеке — `discount`, `promo`.
+
+### Подарочные абонементы
+* `POST /gifts` (201) — `{ "plan_id", "recipient_name", "recipient_phone": "+7…|8…", "message": "", "promo_code": null }` → `{ "gift": Gift, "payment": Payment, "redirect_url": null }`. Оплата — как обычная покупка (mock сразу; боевые провайдеры — вебхуком, до оплаты подарок не виден). Абонемент покупателю не создаётся.
+* `Gift` (покупателю): `{ "code": "K7MP-2XQ9", "plan_name", "plan_id", "recipient_name", "recipient_phone", "message", "status": "active|redeemed|expired|cancelled", "expires_on": "2027-01-10", "created_at", "redeemed_at", "amount", "link": "https://<сайт>/gift/K7MP-2XQ9", "from_name": "" }`. Получателю — без `recipient_phone`, `amount`, `link`, с `from_name` (имя покупателя).
+* `GET /gifts` → `{ "sent": [Gift], "received": [Gift] }` — `received`: неактивированные подарки на номер клиента. Получателю, если он уже в приложении, приходит уведомление `kind=gift` (`data.gift_code`).
+* `GET /gifts/{code}` → Gift + `"plan": { "visits", "duration_days", "section_ids" }` — что внутри, до активации. `404 gift_not_found`.
+* `POST /gifts/redeem` — `{ "code", "profile_id": null }` → `{ "gift", "membership": Membership }` (срок — с дня активации; можно на ребёнка). `409 gift_redeemed`, `409 gift_expired`, `404 gift_not_found`. Покупателю — уведомление «Подарок активирован».
+* Публичная открытка (сайт, без авторизации): `GET /gift/{code}?lang=ru|kk` — тариф, от кого, поздравление, код и как активировать; без телефона и суммы, `X-Robots-Tag: noindex`.
+
+### Главная: день рождения, оценка тренировки, подарки
+`GET /home` дополнен:
+```json
+{ "birthday": { "profile_id": 7, "name": "Алихан", "is_child": true, "age": 8,
+                "title": "Сегодня день рождения у Алихан! 🎉", "body": "Команда … поздравляет …" } | null,
+  "rate_prompt": { "attendance_id": 210, "date": "2026-10-12", "checked_at": "…+05:00",
+                   "section": { "id": 2, "name": "Бокс", "name_kk": "", "color": "#F5B301" },
+                   "trainer": { "id": 1, "name": "Бауыржан Сериков", "photo_url": null } | null } | null,
+  "gifts_received": 1 }
+```
+* `birthday` — сегодня день рождения выбранного профиля (на своём профиле — и детей). Только поздравление, без скидки. Тексты — шаблоны `birthday` / `birthday_child` из админки, на языке клиента. Пуш `kind=birthday` — утром (с 9:00 по Алматы), один раз в год.
+* `rate_prompt` — последняя отметка старше `rating_delay_minutes` (60) и моложе суток, без оценки и не закрытая. Тренер — кто вёл занятие (с учётом замены).
+* `POST /attendances/{id}/rating/dismiss` → `{ "ok": true }` — «Не сейчас»: больше об этом занятии не спрашиваем. Оценка (`POST /attendances/{id}/rating`) — как раньше, один раз за занятие (`409 already_rated`).
+
+### Соревнования
+* `GET /tournaments` → `{ "upcoming": [T], "past": [T] }` (прошедшие — за год). `T`:
+  `{ "id", "name", "name_kk", "date", "date_end", "city", "discipline", "section_id", "link_url", "description", "description_kk", "apply_until", "can_apply", "going_count", "my_entries": [ { "profile_id", "status": "applied|going|declined", "weight_class" } ] }` — `my_entries` по всем профилям аккаунта.
+* `GET /tournaments/{id}` → T + `"going": ["Ерлан А.", …]` (короткие имена; скрывшие себя из лидерборда не показываются) + `"results": [Result]`.
+* `POST /tournaments/{id}/apply` (201) — `{ "profile_id": null, "weight_class": "", "note": "" }` — «Я участвую», заявка тренеру (и событие Telegram-бота). `409 apply_closed`.
+* `DELETE /tournaments/{id}/apply?profile_id=` — отозвать, пока тренер не подтвердил (`409 entry_confirmed`).
+* `GET /results` → `{ "items": [Result], "medal_table": [ { "fighter", "profile_id", "gold", "silver", "bronze", "me" } ] }`.
+  `Result`: `{ "id", "tournament_id", "tournament", "tournament_kk", "date", "city", "fighter": "Ерлан А.", "profile_id", "place": 1|2|3|0, "category", "photo_url", "me" }` (`place=0` — участие).
+* `GET /medals?profile_id=` → `{ "gold", "silver", "bronze", "tournaments", "items": [Result] }`. Медали — ещё и ачивки: `medal_gold`, `medal_silver`, `medal_bronze`, `first_tournament`.
+
+### Семья
+* `GET /family` → `{ "items": [ { "profile": Profile, "membership": Membership|null, "memberships_count", "streak", "next_class": ScheduleItem|null, "visits_month", "last_visit": { "date", "checked_at", "section" }|null, "checked_in_today": bool } ] }` — свой профиль первым, затем дети.
+* Отметка ребёнка → родителю уведомление `kind=child_visit` (шаблон `child_visit`, `data.profile_id`, `data.attendance_id`).
+
+### Админка (s18, не мобильное API)
+«Клиентам → Соревнования» (`/admin/tournaments`, владелец/админ/тренер: турнир, кто едет, результаты с фото), «Подарочные абонементы» (`/admin/gifts`, владелец/админ: список, статусы, +30 дней, отмена), «Промокоды» (`/admin/promos`, владелец). «Аналитика → Деньги» — таблица `money_promos` (продаж по коду, выручка, скидка, новых клиентов) и итог подарков; «Аналитика → Тренеры» — `trainer_ratings` (все оценки с именами, только владелец). Журнал посещений: тренер видит только свой средний балл.
 
 ## Приложение: правила, которые важно знать клиенту
 
