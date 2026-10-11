@@ -21,7 +21,7 @@ router = APIRouter()
 
 WEEKDAYS_FULL = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"]
 BRAND_PARTS = ("brand", "contacts", "legal", "texts")
-DOC_KEYS = ("about_text", "rules_text", "offer_text", "privacy_text")
+DOC_KEYS = ("about_text", "rules_text", "offer_text", "privacy_text", "terms_text")
 MAX_DOC = 30_000  # оферта/политика — длинные, но не бесконечные
 _PHONE = re.compile(r"^\+?[\d\s()\-]{6,20}$")
 
@@ -94,7 +94,9 @@ async def brand_save(request: Request, part: str = Form(...), logo: UploadFile |
         values = {"address": get("address", 200), "address_kk": get("address_kk", 200), "map_url": get("map_url", 300),
                   "geo_lat": get("geo_lat", 20).replace(",", "."), "geo_lng": get("geo_lng", 20).replace(",", "."),
                   "phones": phones, "whatsapp": get("whatsapp", 40), "instagram": get("instagram", 80),
-                  "telegram": get("telegram", 80), "work_hours": hours, "work_hours_note": get("work_hours_note", 200)}
+                  "telegram": get("telegram", 80), "email": get("email", 120), "work_hours": hours, "work_hours_note": get("work_hours_note", 200)}
+        if values["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", values["email"]):
+            errors.append("e-mail указан неверно")
         if values["whatsapp"] and not _PHONE.match(values["whatsapp"]):
             errors.append("WhatsApp — номер телефона")
     elif part == "legal":

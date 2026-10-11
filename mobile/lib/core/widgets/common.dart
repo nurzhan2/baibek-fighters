@@ -276,13 +276,15 @@ class ConfettiBurst extends StatelessWidget {
 }
 
 /// Модальное окно (bottom sheet) в стиле приложения.
-Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder, bool scroll = true}) {
+Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder, bool scroll = true, bool dismissible = true}) {
   return showModalBottomSheet<T>(
     context: context,
+    isDismissible: dismissible,
+    enableDrag: dismissible,
     isScrollControlled: scroll,
     useRootNavigator: true, // шторка поверх нижней навигации
     useSafeArea: true,
-    showDragHandle: true,
+    showDragHandle: dismissible,
     backgroundColor: AppColors.surface1,
     builder: (ctx) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom), child: builder(ctx)),
   );

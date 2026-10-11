@@ -1,4 +1,5 @@
 import 'package:baibek_fighters/app.dart';
+import 'package:baibek_fighters/features/common/consent_checkbox.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -60,6 +61,16 @@ void main() {
     expect(find.text('Получить код'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, '7001234567');
+    await tester.pump();
+    // без галочки согласия кнопка неактивна: нажатие ничего не делает
+    await tester.tap(find.text('Получить код'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.text('ВВЕДИТЕ КОД'), findsNothing);
+    expect(find.byType(ConsentCheckbox), findsOneWidget);
+
+    await tester.tap(find.byType(InkResponse).first);
     await tester.pump();
     await tester.tap(find.text('Получить код'));
     for (var i = 0; i < 4; i++) {

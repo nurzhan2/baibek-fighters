@@ -8,6 +8,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.db import get_session
 from app.models import Section, Staff
 from app.services import app_settings
@@ -89,6 +90,7 @@ NAV = [
     ("staff", "Сотрудники и роли", "/admin/staff", ("owner",)),
     ("settings", "Настройки", "/admin/settings", ("owner",)),
     ("audit", "Журнал действий", "/admin/audit", ("owner",)),
+    ("security", "Безопасность (2FA)", "/admin/security", ("owner", "admin", "trainer")),
 ]
 
 # Права ролей — показываются на странице сотрудников (источник — NAV + проверки require() в обработчиках).
@@ -104,6 +106,10 @@ def redirect_exc(url: str) -> HTTPException:
     return HTTPException(status_code=303, detail="redirect", headers={"Location": url})
 
 
+# страницы, доступные без включённой 2FA (иначе принудительное включение зациклилось бы)
+NO_2FA_PATHS = ("/admin/security", "/admin/logout")
+
+
 async def current_staff(request: Request, session: AsyncSession = Depends(get_session)) -> Staff:
     sid = request.session.get("staff_id")
     staff = await session.get(Staff, sid) if sid else None
@@ -113,6 +119,12 @@ async def current_staff(request: Request, session: AsyncSession = Depends(get_se
                 ("/scan", "/manual", "/today", "/search")):
             raise HTTPException(status_code=401, detail={"code": "unauthorized", "message": "Войдите заново"})
         raise redirect_exc("/admin/login")
+    if (settings.admin_2fa_on and staff.role in ("owner", "admin") and not staff.totp_enabled
+            and not request.url.path.startswith(NO_2FA_PATHS)):
+        # владелец и администратор в проде работают только со второй проверкой: сначала настройка
+        if request.headers.get("x-requested-with") == "fetch" or request.method != "GET":
+            raise HTTPException(status_code=403, detail={"code": "2fa_required", "message": "Включите двухфакторную защиту"})
+        raise redirect_exc("/admin/security")
     return staff
 
 
@@ -134,7 +146,7 @@ def csrf_token(request: Request) -> str:
 
 async def verify_csrf(request: Request) -> None:
     """Все POST-запросы админки несут токен из сессии (форма или заголовок)."""
-    if request.method != "POST" or request.url.path.endswith("/login"):
+    if request.method != "POST" or request.url.path.endswith(("/login", "/login/2fa")):
         return
     expected = request.session.get("csrf")
     sent = request.headers.get("x-csrf-token")

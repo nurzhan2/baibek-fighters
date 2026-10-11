@@ -16,7 +16,9 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/photo.dart';
 import '../../core/widgets/pressable.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/consent_checkbox.dart';
 import '../common/state_views.dart';
+import '../../data/api_client.dart';
 
 /// Форматирует ввод как «700 123 45 67» (код страны +7 показан отдельно).
 class PhoneFormatter extends TextInputFormatter {
@@ -51,6 +53,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _codeStep = false;
   bool _busy = false;
   bool _showRef = false;
+  // согласие с документами: без галочки код не запросить (152-ФЗ/закон РК о персональных данных)
+  bool _agree = false;
   int _resend = 0;
   Timer? _timer;
 
@@ -100,12 +104,19 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      await context.read<SessionController>().verify(_fullPhone, _code.text, referralCode: _ref.text.trim());
+      await context.read<SessionController>().verify(_fullPhone, _code.text, referralCode: _ref.text.trim(), consent: _agree);
       // дальше роутер сам уведёт на онбординг или главную
     } catch (e) {
       if (mounted) {
         showError(context, e);
         _code.clear();
+        // сервер не принял согласие — возвращаем на первый шаг с пустой галочкой
+        if (e is ApiException && e.code == 'consent_required') {
+          setState(() {
+            _agree = false;
+            _codeStep = false;
+          });
+        }
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -192,8 +203,15 @@ class _LoginScreenState extends State<LoginScreen> {
           alignment: Alignment.centerLeft,
           child: TextTapTarget(onTap: () => setState(() => _showRef = true), child: Text(s.referralOptional, style: AppTheme.title(14, color: AppColors.lime))),
         ),
-      const SizedBox(height: 20),
-      PrimaryButton(label: s.getCode, loading: _busy, onTap: valid ? _requestCode : null),
+      const SizedBox(height: 12),
+      ConsentCheckbox(
+        value: _agree,
+        onChanged: (v) => setState(() => _agree = v),
+        spans: loginConsentSpans(s),
+        lang: Localizations.localeOf(context).languageCode,
+      ),
+      const SizedBox(height: 14),
+      PrimaryButton(label: s.getCode, loading: _busy, onTap: valid && _agree ? _requestCode : null),
       const SizedBox(height: 22),
       Row(children: [
         const Expanded(child: _Dashes()),
@@ -211,8 +229,6 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       const SizedBox(height: 16),
       if (kDemoMode) Center(child: Text(s.demoLoginHint, style: AppTheme.title(14, color: AppColors.warm))),
-      const SizedBox(height: 10),
-      Center(child: Text(s.loginAgreement, textAlign: TextAlign.center, style: AppTheme.caption)),
     ]);
   }
 

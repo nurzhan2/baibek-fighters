@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'config.dart';
 import 'errors.dart';
 import '../l10n/app_localizations.dart';
 
@@ -36,3 +37,7 @@ String? mapUrl(String url, String lat, String lng) {
   if (lat.isNotEmpty && lng.isNotEmpty) return 'https://2gis.kz/geo/$lng,$lat';
   return null;
 }
+
+/// Публичные юридические страницы сервера: privacy, terms, offer, consent, parent-consent. Для казахского — `?lang=kk`.
+String legalUrl(String page, String lang) =>
+    '${kApiUrl.replaceAll(RegExp(r'/+$'), '')}/legal/$page${lang == 'kk' ? '?lang=kk' : ''}';

@@ -2,17 +2,19 @@
 from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.db import get_session
 from app.deps import api_error, current_user, own_profile
 from app.models import (AiChatMessage, AiPlan, Attendance, Booking, ClassRating, DeviceToken, FoodEntry, News,
                         Notification, Profile, StreakState, TrainerNote, TrialRequest, User, WeightLog)
 from app.routers.schedule import booked_counts, slot_item
 from app.security import QR_TTL_SECONDS, make_qr_token
-from app.services import achievements, app_settings
+from app.services import account_export, achievements, app_settings, legal
 from app.services.booking_cleanup import cancel_future_bookings
 from app.services.memberships import effective_status, membership_dict, profile_memberships
 from app.services.schedule import slot_start, slots_for_range
@@ -35,10 +37,15 @@ def profile_dict(p: Profile) -> dict:
     }
 
 
+def consent_ok(u: User) -> bool:
+    """Согласие дано на актуальную версию документов (старые аккаунты до s15 подтверждают при следующем входе)."""
+    return u.consent_version == legal.LEGAL_VERSION
+
+
 def user_dict(u: User) -> dict:
     return {"id": u.id, "phone": u.phone, "lang": u.lang, "onboarded": u.onboarded,
             "push_enabled": u.push_enabled, "hide_from_leaderboard": u.hide_from_leaderboard,
-            "referral_code": u.referral_code}
+            "referral_code": u.referral_code, "consent_ok": consent_ok(u), "legal_version": legal.LEGAL_VERSION}
 
 
 class UserPatch(BaseModel):
@@ -67,6 +74,7 @@ class ChildBody(BaseModel):
     birth_date: date
     gender: str | None = Field(None, pattern="^(m|f)$")
     section_ids: list[int] = []
+    parent_consent: bool = False  # «я родитель/законный представитель и даю согласие» — обязательно в проде
 
 
 def _apply(p: Profile, body: BaseModel) -> None:
@@ -128,8 +136,11 @@ async def list_profiles(user: User = Depends(current_user), session: AsyncSessio
 @router.post("/profiles", status_code=201)
 async def add_child(body: ChildBody, user: User = Depends(current_user),
                     session: AsyncSession = Depends(get_session)):
+    if settings.consent_required and not body.parent_consent:
+        raise api_error(422, "parent_consent_required", "Нужно согласие родителя или законного представителя")
     p = Profile(user_id=user.id, is_child=True, name=body.name, birth_date=body.birth_date,
-                gender=body.gender, section_ids=body.section_ids)
+                gender=body.gender, section_ids=body.section_ids,
+                parent_consent_at=now_utc() if body.parent_consent else None)
     session.add(p)
     await session.commit()
     return profile_dict(p)
@@ -216,6 +227,29 @@ async def home(profile_id: int | None = None, user: User = Depends(current_user)
         "unread_notifications": unread,
         "total_visits": total,
     }
+
+
+class ConsentBody(BaseModel):
+    version: str | None = None
+
+
+@router.post("/me/consent")
+async def give_consent(body: ConsentBody, user: User = Depends(current_user),
+                       session: AsyncSession = Depends(get_session)):
+    """Согласие на обработку ПД и пользовательское соглашение: время и версия документов сохраняются."""
+    if body.version and body.version != legal.LEGAL_VERSION:
+        raise api_error(409, "legal_version_changed", "Документы обновились, откройте их заново")
+    user.consent_at, user.consent_version = now_utc(), legal.LEGAL_VERSION
+    await session.commit()
+    return {"ok": True, "legal_version": legal.LEGAL_VERSION}
+
+
+@router.get("/me/export")
+async def export_me(user: User = Depends(current_user), session: AsyncSession = Depends(get_session)):
+    """Все данные пользователя файлом JSON (право на доступ к своим персональным данным)."""
+    data = await account_export.export_user(session, user)
+    return JSONResponse(data, headers={"Content-Disposition": 'attachment; filename="my-data.json"',
+                                       "Cache-Control": "no-store"})
 
 
 @router.delete("/me")

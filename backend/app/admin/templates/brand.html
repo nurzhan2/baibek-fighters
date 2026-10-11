@@ -50,7 +50,8 @@
   <div class="row"><div><label>Телефоны (по одному в строке, до 5)</label><textarea name="phones" rows="3">{{ cfg.phones|join('\n') }}</textarea></div>
     <div><label>WhatsApp (номер)</label><input name="whatsapp" value="{{ cfg.whatsapp }}" placeholder="+7 700 000 00 00">
       <label>Instagram</label><input name="instagram" value="{{ cfg.instagram }}" placeholder="@baibek.fighters">
-      <label>Telegram</label><input name="telegram" value="{{ cfg.telegram }}" placeholder="@baibek_fighters"></div></div>
+      <label>Telegram</label><input name="telegram" value="{{ cfg.telegram }}" placeholder="@baibek_fighters">
+      <label>E-mail (для обращений по персональным данным)</label><input name="email" type="email" value="{{ cfg.email }}" placeholder="info@…"></div></div>
   <h2 style="margin-top:18px">Часы работы</h2>
   <div class="grid g2">{% for d in weekdays %}<div><label>{{ d }}</label><input name="hours_{{ loop.index0 }}" maxlength="40" value="{{ cfg.work_hours[loop.index0] if cfg.work_hours|length == 7 else '' }}" placeholder="07:00–22:00 (пусто = выходной)"></div>{% endfor %}</div>
   <label>Примечание</label><input name="work_hours_note" value="{{ cfg.work_hours_note }}" placeholder="В праздники — по отдельному расписанию">
@@ -73,7 +74,7 @@
 {% else %}
 <form method="post" action="/admin/brand/save" class="card"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="part" value="texts">
   <p class="muted">Разметка: <code># Заголовок</code>, <code>- пункт списка</code>, <code>**жирный**</code>, пустая строка — новый абзац. Справа — как увидит клиент.</p>
-  {% for key, title in [('about_text', 'О зале'), ('rules_text', 'Правила зала'), ('offer_text', 'Публичная оферта'), ('privacy_text', 'Политика конфиденциальности')] %}
+  {% for key, title in [('about_text', 'О зале'), ('rules_text', 'Правила зала'), ('offer_text', 'Публичная оферта'), ('privacy_text', 'Политика конфиденциальности'), ('terms_text', 'Пользовательское соглашение')] %}
   <h2 style="margin-top:14px">{{ title }}</h2>
   <div class="grid g2">
     {% for suffix, lang in [('', 'рус.'), ('_kk', 'каз.')] %}

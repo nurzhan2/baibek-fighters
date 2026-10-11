@@ -23,7 +23,7 @@ void main() {
 
     expect(AppConfig.fromJson((await gym.appConfig()).json!).aiEnabled, isTrue);
     await auth.requestOtp('+77011000001');
-    await auth.verifyOtp('+77011000001', '0000');
+    await auth.verifyOtp('+77011000001', '0000', consent: true);
     final pid = (await gym.me()).profiles.first.id;
 
     final st = await ai.status();

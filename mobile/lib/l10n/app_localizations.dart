@@ -4074,6 +4074,156 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'Выбран'**
   String get s14Selected;
+
+  /// No description provided for @consentPre.
+  ///
+  /// In ru, this message translates to:
+  /// **'Я принимаю '**
+  String get consentPre;
+
+  /// No description provided for @consentTerms.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пользовательское соглашение'**
+  String get consentTerms;
+
+  /// No description provided for @consentAnd.
+  ///
+  /// In ru, this message translates to:
+  /// **' и '**
+  String get consentAnd;
+
+  /// No description provided for @consentPrivacy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Политику конфиденциальности'**
+  String get consentPrivacy;
+
+  /// No description provided for @consentMid.
+  ///
+  /// In ru, this message translates to:
+  /// **' и даю '**
+  String get consentMid;
+
+  /// No description provided for @consentData.
+  ///
+  /// In ru, this message translates to:
+  /// **'согласие на обработку персональных данных'**
+  String get consentData;
+
+  /// No description provided for @consentPost.
+  ///
+  /// In ru, this message translates to:
+  /// **'.'**
+  String get consentPost;
+
+  /// No description provided for @errConsentRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подтвердите согласие с документами, чтобы войти'**
+  String get errConsentRequired;
+
+  /// No description provided for @consentUpdTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновились документы'**
+  String get consentUpdTitle;
+
+  /// No description provided for @consentUpdBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Мы обновили Пользовательское соглашение и Политику конфиденциальности. Чтобы продолжить пользоваться приложением, подтвердите согласие.'**
+  String get consentUpdBody;
+
+  /// No description provided for @consentUpdPost.
+  ///
+  /// In ru, this message translates to:
+  /// **'.'**
+  String get consentUpdPost;
+
+  /// No description provided for @consentAccept.
+  ///
+  /// In ru, this message translates to:
+  /// **'Принять'**
+  String get consentAccept;
+
+  /// No description provided for @parentConsentPre.
+  ///
+  /// In ru, this message translates to:
+  /// **'Я — родитель или законный представитель ребёнка и даю '**
+  String get parentConsentPre;
+
+  /// No description provided for @parentConsentLink.
+  ///
+  /// In ru, this message translates to:
+  /// **'согласие на обработку его персональных данных'**
+  String get parentConsentLink;
+
+  /// No description provided for @parentConsentPost.
+  ///
+  /// In ru, this message translates to:
+  /// **'.'**
+  String get parentConsentPost;
+
+  /// No description provided for @errParentConsentRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нужно согласие родителя или законного представителя'**
+  String get errParentConsentRequired;
+
+  /// No description provided for @profileDocs.
+  ///
+  /// In ru, this message translates to:
+  /// **'Документы и данные'**
+  String get profileDocs;
+
+  /// No description provided for @legalPrivacy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Политика конфиденциальности'**
+  String get legalPrivacy;
+
+  /// No description provided for @legalTerms.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пользовательское соглашение'**
+  String get legalTerms;
+
+  /// No description provided for @legalOffer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оферта'**
+  String get legalOffer;
+
+  /// No description provided for @exportData.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скачать мои данные'**
+  String get exportData;
+
+  /// No description provided for @exportDemoNA.
+  ///
+  /// In ru, this message translates to:
+  /// **'В демо-режиме недоступно'**
+  String get exportDemoNA;
+
+  /// No description provided for @updateTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновите приложение'**
+  String get updateTitle;
+
+  /// No description provided for @updateBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Эта версия больше не поддерживается. Установите свежую версию из магазина, чтобы продолжить.'**
+  String get updateBody;
+
+  /// No description provided for @updateButton.
+  ///
+  /// In ru, this message translates to:
+  /// **'Обновить'**
+  String get updateButton;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

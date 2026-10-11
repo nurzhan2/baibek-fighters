@@ -60,6 +60,10 @@ String errorText(S s, Object e) {
         return s.errIapStore;
       case 'iap_not_configured':
         return s.errIapNotConfigured;
+      case 'consent_required':
+        return s.errConsentRequired;
+      case 'parent_consent_required':
+        return s.errParentConsentRequired;
       case 'iap_nothing_to_restore':
         return s.aiPayNothing;
     }

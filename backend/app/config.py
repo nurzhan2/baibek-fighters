@@ -58,10 +58,43 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        origins = [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        # «*» в проде — дыра: любой сайт сможет читать ответы API; поэтому в проде звёздочка игнорируется
+        return origins if self.is_dev else [o for o in origins if o != "*"]
+
+    # s15: общие лимиты запросов (вход, скан, ИИ) — в dev выключены, в проде включены
+    rate_limit: bool | None = None
+    # 2FA (TOTP) для владельца и администратора веб-админки: в проде обязательна
+    admin_2fa: bool | None = None
+    # согласие на обработку ПД при регистрации и согласие родителя: в проде обязательны
+    require_consent: bool | None = None
+    sentry_dsn: str = ""
+    sentry_env: str = ""
+    # демо-вход для ревью Apple/Google: для этого номера SMS не уходит, код фиксированный (см. docs/store/review_notes.md)
+    review_phone: str = ""
+    review_code: str = ""
+    # подписи вебхуков онлайн-оплаты (HMAC-SHA256 тела запроса); пусто = приём вебхука выключен (503)
+    kaspi_webhook_secret: str = ""
+    freedompay_webhook_secret: str = ""
 
     # лимиты OTP: в dev выключены (код 0000, тесты и сидинг дёргают вход часто), в проде включены
     otp_rate_limit: bool | None = None
+
+    @property
+    def rate_limit_on(self) -> bool:
+        return (not self.is_dev) if self.rate_limit is None else self.rate_limit
+
+    @property
+    def admin_2fa_on(self) -> bool:
+        return (not self.is_dev) if self.admin_2fa is None else self.admin_2fa
+
+    @property
+    def consent_required(self) -> bool:
+        return (not self.is_dev) if self.require_consent is None else self.require_consent
+
+    @property
+    def review_account_on(self) -> bool:
+        return bool(self.review_phone and self.review_code)
 
     @property
     def mock_iap_on(self) -> bool:

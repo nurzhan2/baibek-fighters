@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import '../models/models.dart';
@@ -19,9 +20,16 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthSession> verifyOtp(String phone, String code, {String? referralCode}) async {
+  Future<AuthSession> verifyOtp(String phone, String code, {String? referralCode, bool consent = false, String? consentVersion}) async {
     final res = await api.post('/auth/otp/verify',
-        body: {'phone': phone, 'code': code, if (referralCode != null && referralCode.isNotEmpty) 'referral_code': referralCode},
+        body: {
+          'phone': phone,
+          'code': code,
+          if (referralCode != null && referralCode.isNotEmpty) 'referral_code': referralCode,
+          // согласие с документами; версию берём из конфига (пусто — не шлём, бэкенд подставит текущую)
+          if (consent) 'consent': true,
+          if (consent && consentVersion != null && consentVersion.isNotEmpty) 'consent_version': consentVersion,
+        },
         auth: false);
     await api.tokens.save(res['access_token'] as String, res['refresh_token'] as String);
     await api.clearCache(); // вошли (возможно, другим номером) — офлайн-кэш прошлого пользователя не показываем
@@ -61,6 +69,14 @@ class ApiGymRepository extends GymRepository {
 
   @override
   Future<MeData> me() async => MeData.fromJson(await api.get('/me') as Map<String, dynamic>);
+
+  @override
+  Future<void> acceptConsent(String version) async {
+    await api.post('/me/consent', body: {'version': version});
+  }
+
+  @override
+  Future<String?> exportMyData() async => const JsonEncoder.withIndent('  ').convert(await api.get('/me/export'));
 
   @override
   Future<UserInfo> patchMe({String? lang, bool? pushEnabled, bool? hideFromLeaderboard}) async {

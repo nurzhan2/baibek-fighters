@@ -32,7 +32,7 @@
 <div id="overlay"><div id="ovBody"></div></div>
 {% endblock %}
 {% block scripts %}
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="/admin/static/vendor/html5-qrcode.min.js"></script>
 <script>
 const CSRF = {{ csrf|tojson }};
 const $ = id => document.getElementById(id);

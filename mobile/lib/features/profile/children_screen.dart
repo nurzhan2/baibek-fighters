@@ -16,6 +16,7 @@ import '../../core/widgets/sport.dart';
 import '../../data/repositories.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import '../common/consent_checkbox.dart';
 
 /// Детские профили (ТЗ 4.1): у каждого свой QR, абонемент и стрик.
 class ChildrenScreen extends StatelessWidget {
@@ -152,6 +153,7 @@ class _AddChildSheetState extends State<AddChildSheet> {
   final _sections = <int>{};
   List<Section> _all = [];
   bool _busy = false;
+  bool _parentOk = false; // согласие родителя на обработку данных ребёнка
 
   @override
   void initState() {
@@ -179,6 +181,7 @@ class _AddChildSheetState extends State<AddChildSheet> {
         if (_birth != null) 'birth_date': isoDate(_birth!),
         'gender': ?_gender,
         'section_ids': _sections.toList(),
+        'parent_consent': true,
       });
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -243,10 +246,21 @@ class _AddChildSheetState extends State<AddChildSheet> {
               ),
             ),
           const SizedBox(height: 14),
+          ConsentCheckbox(
+            value: _parentOk,
+            onChanged: (v) => setState(() => _parentOk = v),
+            lang: lang,
+            spans: [
+              ConsentSpan(s.parentConsentPre),
+              ConsentSpan(s.parentConsentLink, 'parent-consent'),
+              ConsentSpan(s.parentConsentPost),
+            ],
+          ),
+          const SizedBox(height: 14),
           PrimaryButton(
             label: s.add,
             loading: _busy,
-            onTap: _name.text.trim().isEmpty ? null : _save,
+            onTap: _name.text.trim().isEmpty || !_parentOk ? null : _save,
           ),
         ],
       ),

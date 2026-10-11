@@ -14,12 +14,14 @@ from app.admin.common import BASE as ADMIN_BASE, templates as admin_templates
 from app.admin.routes import router as admin_router
 from app.config import settings
 from app.routers import activity, ai, auth, billing, bookings, content, me, schedule, staff, webhooks
+from app.observability import setup_logging, setup_sentry
 from app.scheduler import create_scheduler
 from app.services.app_config import brand_palette
 from app.services.memberships import DomainError
 from app.services.uploads import upload_root
 
-logging.basicConfig(level=logging.INFO)
+setup_logging()
+setup_sentry()
 
 # в проде не стартуем с дефолтными секретами и dev-кодом OTP
 if not settings.is_dev:
@@ -53,13 +55,26 @@ app.add_middleware(SessionMiddleware, secret_key=settings.admin_session_secret, 
                    same_site="lax", https_only=not settings.is_dev, max_age=60 * 60 * 12)
 
 
+# CSP админки: скрипты и стили только свои (+ inline: шаблоны используют небольшие встроенные блоки),
+# камера нужна сканеру QR (getUserMedia), картинки — свои и data:/blob:
+ADMIN_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+             "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self' data:; "
+             "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'")
+
+
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     resp = await call_next(request)
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("Referrer-Policy", "same-origin")
+    resp.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=(), payment=()")
+    if not settings.is_dev:
+        # HTTPS обеспечивает Caddy; HSTS запрещает браузеру возвращаться на http
+        resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     if request.url.path.startswith("/admin"):
         resp.headers.setdefault("X-Frame-Options", "DENY")
-        resp.headers.setdefault("Referrer-Policy", "same-origin")
+        resp.headers.setdefault("Content-Security-Policy", ADMIN_CSP)
+        resp.headers.setdefault("Cache-Control", "no-store")  # страницы админки с данными клиентов не кэшируем
     if request.url.path.startswith("/uploads/"):
         # загруженный SVG-лого, открытый напрямую, не должен исполнять ничего (плюс фильтр при загрузке)
         resp.headers.setdefault("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox")
@@ -187,4 +202,19 @@ async def root():
 
 @app.get("/health", include_in_schema=False)
 async def health():
+    """Жив ли процесс (для Docker healthcheck)."""
     return {"ok": True}
+
+
+@app.get("/health/ready", include_in_schema=False)
+async def health_ready():
+    """Готов ли сервис работать: база отвечает. Сюда направляйте UptimeRobot — при падении БД вернёт 503."""
+    from sqlalchemy import text
+    from app.db import SessionLocal
+    try:
+        async with SessionLocal() as s:
+            await s.execute(text("SELECT 1"))
+    except Exception:
+        logging.getLogger("health").exception("БД недоступна")
+        return JSONResponse(status_code=503, content={"ok": False, "db": False})
+    return {"ok": True, "db": True, "version": app.version}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Безопасность{% endblock %}
+{% block content %}
+<h1>Безопасность</h1>
+<div class="card">
+  <h2>Двухфакторная защита (2FA)</h2>
+  {% if staff.totp_enabled %}
+    <p><span class="pill active">включена</span> При входе, кроме пароля, нужен код из приложения-аутентификатора.</p>
+    <details><summary>Отключить</summary>
+      <form method="post" action="/admin/security/disable"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="row">
+          <div><label>Пароль</label><input type="password" name="password" autocomplete="current-password" required></div>
+          <div><label>Текущий код</label><input name="code" inputmode="numeric" autocomplete="one-time-code" required></div>
+          <div class="auto"><button class="ghost">Отключить 2FA</button></div>
+        </div>
+      </form>
+    </details>
+  {% else %}
+    <p>Установите на телефон приложение-аутентификатор (Google Authenticator, Microsoft Authenticator, Authy), отсканируйте QR-код и введите код из приложения.</p>
+    <div style="background:#fff;display:inline-block;padding:8px;border-radius:8px;max-width:260px">{{ setup.svg|safe }}</div>
+    <p class="muted">Не получается отсканировать? Введите ключ вручную: <code>{{ setup.secret }}</code></p>
+    <form method="post" action="/admin/security/enable"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="row">
+        <div><label>Код из приложения</label><input name="code" inputmode="numeric" autocomplete="one-time-code" required></div>
+        <div class="auto"><button>Включить 2FA</button></div>
+      </div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

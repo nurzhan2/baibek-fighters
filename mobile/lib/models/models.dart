@@ -15,6 +15,9 @@ class UserInfo {
   final bool hideFromLeaderboard;
   final String referralCode;
 
+  /// false — версия юридических документов выросла, нужно подтвердить согласие заново
+  final bool consentOk;
+
   const UserInfo({
     required this.id,
     required this.phone,
@@ -23,6 +26,7 @@ class UserInfo {
     this.pushEnabled = true,
     this.hideFromLeaderboard = false,
     this.referralCode = '',
+    this.consentOk = true,
   });
 
   factory UserInfo.fromJson(Map<String, dynamic> j) => UserInfo(
@@ -33,9 +37,10 @@ class UserInfo {
         pushEnabled: j['push_enabled'] != false,
         hideFromLeaderboard: j['hide_from_leaderboard'] == true,
         referralCode: _s(j['referral_code']),
+        consentOk: j['consent_ok'] != false, // поля нет (старый сервер) — считаем, что согласие есть
       );
 
-  UserInfo copyWith({String? phone, String? lang, bool? onboarded, bool? pushEnabled, bool? hideFromLeaderboard}) => UserInfo(
+  UserInfo copyWith({String? phone, String? lang, bool? onboarded, bool? pushEnabled, bool? hideFromLeaderboard, bool? consentOk}) => UserInfo(
         id: id,
         phone: phone ?? this.phone,
         lang: lang ?? this.lang,
@@ -43,6 +48,7 @@ class UserInfo {
         pushEnabled: pushEnabled ?? this.pushEnabled,
         hideFromLeaderboard: hideFromLeaderboard ?? this.hideFromLeaderboard,
         referralCode: referralCode,
+        consentOk: consentOk ?? this.consentOk,
       );
 }
 
@@ -140,13 +146,18 @@ class MeData {
   final UserInfo user;
   final List<Profile> profiles;
   final int discountPercent;
-  const MeData(this.user, this.profiles, this.discountPercent);
 
-  factory MeData.fromJson(Map<String, dynamic> j) => MeData(
-        UserInfo.fromJson(j['user'] as Map<String, dynamic>),
-        _list(j['profiles']).map(Profile.fromJson).toList(),
-        _i(j['discount_percent']),
-      );
+  /// актуальная версия документов (`legal_version`), если сервер её прислал
+  final String legalVersion;
+  const MeData(this.user, this.profiles, this.discountPercent, {this.legalVersion = ''});
+
+  factory MeData.fromJson(Map<String, dynamic> j) {
+    var user = UserInfo.fromJson(j['user'] as Map<String, dynamic>);
+    // consent_ok может прийти и на верхнем уровне ответа /me
+    if (j['consent_ok'] is bool) user = user.copyWith(consentOk: j['consent_ok'] as bool);
+    final lv = _s(j['legal_version'], _s((j['user'] as Map)['legal_version']));
+    return MeData(user, _list(j['profiles']).map(Profile.fromJson).toList(), _i(j['discount_percent']), legalVersion: lv);
+  }
 }
 
 /// Конфиг приложения из админки (GET /app/config, s9 CMS): бренд, контакты, часы, реквизиты, тексты зала,
@@ -181,6 +192,15 @@ class AppConfig {
   final int bookingCancelHours;
   final int weeklyStreakNorm;
   final int refreshMinutes;
+
+  /// Принудительное обновление (блок `app` конфига): пусто — ограничений нет.
+  final String minVersion;
+  final String minStaffVersion;
+  final String updateUrlAndroid;
+  final String updateUrlIos;
+
+  /// версия юридических документов; уходит на сервер вместе с согласием
+  final String legalVersion;
   final Map<String, dynamic> raw;
 
   const AppConfig({
@@ -209,6 +229,11 @@ class AppConfig {
     this.bookingCancelHours = 2,
     this.weeklyStreakNorm = 2,
     this.refreshMinutes = 15,
+    this.minVersion = '',
+    this.minStaffVersion = '',
+    this.updateUrlAndroid = '',
+    this.updateUrlIos = '',
+    this.legalVersion = '',
     this.raw = const {},
   });
 
@@ -220,6 +245,8 @@ class AppConfig {
     final c = (j['contacts'] as Map?)?.cast<String, dynamic>() ?? const {};
     final h = (j['hours'] as Map?)?.cast<String, dynamic>() ?? const {};
     final ai = (j['ai'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final app = (j['app'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final upd = app['update_url'];
     final logo = _s(brand['logo_url']);
     final days = ((h['days'] as List?) ?? const []).map((e) => _s(e)).toList();
     final strings = <String, Map<String, String>>{};
@@ -250,6 +277,11 @@ class AppConfig {
       bookingCancelHours: _i(j['booking_cancel_hours'], 2),
       weeklyStreakNorm: _i(j['weekly_streak_norm'], 2),
       refreshMinutes: _i(j['refresh_minutes'], 15).clamp(1, 1440),
+      minVersion: _s(app['min_version']),
+      minStaffVersion: _s(app['min_staff_version']),
+      updateUrlAndroid: upd is Map ? _s(upd['android']) : '',
+      updateUrlIos: upd is Map ? _s(upd['ios']) : '',
+      legalVersion: _s(app['legal_version']),
       raw: j,
     );
   }

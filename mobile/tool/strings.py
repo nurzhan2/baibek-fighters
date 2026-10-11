@@ -461,3 +461,8 @@ from strings_s14_a11y import S_S14_A11Y  # noqa: E402
 from strings_s14_states import S_S14_STATES  # noqa: E402
 
 S = S + S_S14_NET + S_S14_A11Y + S_S14_STATES
+
+# s15: согласия, юридические документы, выгрузка данных, принудительное обновление
+from strings_s15_legal import S_S15_LEGAL  # noqa: E402
+
+S = S + S_S15_LEGAL

@@ -15,7 +15,7 @@ abstract class AuthRepository {
   /// Есть ли сохранённая сессия (токены или демо).
   Future<bool> restoreSession();
   Future<void> requestOtp(String phone);
-  Future<AuthSession> verifyOtp(String phone, String code, {String? referralCode});
+  Future<AuthSession> verifyOtp(String phone, String code, {String? referralCode, bool consent = false, String? consentVersion});
   Future<void> logout();
   Future<void> deleteAccount();
 }
@@ -28,6 +28,12 @@ abstract class GymRepository {
   /// Конфиг из админки. [etag] — версия из кэша; если не менялась, сервер отвечает 304.
   Future<ConfigFetch> appConfig({String? etag});
   Future<MeData> me();
+
+  /// Подтверждение новой версии документов (POST /me/consent). В демо — ничего не делает.
+  Future<void> acceptConsent(String version) async {}
+
+  /// «Скачать мои данные» (GET /me/export) → JSON-текст. null — недоступно (демо).
+  Future<String?> exportMyData() async => null;
   Future<UserInfo> patchMe({String? lang, bool? pushEnabled, bool? hideFromLeaderboard});
   Future<Profile> onboarding(Map<String, dynamic> data);
   Future<Profile> updateProfile(Profile profile, Map<String, dynamic> data);

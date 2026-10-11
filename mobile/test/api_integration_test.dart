@@ -34,7 +34,7 @@ void main() {
       expect((await repo.appConfig(etag: fetched.etag)).notModified, isTrue);
 
       await auth.requestOtp('+77011000001');
-      final s = await auth.verifyOtp('+77011000001', '0000');
+      final s = await auth.verifyOtp('+77011000001', '0000', consent: true);
       expect(s.user.phone, '+77011000001');
       expect(await auth.restoreSession(), isTrue);
 
@@ -83,7 +83,7 @@ void main() {
 
     test('автообновление токена: протухший access → refresh → запрос проходит', () async {
       await auth.requestOtp('+77011000002');
-      await auth.verifyOtp('+77011000002', '0000');
+      await auth.verifyOtp('+77011000002', '0000', consent: true);
       final refresh = await tokens.refresh;
       await tokens.save('expired.token', refresh!);
       final me = await repo.me();
@@ -93,7 +93,7 @@ void main() {
 
     test('сессия протухла совсем → onSessionExpired и ошибка 401', () async {
       await auth.requestOtp('+77011000003');
-      await auth.verifyOtp('+77011000003', '0000');
+      await auth.verifyOtp('+77011000003', '0000', consent: true);
       await tokens.save('broken', 'also.broken');
       var expired = false;
       api.onSessionExpired = () => expired = true;
@@ -105,14 +105,14 @@ void main() {
     test('ошибки API: неверный код → otp_invalid, чужой профиль → profile_not_found', () async {
       await auth.requestOtp('+77011000004');
       await expectLater(auth.verifyOtp('+77011000004', '9999'), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'otp_invalid')));
-      await auth.verifyOtp('+77011000004', '0000');
+      await auth.verifyOtp('+77011000004', '0000', consent: true);
       await expectLater(repo.home(999999), throwsA(isA<ApiException>().having((e) => e.code, 'code', 'profile_not_found')));
     });
 
     test('новый клиент: онбординг, ребёнок, вес и цель, пробное, покупка, запись', () async {
       final phone = '+7702${(DateTime.now().millisecondsSinceEpoch % 10000000).toString().padLeft(7, '0')}';
       await auth.requestOtp(phone);
-      final s = await auth.verifyOtp(phone, '0000');
+      final s = await auth.verifyOtp(phone, '0000', consent: true);
       expect(s.isNew, isTrue);
       expect(s.user.onboarded, isFalse);
 

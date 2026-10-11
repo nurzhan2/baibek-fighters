@@ -1,4 +1,8 @@
 """Тарифы, мои абонементы, покупка и оплата."""
+import hashlib
+import hmac
+import json
+
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -121,7 +125,50 @@ async def my_payments(profile_id: int | None = None, user: User = Depends(curren
     return {"items": [payment_dict(p) for p in (await session.execute(q)).scalars()]}
 
 
+def _webhook_secret(provider: str) -> str:
+    return {"kaspi": settings.kaspi_webhook_secret, "freedompay": settings.freedompay_webhook_secret}.get(provider, "")
+
+
 @router.post("/payments/webhook/{provider}")
-async def payment_webhook(provider: str, request: Request):
-    # TODO(kaspi/freedompay): проверить подпись, найти платёж по external_id, вызвать fulfil_payment.
-    raise api_error(501, "provider_unavailable", "Вебхук провайдера ещё не реализован")
+async def payment_webhook(provider: str, request: Request, session: AsyncSession = Depends(get_session)):
+    """Результат онлайн-оплаты от провайдера. Подпись — HMAC-SHA256 от СЫРОГО тела запроса, секрет из env,
+    заголовок `X-Signature` (hex). Без секрета приём выключен (503): подделать «оплачено» нельзя.
+    Тело: {"external_id": "...", "status": "paid"|"failed", "amount": 20000}. Точный формат конкретного провайдера
+    сопоставим при получении договора (docs/DECISIONS.md, s15) — проверка подписи и идемпотентность от этого не зависят."""
+    if provider not in ("kaspi", "freedompay"):
+        raise api_error(404, "provider_unknown", "Неизвестный провайдер")
+    secret = _webhook_secret(provider)
+    if not secret:
+        raise api_error(503, "webhook_not_configured", "Приём уведомлений провайдера не настроен")
+    raw = await request.body()
+    expected = hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(request.headers.get("x-signature", "").strip().lower(), expected):
+        raise api_error(401, "bad_signature", "Неверная подпись")
+    try:
+        data = json.loads(raw)
+        external_id, status = str(data["external_id"]), str(data["status"]).lower()
+    except (ValueError, KeyError, TypeError) as e:
+        raise api_error(400, "bad_request", "Некорректное уведомление") from e
+    # строку платежа блокируем: повторная доставка уведомления параллельно с первой не создаст второй абонемент
+    payment = (await session.execute(select(Payment).where(
+        Payment.external_id == external_id, Payment.method == provider).with_for_update(of=Payment))).scalars().first()
+    if payment is None:
+        raise api_error(404, "payment_not_found", "Платёж не найден")
+    if payment.status == "paid":
+        return {"ok": True, "result": "already_paid"}
+    if status in ("paid", "success", "ok"):
+        amount = data.get("amount")
+        if amount is not None and int(amount) != payment.amount:
+            raise api_error(400, "amount_mismatch", "Сумма не совпадает с платежом")
+        profile = await session.get(Profile, payment.profile_id) if payment.profile_id else None
+        plan = await session.get(Plan, payment.plan_id) if payment.plan_id else None
+        if profile is None or plan is None:
+            raise api_error(409, "payment_orphan", "Профиль или тариф удалён")
+        from app.services.memberships import fulfil_payment
+        await fulfil_payment(session, payment, profile, plan)
+        result = "paid"
+    else:
+        payment.status = "failed"
+        result = "failed"
+    await session.commit()
+    return {"ok": True, "result": result}

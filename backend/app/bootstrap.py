@@ -8,7 +8,7 @@ import sys
 from sqlalchemy import select
 
 from app.db import SessionLocal, engine
-from app.models import Plan, Section, Staff
+from app.models import Plan, Profile, Section, Staff
 from app.security import hash_password
 from app.services import achievements
 
@@ -38,11 +38,62 @@ async def bootstrap(login: str, password: str) -> None:
         await s.commit()
 
 
+async def review_account() -> None:
+    """Демо-аккаунт для ревью Apple/Google: вход по REVIEW_PHONE + REVIEW_CODE (SMS не отправляется).
+    Абонемент на 12 посещений и 3 отметки, чтобы экраны не были пустыми. Идемпотентен."""
+    from datetime import timedelta
+
+    from app.config import settings
+    from app.models import Attendance, User
+    from app.routers.auth import normalize_phone
+    from app.services import legal
+    from app.services.memberships import create_membership
+    from app.services.streaks import recalculate
+    from app.timeutil import local_today, now_utc
+
+    if not settings.review_account_on:
+        raise SystemExit("Задайте REVIEW_PHONE и REVIEW_CODE в .env")
+    phone = normalize_phone(settings.review_phone)
+    async with SessionLocal() as s:
+        if (await s.execute(select(User.id).where(User.phone == phone))).first() is not None:
+            print("Демо-аккаунт для ревью уже есть")
+            return
+        plan = (await s.execute(select(Plan).where(Plan.active.is_(True), Plan.audience != "kids")
+                                .order_by(Plan.sort, Plan.id))).scalars().first()
+        if plan is None:
+            raise SystemExit("Сначала создайте тарифы (python -m app.bootstrap --password ...)")
+        user = User(phone=phone, referral_code="BFREVIEW", onboarded=True, consent_at=now_utc(),
+                    consent_version=legal.LEGAL_VERSION)
+        s.add(user)
+        await s.flush()
+        profile = Profile(user_id=user.id, is_child=False, name="Demo Reviewer")
+        s.add(profile)
+        await s.flush()
+        m = await create_membership(s, profile, plan)
+        today = local_today()
+        for back in (6, 3, 1):
+            s.add(Attendance(profile_id=profile.id, membership_id=m.id, section_id=plan.section_ids[0],
+                             date=today - timedelta(days=back), method="manual"))
+            if m.visits_left:
+                m.visits_left -= 1
+        await s.flush()
+        await recalculate(s, profile.id)
+        await s.commit()
+        print(f"Демо-аккаунт для ревью создан: {phone}")
+
+
 async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--login", default="owner")
-    ap.add_argument("--password", required=True)
+    ap.add_argument("--password")
+    ap.add_argument("--review-account", action="store_true", help="создать демо-аккаунт для ревью сторов")
     args = ap.parse_args()
+    if args.review_account:
+        await review_account()
+        await engine.dispose()
+        return
+    if not args.password:
+        raise SystemExit("Укажите --password")
     await bootstrap(args.login, args.password)
     await engine.dispose()
 

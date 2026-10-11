@@ -1,9 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/app_version.dart';
+import '../core/config.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/photo.dart';
 import '../data/api_client.dart';
@@ -39,6 +43,31 @@ class SessionController extends ChangeNotifier {
   String lang = 'ru';
   bool isNewUser = false;
 
+  /// Версия установленного приложения (1.0.0). null — не определена (демо, тесты) → обновление не требуем.
+  String? appVersion;
+
+  /// Актуальная версия документов из /me (если сервер прислал); запасной вариант — из конфига.
+  String meLegalVersion = '';
+
+  /// Шит «Обновились документы» показываем один раз за запуск.
+  bool consentPrompted = false;
+
+  String get legalVersion => meLegalVersion.isNotEmpty ? meLegalVersion : config.legalVersion;
+
+  /// Версия ниже `app.min_version` из конфига — приложение закрывается экраном «Обновите приложение».
+  /// Нет сети/поля/версии — false: из-за связи пользователя не блокируем.
+  bool get updateRequired => !kDemoMode && isUpdateRequired(appVersion, config.minVersion);
+
+  /// Нужно подтвердить обновлённые документы (после входа).
+  bool get needsConsent => user != null && !user!.consentOk;
+
+  String get updateUrl => updateStoreUrl(
+        platform: defaultTargetPlatform,
+        appId: 'kz.baibekfighters.app',
+        android: config.updateUrlAndroid,
+        ios: config.updateUrlIos,
+      );
+
   bool get isReady => status == SessionStatus.ready;
   Locale get locale => Locale(lang);
 
@@ -56,6 +85,7 @@ class SessionController extends ChangeNotifier {
   Future<void> boot() async {
     final prefs = await SharedPreferences.getInstance();
     lang = prefs.getString('lang') ?? 'ru';
+    if (!kDemoMode) unawaited(_loadAppVersion());
     // есть кэш — стартуем сразу с ним, свежий конфиг подтянется в фоне; нет — ждём сервер (или бренд по умолчанию)
     if (_loadCachedConfig(prefs)) {
       unawaited(refreshConfig());
@@ -81,11 +111,22 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Версия приложения нужна только для проверки минимальной; не ждём её на старте (канал платформы может задержаться).
+  Future<void> _loadAppVersion() async {
+    try {
+      appVersion = (await PackageInfo.fromPlatform()).version;
+      if (!_disposed && updateRequired) notifyListeners(); // роутер уведёт на экран обновления
+    } catch (_) {
+      appVersion = null; // не смогли узнать версию — не блокируем
+    }
+  }
+
   Future<void> _loadMe() async {
     final me = await repo.me();
     user = me.user;
     profiles = me.profiles;
     discountPercent = me.discountPercent;
+    if (me.legalVersion.isNotEmpty) meLegalVersion = me.legalVersion;
     if (_profileId == null || !profiles.any((p) => p.id == _profileId)) _profileId = null;
     if (me.user.lang == 'ru' || me.user.lang == 'kk') {
       if (me.user.lang != lang) {
@@ -108,8 +149,8 @@ class SessionController extends ChangeNotifier {
 
   Future<void> requestOtp(String phone) => auth.requestOtp(phone);
 
-  Future<void> verify(String phone, String code, {String? referralCode}) async {
-    final s = await auth.verifyOtp(phone, code, referralCode: referralCode);
+  Future<void> verify(String phone, String code, {String? referralCode, bool consent = false}) async {
+    final s = await auth.verifyOtp(phone, code, referralCode: referralCode, consent: consent, consentVersion: legalVersion);
     isNewUser = s.isNew;
     // код уже погашен, токены сохранены: при сетевом сбое повторяем загрузку, а не просим новый код
     for (var attempt = 0;; attempt++) {
@@ -121,6 +162,13 @@ class SessionController extends ChangeNotifier {
         await Future<void>.delayed(const Duration(milliseconds: 800));
       }
     }
+  }
+
+  /// Подтверждение обновлённых документов (шит «Обновились документы»).
+  Future<void> acceptConsent() async {
+    await repo.acceptConsent(legalVersion);
+    if (user != null) user = user!.copyWith(consentOk: true);
+    notifyListeners();
   }
 
   Future<void> completeOnboarding(Map<String, dynamic> data) async {

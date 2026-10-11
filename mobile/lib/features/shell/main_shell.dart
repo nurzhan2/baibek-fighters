@@ -7,6 +7,7 @@ import '../../controllers/home_controller.dart';
 import '../../controllers/session_controller.dart';
 import '../../core/widgets/floating_tab_bar.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/consent_sheet.dart';
 
 /// Плавающий таб-бар-остров: Главная · Занятия · ИИ · Прогресс + отдельная круглая кнопка QR. Профиль — по тапу на аватар.
 /// Ветки shell: 0 главная, 1 расписание, 2 помощник, 3 прогресс, 4 профиль (без вкладки).
@@ -31,7 +32,7 @@ class MainShell extends StatelessWidget {
       if (ai) FloatingTabItem(icon: Iconsax.magicpen_copy, label: s.navAi),
       FloatingTabItem(icon: Iconsax.chart_1_copy, label: s.navProgress),
     ];
-    return Scaffold(
+    return ConsentGate(child: Scaffold(
       extendBody: true,
       body: shell,
       bottomNavigationBar: FloatingTabBar(
@@ -41,6 +42,6 @@ class MainShell extends StatelessWidget {
         onQr: () => context.push('/qr'),
         qrLabel: s.navQr,
       ),
-    );
+    ));
   }
 }

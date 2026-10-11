@@ -27,6 +27,7 @@ import 'features/qr/qr_screen.dart';
 import 'features/schedule/schedule_screen.dart';
 import 'features/shell/main_shell.dart';
 import 'features/splash/splash_screen.dart';
+import 'features/update/update_screen.dart';
 import 'features/timer/timer_screen.dart';
 import 'core/motion.dart';
 
@@ -56,6 +57,9 @@ GoRouter buildRouter(SessionController session) {
     refreshListenable: session,
     redirect: (context, state) {
       final path = state.uri.path;
+      // версия ниже минимальной: всё закрыто экраном обновления, уйти с него нельзя
+      if (session.updateRequired) return path == '/update' ? null : '/update';
+      if (path == '/update') return '/splash';
       switch (session.status) {
         case SessionStatus.booting:
           return path == '/splash' ? null : '/splash';
@@ -69,6 +73,7 @@ GoRouter buildRouter(SessionController session) {
     },
     routes: [
       GoRoute(path: '/splash', pageBuilder: (c, s) => _page(s, const SplashScreen())),
+      GoRoute(path: '/update', pageBuilder: (c, s) => _page(s, UpdateScreen(url: session.updateUrl))),
       GoRoute(path: '/login', pageBuilder: (c, s) => _page(s, const LoginScreen())),
       GoRoute(path: '/onboarding', pageBuilder: (c, s) => _page(s, const OnboardingScreen())),
       StatefulShellRoute.indexedStack(

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_session
 from app.deps import api_error, current_user, own_profile
 from app.models import AiChatMessage, AiPlan, FoodEntry, Profile, Section, User
+from app.services import ratelimit
 from app.services.ai import prompts, provider, service, workout
 from app.services.ai.nutrition import MEALS
 from app.services.ai.provider import AiProviderError
@@ -16,7 +17,8 @@ from app.services.iap import subscription
 from app.services.iap.types import IapError
 from app.timeutil import local_today
 
-router = APIRouter(prefix="/ai", tags=["ai"])
+# ИИ стоит денег: общий предохранитель от скрипта-«насоса» (дневные лимиты по аккаунту — отдельно, в сервисе)
+router = APIRouter(prefix="/ai", tags=["ai"], dependencies=[Depends(ratelimit.limiter("ai", 40, 60, per_token=True))])
 
 MAX_PHOTO = 5 * 1024 * 1024
 PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -120,7 +122,7 @@ async def norm(profile_id: int | None = None, user: User = Depends(current_user)
 
 
 # ---------- распознавание еды ----------
-@router.post("/food/recognize")
+@router.post("/food/recognize", dependencies=[Depends(ratelimit.limiter("ai-photo", 10, 60, per_token=True))])
 async def recognize(photo: UploadFile = File(...), profile_id: int | None = Form(None),
                     user: User = Depends(current_user), session: AsyncSession = Depends(get_session)):
     p = await _ctx(session, user, profile_id)

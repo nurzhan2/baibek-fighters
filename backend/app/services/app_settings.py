@@ -21,6 +21,7 @@ DEFAULTS: dict[str, Any] = {
     "whatsapp": "",
     "instagram": "",
     "telegram": "",
+    "email": "",  # для политики конфиденциальности и обращений по персональным данным
     "work_hours": ["", "", "", "", "", "", ""],  # Пн…Вс, «07:00–22:00», пусто = выходной
     "work_hours_note": "",
     # реквизиты (чеки, оферта, политика)
@@ -40,6 +41,13 @@ DEFAULTS: dict[str, Any] = {
     "offer_text_kk": "",
     "privacy_text": "",
     "privacy_text_kk": "",
+    "terms_text": "",
+    "terms_text_kk": "",
+    # минимальные версии приложений (s15): ниже — экран «Обновите приложение»; пусто = без ограничений
+    "min_app_version": "",
+    "min_staff_version": "",
+    "update_url_android": "",
+    "update_url_ios": "",
     # CMS приложения
     "photo_slots": {},  # слот → /uploads/...
     "app_strings": {},  # ключ строки → {"ru": …, "kk": …}

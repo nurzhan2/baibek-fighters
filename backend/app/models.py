@@ -30,6 +30,9 @@ class User(Base):
     discount_percent: Mapped[int] = mapped_column(Integer, default=0)  # скидка на первую покупку
     token_version: Mapped[int] = mapped_column(Integer, default=0)
     ai_free_used: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # потрачено пробных анализов фото
+    # s15: согласие на обработку ПД и пользовательское соглашение — когда и на какую версию документов
+    consent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    consent_version: Mapped[Optional[str]] = mapped_column(String(16))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
     deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
@@ -55,6 +58,7 @@ class Profile(Base):
     target_weight_kg: Mapped[Optional[float]] = mapped_column(Float)
     target_date: Mapped[Optional[date]] = mapped_column(Date)
     weight_class: Mapped[Optional[str]] = mapped_column(String(32))
+    parent_consent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))  # согласие родителя (ребёнок)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
     deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
@@ -84,6 +88,10 @@ class Staff(Base):
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     trainer_id: Mapped[Optional[int]] = mapped_column(ForeignKey("trainers.id", ondelete="SET NULL"))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # 2FA веб-админки (TOTP, RFC 6238); last_step не даёт использовать один и тот же код дважды
+    totp_secret: Mapped[Optional[str]] = mapped_column(String(64))
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    totp_last_step: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
     trainer: Mapped[Optional[Trainer]] = relationship(lazy="joined")

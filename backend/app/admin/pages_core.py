@@ -1,4 +1,5 @@
 """Логин, дашборд, сканер/ресепшен, журнал посещений."""
+import time
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -12,7 +13,7 @@ from app.admin.stats import dashboard_data
 from app.db import get_session
 from app.models import (Attendance, ClassRating, Membership, Profile, Section, Staff, StreakState, Trainer, User)
 from app.security import verify_password
-from app.services import ratelimit
+from app.services import ratelimit, totp
 from app.services.attendance import check_in
 from app.services.audit import audit
 from app.services.memberships import effective_status, membership_query
@@ -30,25 +31,75 @@ async def login_page(request: Request):
     return await render(request, "login.html", None, error=None)
 
 
-@router.post("/login")
-async def login_submit(request: Request, login: str = Form(...), password: str = Form(...),
-                       session: AsyncSession = Depends(get_session)):
+def _login_keys(request: Request, login: str) -> tuple[str, str]:
     ip = request.client.host if request.client else "?"
-    keys = (f"login-ip:{ip}", f"login-user:{login.strip().lower()}")
-    # перебор пароля: 8 неудач за 15 минут блокируют и IP, и логин (даже при верном пароле — иначе перебор не остановить)
-    if any(ratelimit.blocked(k, 8, 900) for k in keys):
-        return await render(request, "login.html", None, error="Слишком много попыток, подождите 15 минут")
-    staff = (await session.execute(select(Staff).where(Staff.login == login.strip()))).scalar_one_or_none()
-    if staff is None or not staff.active or not verify_password(password, staff.password_hash):
-        for k in keys:
-            ratelimit.hit(k, 10**6, 900)
-        return await render(request, "login.html", None, error="Неверный логин или пароль")
-    ratelimit.reset(keys[1])
+    return (f"login-ip:{ip}", f"login-user:{login.strip().lower()}")
+
+
+def _fail(keys) -> None:
+    for k in keys:
+        ratelimit.hit(k, 10**6, 900)
+
+
+async def _finish_login(request: Request, session: AsyncSession, staff: Staff):
     request.session.clear()  # новая сессия после входа — защита от фиксации
     request.session["staff_id"] = staff.id
     audit(session, staff.id, "login")
     await session.commit()
     return RedirectResponse("/admin/", status_code=303)
+
+
+@router.post("/login")
+async def login_submit(request: Request, login: str = Form(...), password: str = Form(...),
+                       session: AsyncSession = Depends(get_session)):
+    keys = _login_keys(request, login)
+    # перебор пароля: 8 неудач за 15 минут блокируют и IP, и логин (даже при верном пароле — иначе перебор не остановить)
+    if any(ratelimit.blocked(k, 8, 900) for k in keys):
+        return await render(request, "login.html", None, error="Слишком много попыток, подождите 15 минут")
+    staff = (await session.execute(select(Staff).where(Staff.login == login.strip()))).scalar_one_or_none()
+    if staff is None or not staff.active or not verify_password(password, staff.password_hash):
+        _fail(keys)
+        return await render(request, "login.html", None, error="Неверный логин или пароль")
+    if staff.totp_enabled and staff.totp_secret:
+        # пароль верен, нужен код из приложения; сессия входа ещё не выдана — только «ожидание кода» на 5 минут
+        request.session.clear()
+        request.session["pending_2fa"] = [staff.id, int(time.time())]
+        return RedirectResponse("/admin/login/2fa", status_code=303)
+    ratelimit.reset(keys[1])
+    return await _finish_login(request, session, staff)
+
+
+def _pending_staff_id(request: Request) -> int | None:
+    pend = request.session.get("pending_2fa")
+    if not pend or time.time() - pend[1] > 300:
+        request.session.pop("pending_2fa", None)
+        return None
+    return pend[0]
+
+
+@router.get("/login/2fa")
+async def login_2fa_page(request: Request):
+    if _pending_staff_id(request) is None:
+        return RedirectResponse("/admin/login", status_code=303)
+    return await render(request, "login_2fa.html", None, error=None)
+
+
+@router.post("/login/2fa")
+async def login_2fa_submit(request: Request, code: str = Form(...), session: AsyncSession = Depends(get_session)):
+    sid = _pending_staff_id(request)
+    staff = await session.get(Staff, sid) if sid else None
+    if staff is None or not staff.active or not staff.totp_secret:
+        return RedirectResponse("/admin/login", status_code=303)
+    keys = _login_keys(request, staff.login)
+    if any(ratelimit.blocked(k, 8, 900) for k in keys):
+        return await render(request, "login_2fa.html", None, error="Слишком много попыток, подождите 15 минут")
+    step = totp.verify(staff.totp_secret, code, staff.totp_last_step)
+    if step is None:
+        _fail(keys)
+        return await render(request, "login_2fa.html", None, error="Неверный код")
+    staff.totp_last_step = step
+    ratelimit.reset(keys[1])
+    return await _finish_login(request, session, staff)
 
 
 @router.post("/logout")
@@ -92,7 +143,7 @@ def _with_links(res: dict) -> dict:
     return res
 
 
-@router.post("/scanner/scan")
+@router.post("/scanner/scan", dependencies=[Depends(ratelimit.limiter("admin-scan", 90, 60, per_token=True))])
 async def scan(body: ScanBody, staff: Staff = Depends(require("admin")),
                session: AsyncSession = Depends(get_session)):
     res = await check_in(session, token=body.token, section_id=body.section_id, staff_id=staff.id)
@@ -102,7 +153,7 @@ async def scan(body: ScanBody, staff: Staff = Depends(require("admin")),
     return JSONResponse(_with_links(res))
 
 
-@router.post("/scanner/manual")
+@router.post("/scanner/manual", dependencies=[Depends(ratelimit.limiter("admin-manual", 60, 60, per_token=True))])
 async def manual(body: ManualBody, staff: Staff = Depends(require("admin")),
                  session: AsyncSession = Depends(get_session)):
     res = await check_in(session, profile_id=body.profile_id, section_id=body.section_id, staff_id=staff.id)

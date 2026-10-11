@@ -9,7 +9,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services import app_settings
+from app.services import app_settings, legal
 from app.services.ai import provider
 
 DEFAULT_ACCENT = "#51D33A"  # лайм из STYLE_GUIDE; градиент CTA приложение строит от акцента само
@@ -120,11 +120,15 @@ async def build(session: AsyncSession) -> dict[str, Any]:
         "hours": {"days": hours, "note": cfg["work_hours_note"]},
         "legal": {k: cfg[k] for k in ("legal_form", "legal_name", "bin", "bank_name", "iban", "bik", "legal_address")},
         "texts": {k: cfg[k] for k in ("about_text", "about_text_kk", "rules_text", "rules_text_kk", "offer_text",
-                                      "offer_text_kk", "privacy_text", "privacy_text_kk")},
+                                      "offer_text_kk", "privacy_text", "privacy_text_kk", "terms_text",
+                                      "terms_text_kk")},
         "slots": _clean_slots(cfg["photo_slots"]),
         "strings": _clean_strings(cfg["app_strings"]),
         "ai": {"enabled": bool(cfg["ai_enabled"]) and provider.is_configured(),
                "price_monthly": int(cfg["ai_price_monthly"]), "price_yearly": int(cfg["ai_price_yearly"])},
+        "app": {"min_version": str(cfg["min_app_version"] or ""), "min_staff_version": str(cfg["min_staff_version"] or ""),
+                "update_url": {"android": str(cfg["update_url_android"] or ""), "ios": str(cfg["update_url_ios"] or "")},
+                "legal_version": legal.LEGAL_VERSION},
         "booking_cancel_hours": cfg["booking_cancel_hours"], "weekly_streak_norm": cfg["weekly_streak_norm"],
         "refresh_minutes": int(cfg["config_refresh_minutes"]),
     }

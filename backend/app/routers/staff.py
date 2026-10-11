@@ -79,7 +79,7 @@ def _norm_phone(raw: str) -> str | None:
     return None
 
 
-@router.post("/auth/login")
+@router.post("/auth/login", dependencies=[Depends(ratelimit.limiter("staff-login", 40, 600))])
 async def staff_login(body: LoginBody, request: Request, session: AsyncSession = Depends(get_session)):
     ident = body.login.strip()
     ip = request.client.host if request.client else "?"
@@ -171,7 +171,7 @@ async def _do_checkin(session: AsyncSession, staff: Staff, *, token: str | None 
     return res
 
 
-@router.post("/scan")
+@router.post("/scan", dependencies=[Depends(ratelimit.limiter("staff-scan", 90, 60, per_token=True))])
 async def staff_scan(body: ScanBody, staff: Staff = Depends(current_staff_api),
                      session: AsyncSession = Depends(get_session)):
     need(staff, "scan")
@@ -179,7 +179,7 @@ async def staff_scan(body: ScanBody, staff: Staff = Depends(current_staff_api),
                              request_id=body.request_id)
 
 
-@router.post("/checkin")
+@router.post("/checkin", dependencies=[Depends(ratelimit.limiter("staff-checkin", 60, 60, per_token=True))])
 async def staff_checkin(body: CheckinBody, staff: Staff = Depends(current_staff_api),
                         session: AsyncSession = Depends(get_session)):
     """Ручная отметка (у клиента сел телефон). Кто отметил — в attendances.staff_id и журнале."""

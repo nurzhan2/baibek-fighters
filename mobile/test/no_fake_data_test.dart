@@ -25,6 +25,8 @@ void main() {
     }
     await tester.enterText(find.byType(TextField).first, '7001234567');
     await tester.pump();
+    await tester.tap(find.byType(InkResponse).first); // галочка согласия
+    await tester.pump();
     await tester.tap(find.text('Получить код'));
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 300));

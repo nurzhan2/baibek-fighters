@@ -7,6 +7,7 @@ import '../../controllers/session_controller.dart';
 import '../../core/app_text.dart';
 import '../../core/config.dart';
 import '../../core/errors.dart';
+import '../../core/links.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
@@ -15,6 +16,7 @@ import '../../core/widgets/forms.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
+import 'export_data.dart';
 
 const kAppVersion = '1.0.0';
 
@@ -121,6 +123,14 @@ class ProfileScreen extends StatelessWidget {
             ),
             // контакты, часы, правила и реквизиты зала — из админки (s9)
             _Item(Iconsax.building_copy, tx(context, 'aboutGym', s.aboutGym), () => context.push('/about')),
+          ]),
+          SectionTitle(s.profileDocs),
+          _group([
+            // публичные страницы сервера — во внешнем браузере (на языке интерфейса)
+            _Item(Iconsax.shield_tick_copy, s.legalPrivacy, () => openExternal(context, legalUrl('privacy', session.lang))),
+            _Item(Iconsax.document_text_copy, s.legalTerms, () => openExternal(context, legalUrl('terms', session.lang))),
+            _Item(Iconsax.document_copy, s.legalOffer, () => openExternal(context, legalUrl('offer', session.lang))),
+            _Item(Iconsax.document_download_copy, s.exportData, () => exportMyData(context)),
           ]),
           SectionTitle(s.languageLabel),
           Padding(

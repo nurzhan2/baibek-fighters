@@ -2202,4 +2202,84 @@ class SKk extends S {
 
   @override
   String get s14Selected => 'Таңдалды';
+
+  @override
+  String get consentPre => 'Мен ';
+
+  @override
+  String get consentTerms => 'Пайдаланушы келісімін';
+
+  @override
+  String get consentAnd => ' және ';
+
+  @override
+  String get consentPrivacy => 'Құпиялылық саясатын';
+
+  @override
+  String get consentMid => ' қабылдаймын және ';
+
+  @override
+  String get consentData => 'жеке деректерді өңдеуге келісімімді';
+
+  @override
+  String get consentPost => ' беремін.';
+
+  @override
+  String get errConsentRequired =>
+      'Кіру үшін құжаттармен келісетініңізді растаңыз';
+
+  @override
+  String get consentUpdTitle => 'Құжаттар жаңартылды';
+
+  @override
+  String get consentUpdBody =>
+      'Біз Пайдаланушы келісімін және Құпиялылық саясатын жаңарттық. Қолданбаны пайдалануды жалғастыру үшін келісіміңізді растаңыз.';
+
+  @override
+  String get consentUpdPost => ' қабылдаймын.';
+
+  @override
+  String get consentAccept => 'Қабылдау';
+
+  @override
+  String get parentConsentPre =>
+      'Мен — баланың ата-анасы немесе заңды өкілімін және ';
+
+  @override
+  String get parentConsentLink => 'оның жеке деректерін өңдеуге келісімімді';
+
+  @override
+  String get parentConsentPost => ' беремін.';
+
+  @override
+  String get errParentConsentRequired =>
+      'Ата-ананың немесе заңды өкілдің келісімі қажет';
+
+  @override
+  String get profileDocs => 'Құжаттар мен деректер';
+
+  @override
+  String get legalPrivacy => 'Құпиялылық саясаты';
+
+  @override
+  String get legalTerms => 'Пайдаланушы келісімі';
+
+  @override
+  String get legalOffer => 'Оферта';
+
+  @override
+  String get exportData => 'Деректерімді жүктеп алу';
+
+  @override
+  String get exportDemoNA => 'Демо режимде қолжетімсіз';
+
+  @override
+  String get updateTitle => 'Қолданбаны жаңартыңыз';
+
+  @override
+  String get updateBody =>
+      'Бұл нұсқа енді қолдау таппайды. Жалғастыру үшін дүкеннен соңғы нұсқаны орнатыңыз.';
+
+  @override
+  String get updateButton => 'Жаңарту';
 }

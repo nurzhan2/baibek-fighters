@@ -160,7 +160,11 @@ FIELDS = [
                      ("ai_store_fee_percent", "Комиссия сторов с подписки, % (для чистого дохода в аналитике)"),
                      ("ai_price_monthly", "Цена подписки в месяц, ₸ (только показ, продаётся в App Store / Google Play)"),
                      ("ai_price_yearly", "Цена подписки в год, ₸ (только показ)")]),
-    ("Приложение", [("config_refresh_minutes", "Как часто приложение проверяет изменения из админки, мин")]),
+    ("Приложение", [("config_refresh_minutes", "Как часто приложение проверяет изменения из админки, мин"),
+                    ("min_app_version", "Минимальная версия приложения клиента (например 1.2.0; ниже — «Обновите приложение»)"),
+                    ("min_staff_version", "Минимальная версия приложения Staff"),
+                    ("update_url_android", "Ссылка на приложение в Google Play (пусто = по умолчанию)"),
+                    ("update_url_ios", "Ссылка на приложение в App Store")]),
 ]
 
 
@@ -238,8 +242,8 @@ async def staff_save(request: Request, id: int | None = Form(None), login: str =
     if id == staff.id and role != "owner":  # иначе владелец случайно лишит систему владельца
         flash(request, "Свою роль владельца менять нельзя", "err")
         return _redir("/admin/staff")
-    if (not id and len(password) < 6) or (password and len(password) < 6) or not login.strip() or not name.strip():
-        flash(request, "Укажите логин и имя; пароль — не короче 6 символов", "err")
+    if (not id and len(password) < 8) or (password and len(password) < 8) or not login.strip() or not name.strip():
+        flash(request, "Укажите логин и имя; пароль — не короче 8 символов", "err")
         return _redir("/admin/staff")
     old_role, was_active = s.role, s.active
     s.login, s.name, s.role, s.phone = login.strip(), name.strip(), role, norm_phone

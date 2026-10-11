@@ -2270,4 +2270,85 @@ class SRu extends S {
 
   @override
   String get s14Selected => 'Выбран';
+
+  @override
+  String get consentPre => 'Я принимаю ';
+
+  @override
+  String get consentTerms => 'Пользовательское соглашение';
+
+  @override
+  String get consentAnd => ' и ';
+
+  @override
+  String get consentPrivacy => 'Политику конфиденциальности';
+
+  @override
+  String get consentMid => ' и даю ';
+
+  @override
+  String get consentData => 'согласие на обработку персональных данных';
+
+  @override
+  String get consentPost => '.';
+
+  @override
+  String get errConsentRequired =>
+      'Подтвердите согласие с документами, чтобы войти';
+
+  @override
+  String get consentUpdTitle => 'Обновились документы';
+
+  @override
+  String get consentUpdBody =>
+      'Мы обновили Пользовательское соглашение и Политику конфиденциальности. Чтобы продолжить пользоваться приложением, подтвердите согласие.';
+
+  @override
+  String get consentUpdPost => '.';
+
+  @override
+  String get consentAccept => 'Принять';
+
+  @override
+  String get parentConsentPre =>
+      'Я — родитель или законный представитель ребёнка и даю ';
+
+  @override
+  String get parentConsentLink =>
+      'согласие на обработку его персональных данных';
+
+  @override
+  String get parentConsentPost => '.';
+
+  @override
+  String get errParentConsentRequired =>
+      'Нужно согласие родителя или законного представителя';
+
+  @override
+  String get profileDocs => 'Документы и данные';
+
+  @override
+  String get legalPrivacy => 'Политика конфиденциальности';
+
+  @override
+  String get legalTerms => 'Пользовательское соглашение';
+
+  @override
+  String get legalOffer => 'Оферта';
+
+  @override
+  String get exportData => 'Скачать мои данные';
+
+  @override
+  String get exportDemoNA => 'В демо-режиме недоступно';
+
+  @override
+  String get updateTitle => 'Обновите приложение';
+
+  @override
+  String get updateBody =>
+      'Эта версия больше не поддерживается. Установите свежую версию из магазина, чтобы продолжить.';
+
+  @override
+  String get updateButton => 'Обновить';
 }

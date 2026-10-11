@@ -193,7 +193,7 @@ class DemoAuthRepository implements AuthRepository {
   Future<void> requestOtp(String phone) => store.run(() {});
 
   @override
-  Future<AuthSession> verifyOtp(String phone, String code, {String? referralCode}) => store.run(() {
+  Future<AuthSession> verifyOtp(String phone, String code, {String? referralCode, bool consent = false, String? consentVersion}) => store.run(() {
         if (code != '0000') throw const ApiException(400, 'otp_invalid', 'Неверный код');
         _in = true;
         store.user = store.user.copyWith(phone: phone);
