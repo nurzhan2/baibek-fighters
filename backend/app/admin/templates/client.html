@@ -88,7 +88,7 @@
   <details><summary><b>План питания</b> от {{ npl.created_at|dt }}</summary>
     <p>{{ npl.content.summary }}</p>
     {% for d in npl.content.days %}<div style="border-top:1px solid var(--line);padding:4px 0"><b>День {{ d.day }}</b> · {{ d.total_kcal }} ккал
-      {% for m in d.meals %}<div class="muted">{{ m.title }} ({{ m.kcal }} ккал): {{ m.items|join(', ') }}</div>{% endfor %}</div>{% endfor %}
+      {% for m in d.meals %}<div class="muted">{{ m.title }} ({{ m.kcal }} ккал): {{ (m.get('items') or [])|join(', ') }}</div>{% endfor %}</div>{% endfor %}
   </details>{% endif %}
   {% if food_days %}
   <details><summary><b>Дневник питания</b> за неделю</summary>

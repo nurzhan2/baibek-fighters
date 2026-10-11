@@ -17,9 +17,9 @@
 {% endmacro %}
 {% set back = '/admin/schedule?week=' ~ monday ~ ('&section_id=' ~ section_id if section_id else '') %}
 <div class="row" style="align-items:center"><h1>Расписание</h1>
-  <div class="auto"><a class="btn small ghost" href="?week={{ prev }}">←</a>
+  <div class="auto"><a class="btn small ghost" aria-label="Предыдущая неделя" href="?week={{ prev }}">←</a>
     <b style="margin:0 10px">{{ dates[0].strftime('%d.%m') }} – {{ dates[6].strftime('%d.%m.%Y') }}</b>
-    <a class="btn small ghost" href="?week={{ nxt }}">→</a></div></div>
+    <a class="btn small ghost" aria-label="Следующая неделя" href="?week={{ nxt }}">→</a></div></div>
 <form class="row card" method="get"><input type="hidden" name="week" value="{{ monday }}">
   <div><label>Секция</label><select name="section_id" onchange="this.form.submit()"><option value="">Все</option>{% for x in sections %}<option value="{{ x.id }}" {{ 'selected' if x.id == section_id }}>{{ x.name }}</option>{% endfor %}</select></div>
   <div><label>Тренер</label><select name="trainer_id" onchange="this.form.submit()"><option value="">Все</option>{% for t in trainers %}<option value="{{ t.id }}" {{ 'selected' if t.id == trainer_id }}>{{ t.name }}</option>{% endfor %}</select></div>

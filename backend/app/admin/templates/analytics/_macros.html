@@ -28,6 +28,6 @@
 {% macro kpi(title, value, d=none, sub='', invert=False) %}<div class="kpi"><small>{{ title }}</small><b>{{ value }}</b>
   <div class="kpisub">{{ delta(d, invert) }} {% if sub %}<span>{{ sub }}</span>{% endif %}</div></div>{% endmacro %}
 {% macro pager(d, base) %}{% if d.pages > 1 %}<div class="pager">
-  {% if d.page > 1 %}<a class="btn small ghost" href="?{{ base }}&page={{ d.page - 1 }}">←</a>{% endif %}
+  {% if d.page > 1 %}<a class="btn small ghost" aria-label="Предыдущая страница" href="?{{ base }}&page={{ d.page - 1 }}">←</a>{% endif %}
   <span class="muted" style="align-self:center">стр. {{ d.page }} из {{ d.pages }}</span>
-  {% if d.page < d.pages %}<a class="btn small ghost" href="?{{ base }}&page={{ d.page + 1 }}">→</a>{% endif %}</div>{% endif %}{% endmacro %}
+  {% if d.page < d.pages %}<a class="btn small ghost" aria-label="Следующая страница" href="?{{ base }}&page={{ d.page + 1 }}">→</a>{% endif %}</div>{% endif %}{% endmacro %}

@@ -230,3 +230,19 @@ async def test_rollback_keeps_child_with_bookings_and_notes(client, db):
     assert names == {"Ребёнок Записан"}  # раньше удалялся вместе с записью на занятие и заметкой тренера
     assert (await db.execute(select(func.count()).select_from(Booking))).scalar_one() == 1
     assert (await db.execute(select(func.count()).select_from(TrainerNote))).scalar_one() == 1
+
+
+# ---------- P10: карточка клиента с планом питания ИИ ----------
+async def test_client_card_with_nutrition_plan_renders(client, db):
+    from app.models import AiPlan
+    await make_staff(db, "admin")
+    _, p = await make_user(db, "+77001110009", "С Планом")
+    db.add(AiPlan(profile_id=p.id, kind="nutrition", params={}, content={"summary": "Меню", "days": [
+        {"day": 1, "total_kcal": 700, "meals": [{"meal": "breakfast", "title": "Овсянка", "kcal": 700,
+                                                 "items": ["овсянка — 80 г", "банан"]},
+                                                {"meal": "snack", "title": "Без списка", "kcal": 0}]}]}))
+    await db.commit()
+    await admin_login(client)
+    r = await client.get(f"/admin/clients/{p.id}")
+    # раньше 500: в Jinja `m.items` — это метод dict.items, а не список продуктов
+    assert r.status_code == 200 and "овсянка — 80 г, банан" in r.text

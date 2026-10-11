@@ -59,7 +59,7 @@ A11Y_JS = r"""
   // 2) кнопки/ссылки без текста — нужна подпись
   for (const el of document.querySelectorAll('button, a, [role=button]')) {
     if (!vis(el)) continue;
-    const text = (el.innerText || '').replace(/[\s×✕✖↑↓←→▲▼✎⋮…+−-]/g, '');
+    const text = (el.textContent || '').replace(/[\s×✕✖↑↓←→▲▼✎⋮…+−-]/g, '');
     if (!text && !name(el) && !el.querySelector('img[alt]:not([alt=""])')) out.push(`нет подписи у кнопки/ссылки: ${el.outerHTML.slice(0, 90)}`);
   }
   // 3) поля без подписи

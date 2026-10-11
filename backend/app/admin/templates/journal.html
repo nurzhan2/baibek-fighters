@@ -4,12 +4,12 @@
 <h1>Журнал посещений</h1>
 <div class="card">
   <form class="row" method="get">
-    <div class="auto"><a class="btn small ghost" href="?day={{ prev }}{% if section_id %}&section_id={{ section_id }}{% endif %}">←</a></div>
+    <div class="auto"><a class="btn small ghost" aria-label="Предыдущий день" href="?day={{ prev }}{% if section_id %}&section_id={{ section_id }}{% endif %}">←</a></div>
     <div><label>Дата</label><input type="date" name="day" value="{{ day }}"></div>
     <div><label>Секция</label><select name="section_id"><option value="">Все</option>
       {% for s in sections %}<option value="{{ s.id }}" {{ 'selected' if s.id == section_id }}>{{ s.name }}</option>{% endfor %}</select></div>
     <div class="auto"><button>Показать</button></div>
-    <div class="auto"><a class="btn small ghost" href="?day={{ nxt }}{% if section_id %}&section_id={{ section_id }}{% endif %}">→</a></div>
+    <div class="auto"><a class="btn small ghost" aria-label="Следующий день" href="?day={{ nxt }}{% if section_id %}&section_id={{ section_id }}{% endif %}">→</a></div>
   </form>
   <div class="tablewrap"><table>
     <tr><th>Время</th><th>Клиент</th><th>Секция</th><th>Способ</th><th>Оценка</th><th></th></tr>

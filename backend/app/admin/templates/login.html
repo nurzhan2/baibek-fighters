@@ -7,8 +7,8 @@
     <h2>Вход в админ-панель</h2>
     {% if error %}<div class="flash err">{{ error }}</div>{% endif %}
     <form method="post" action="/admin/login">
-      <label>Логин</label><input name="login" autocomplete="username" required autofocus>
-      <label>Пароль</label><input name="password" type="password" autocomplete="current-password" required>
+      <label for="login">Логин</label><input id="login" name="login" autocomplete="username" required autofocus>
+      <label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required>
       <p><button style="width:100%">Войти</button></p>
     </form>
   </div>

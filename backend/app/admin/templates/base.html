@@ -27,6 +27,38 @@
 {% else %}
 {% block bare %}{% endblock %}
 {% endif %}
+<script>
+// s14, доступность: подпись <label> над полем связываем с полем (for/id), полю без подписи даём aria-label
+// из placeholder/title, кнопкам-значкам — из title; пустой таблице — строку «Пока пусто».
+(function () {
+  let n = 0;
+  const ctl = 'input:not([type=hidden]),select,textarea';
+  document.querySelectorAll('label:not([for])').forEach(l => {
+    if (l.querySelector(ctl)) return;
+    let el = l.nextElementSibling;
+    if (el && !el.matches(ctl)) el = el.querySelector(ctl);
+    if (!el || !el.matches(ctl)) return;
+    if (!el.id) el.id = 'f' + (++n);
+    l.htmlFor = el.id;
+  });
+  document.querySelectorAll(ctl).forEach(el => {
+    if (el.closest('label') || (el.id && document.querySelector('label[for="' + el.id + '"]')) || el.getAttribute('aria-label')) return;
+    const t = el.getAttribute('placeholder') || el.getAttribute('title') || el.name;
+    if (t) el.setAttribute('aria-label', t);
+  });
+  document.querySelectorAll('button,a').forEach(el => {
+    if (!el.getAttribute('aria-label') && el.title && !(el.innerText || '').replace(/[\s×✕↑↓←→✎+−-]/g, '')) el.setAttribute('aria-label', el.title);
+  });
+  document.querySelectorAll('table').forEach(t => {
+    if (t.closest('.heat') || t.dataset.noEmpty !== undefined) return;
+    const rows = t.tBodies.length ? [...t.tBodies].reduce((a, b) => a + b.rows.length, 0) : Math.max(t.rows.length - 1, 0);
+    if (rows || !t.rows.length) return;
+    const cols = Math.max(...[...t.rows].map(r => r.cells.length), 1);
+    const tb = t.tBodies[0] || t.createTBody();
+    tb.insertAdjacentHTML('beforeend', '<tr class="empty-row"><td colspan="' + cols + '">Пока пусто — здесь появятся записи</td></tr>');
+  });
+})();
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
