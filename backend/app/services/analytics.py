@@ -509,16 +509,19 @@ async def audit_table(session: AsyncSession, f: Filters, *, staff_id: int | None
     if source:
         where.append("l.source = :src")
     if q.strip():
-        where.append("(l.details ILIKE :q OR l.target ILIKE :q)")
-    base = f"FROM audit_log l LEFT JOIN staff s ON s.id = l.staff_id WHERE {' AND '.join(where)}"
+        where.append("(l.details ILIKE :q OR l.target ILIKE :q OR tp.name ILIKE :q)")
+    # «profile:12» → имя клиента: журнал читает человек, а не программист
+    base = f"""FROM audit_log l LEFT JOIN staff s ON s.id = l.staff_id
+        LEFT JOIN profiles tp ON tp.id = CASE WHEN l.target ~ '^profile:[0-9]{{1,9}}$' THEN substr(l.target, 9)::int END
+        WHERE {' AND '.join(where)}"""
     total = (await _one(session, f"SELECT count(*) {base}", **p))[0]
     lim = f"LIMIT {int(limit)} OFFSET {int(limit) * (max(page, 1) - 1)}" if limit else ""
-    rows = await _all(session, f"""SELECT l.created_at, coalesce(s.name, '—'), l.source, l.action, l.target, l.details
-        {base} ORDER BY l.id DESC {lim}""", **p)
+    rows = await _all(session, f"""SELECT l.created_at, coalesce(s.name, '—'), l.source, l.action, l.target, l.details,
+        tp.name {base} ORDER BY l.id DESC {lim}""", **p)
     t = Table("audit", "Журнал действий", [("Когда", "dt"), ("Кто", "text"), ("Где", "text"), ("Действие", "text"),
                                            ("Объект", "text"), ("Детали", "text")], total=total)
-    t.rows = [[r[0], r[1], "приложение" if r[2] == "staff_app" else "админка", ACTION_RU.get(r[3], r[3]), r[4], r[5]]
-              for r in rows]
+    t.rows = [[r[0], r[1], "приложение" if r[2] == "staff_app" else "админка", ACTION_RU.get(r[3], r[3]),
+               (r[6] or "(без имени)") if _target_link(r[4]) else r[4], r[5]] for r in rows]
     t.link_col = 4
     t.links = [_target_link(r[4]) for r in rows]
     return t

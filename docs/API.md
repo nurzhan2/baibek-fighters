@@ -443,6 +443,16 @@ Push (FCM) приходит с `notification{title,body}` и `data{kind,…}` (�
 
 ---
 
+## 12. Для справки: аналитика владельца в админке (s11, не мобильное API)
+
+Раздел `/admin/analytics/{tab}` — HTML, только роль `owner` (остальным `403`). `tab`: `money`, `clients`, `attendance`, `trainers`, `funnel`, `control`, `calls`.
+Общие параметры запроса: `period=today|week|month|custom` (по умолчанию `month` = последние 30 дней), для `custom` — `start`, `end` (`YYYY-MM-DD`, не больше 3 лет), `section_id`, `trainer_id` (тренер = секции, которые он ведёт).
+Вкладочные: `clients` — `q`, `kind=adults|kids`, `state=active|none|away|new`, `away=N`, `sort=name|new|last|away|ltv|visits`, `page`; `control` — `staff_id`, `action`, `source=admin|staff_app`, `aq`, `page`; `calls` — `away=7|14|30`.
+
+* `GET /admin/analytics/{tab}/export?table=<key>|all&…те же фильтры` → `.xlsx` (таблица целиком, без постраничности). Ключи таблиц: `money_sections`, `money_plans`, `money_methods`, `money_staff`, `money_days`, `clients`, `att_load`, `att_load_sections`, `att_months`, `trainers`, `funnel`, `referrers`, `audit`, `susp_offschedule`, `susp_manual`, `susp_sales`, `susp_double`, `calls_ending`, `calls_away`, `calls_trial`. Выгрузка пишется в журнал действий (`export`).
+* `POST /admin/analytics/calls/mark` (сессия + `x-csrf-token`) — `{ "kind": "ending"|"away"|"trial", "ref_id": <profile_id | trial_id>, "undo": false }` → `{ "ok": true, "marked": true, "at": "11.10", "by": "Имя" }`. Для `trial` заявка переводится в `contacted`. Неизвестный `kind` → `422 bad_kind`.
+* Доход ИИ-подписки = оплаченные платежи с `method` `apple_iap` / `google_iap` — этап s12 должен писать покупки подписки этими способами.
+
 ## Приложение: правила, которые важно знать клиенту
 
 * **Кольцо абонемента**: `visits_total − visits_left` из `visits_total`; `null` → символ «∞».

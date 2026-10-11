@@ -5,11 +5,11 @@
   <div class="kpisub">{{ delta(d) }}{% if sub %} <span>{{ sub }}</span>{% endif %}</div></div>{% endmacro %}
 {% block content %}
 {% set k = d.kpi %}{% set c = k.clients %}
-<div class="row" style="align-items:center"><h1>Дашборд</h1>
+<div class="row" style="align-items:center;margin-bottom:14px"><h1>Дашборд</h1>
   <div class="auto">{% for n in (7, 30, 90) %}<a class="btn small {{ '' if d.days == n else 'ghost' }}" href="/admin/?days={{ n }}">{{ n }} дн.</a> {% endfor %}
   {% if staff.role == 'owner' %}<a class="btn small ghost" href="/admin/analytics/money?{{ d.query }}">Аналитика →</a>{% endif %}</div></div>
 
-<div class="grid g4 kpis">
+<div class="grid g4 kpis six">
   {% if k.revenue is defined %}
   {{ tile('Выручка', k.revenue|money, k.d_revenue, 'продаж: ' ~ k.sales) }}
   {{ tile('Средний чек', k.avg|money) }}

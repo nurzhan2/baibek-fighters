@@ -15,7 +15,7 @@ from app.services import analytics as an
 from tests.loadgen import generate
 
 
-async def main(keep: bool) -> None:
+async def main(keep: bool, visits: int) -> None:
     eng = create_async_engine(settings.test_database_url)
     async with eng.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
@@ -23,7 +23,7 @@ async def main(keep: bool) -> None:
     S = async_sessionmaker(eng, expire_on_commit=False)
     async with S() as s:
         t = time.perf_counter()
-        print("генерация:", await generate(s), f"{time.perf_counter() - t:.1f} с")
+        print("генерация:", await generate(s, visits=visits), f"{time.perf_counter() - t:.1f} с")
         for period, start in (("month", None), ("custom", an.local_today().replace(year=2000))):
             f = await an.make_filters(s, period, start)
             for name, fn in (("money", an.money), ("clients", an.client_kpis), ("clients_table", an.clients_table),
@@ -40,4 +40,6 @@ async def main(keep: bool) -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main("--keep" in sys.argv))
+    # --visits=N: для скриншотов реалистичнее ~15 000 (100 000 на 22 занятия в неделю — это 600 % загрузки)
+    n = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--visits=")), 100_000)
+    asyncio.run(main("--keep" in sys.argv, n))

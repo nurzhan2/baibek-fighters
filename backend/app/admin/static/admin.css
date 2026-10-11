@@ -160,3 +160,8 @@ table.an td.num,table.an th.num{text-align:right;font-variant-numeric:tabular-nu
  .chart{height:200px}
  .callact{width:100%}.callact>*{flex:1;text-align:center}
 }
+.callrow.more{display:none}.card.all .callrow.more{display:flex}
+.showmore{margin-top:10px;width:100%}
+.kpis.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpis .kpi b{font-size:clamp(26px,2.6vw,36px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:860px){.kpis.six{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis .kpi b{font-size:clamp(20px,6.4vw,28px)}}

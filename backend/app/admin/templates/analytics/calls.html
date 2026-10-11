@@ -7,13 +7,14 @@
     data-on="{{ 1 if r.mark else 0 }}">{% if r.mark %}✓ обзвонен {{ r.mark.at|d }}{% if r.mark.by %} · {{ r.mark.by }}{% endif %}{% else %}Обзвонен{% endif %}</button>
 </div>{% endmacro %}
 {% macro list(t, items, kind) %}<div class="card"><div class="thead"><h2>{{ t.title }} <span class="muted" style="font-size:14px">· {{ items|length }}</span></h2>{{ m.export_btn(t) }}</div>
-  {% for r in items %}<div class="callrow {{ 'done' if r.mark }}">
+  {% for r in items %}<div class="callrow {{ 'done' if r.mark }} {{ 'more' if loop.index > 30 }}">
     <div class="who"><a class="link" href="{{ r.url }}">{{ r.name }}</a> <span class="muted">{{ r.phone }}</span><br>
       <span class="muted">{% if kind == 'ending' %}{{ r.what }}{% if r.ends_on %} · до {{ r.ends_on|d }}{% endif %}{% if r.left is not none %} · осталось {{ r.left }}{% endif %}
       {% elif kind == 'away' %}{% if r.last %}был {{ r.last|d }}{% else %}ещё не приходил{% endif %} · абонемент {{ 'действует' if r.live else 'кончился' }}
       {% else %}заявка {{ r.created|dt }}{% if r.section %} · {{ r.section }}{% endif %}{% if r.comment %} · {{ r.comment }}{% endif %}{% endif %}</span></div>
     {{ actions(r) }}</div>
-  {% else %}<p class="muted">Никого — отлично!</p>{% endfor %}</div>{% endmacro %}
+  {% else %}<p class="muted">Никого — отлично!</p>{% endfor %}
+  {% if items|length > 30 %}<button type="button" class="ghost small showmore" onclick="this.parentElement.classList.add('all');this.remove()">Показать ещё {{ items|length - 30 }}</button>{% endif %}</div>{% endmacro %}
 {% block extra_filters %}<div><label>Не ходит</label><select name="away">{% for n in away_choices %}<option value="{{ n }}" {{ 'selected' if n == d.away_days }}>{{ n }}+ дней</option>{% endfor %}</select></div>{% endblock %}
 {% block tab %}
 <p class="muted note">Абонементы и «не ходит» — на сегодня; заявки на пробное — за выбранный период. Отметка «обзвонен» в списках абонементов держится 7 дней, обзвоненные — внизу списка.</p>

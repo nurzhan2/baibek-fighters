@@ -71,12 +71,11 @@ async def generate(session: AsyncSession, clients: int = 5000, visits: int = 100
         SELECT u.id, true, 'Ребёнок ' || g, '{}', u.created_at + interval '1 day'
         FROM generate_series(1, :kids) g
         JOIN LATERAL (SELECT id, created_at FROM users WHERE referral_code = 'LG' || (1 + (g * 7) % :adults)) u ON true"""), p)
-    # абонементы: в среднем 1,7 на клиента, куплены за последний год; платёж на каждый
+    # абонементы: первый куплен в случайный день после регистрации (CTE MATERIALIZED — иначе random() пересчитывается в JOIN)
     await x(text("""
         WITH pl AS (SELECT id, name, section_ids, price, visits, row_number() OVER (ORDER BY id) rn, count(*) OVER () n FROM plans),
-        g AS (SELECT pr.id pid, pr.created_at, k FROM profiles pr CROSS JOIN generate_series(1, 3) k
-              WHERE k = 1 OR random() < 0.35),
-        pick AS (SELECT g.*, 1 + floor(random() * 7)::int rn,
+        g AS MATERIALIZED (SELECT pr.id pid, pr.created_at FROM profiles pr),
+        pick AS MATERIALIZED (SELECT g.*, 1 + floor(random() * 7)::int rn,
                         greatest(g.created_at, now() - interval '365 days') + random() * (now() - greatest(g.created_at, now() - interval '365 days')) AS bought
                  FROM g)
         INSERT INTO memberships (profile_id, plan_id, name, section_ids, visits_total, visits_left, duration_days,
@@ -86,6 +85,18 @@ async def generate(session: AsyncSession, clients: int = 5000, visits: int = 100
                (pick.bought AT TIME ZONE 'Asia/Almaty')::date, (pick.bought AT TIME ZONE 'Asia/Almaty')::date + 30,
                'active', false, pick.bought
         FROM pick JOIN pl ON pl.rn = pick.rn"""), p)
+    # продления: ~45 % клиентов берут следующий абонемент того же тарифа около конца предыдущего (до 3 раз)
+    for _ in range(3):
+        await x(text("""
+            WITH last AS MATERIALIZED (SELECT DISTINCT ON (profile_id) * FROM memberships ORDER BY profile_id, id DESC),
+            nxt AS MATERIALIZED (SELECT last.*, last.created_at + (25 + random() * 20) * interval '1 day' AS bought FROM last
+                                 WHERE random() < 0.45)
+            INSERT INTO memberships (profile_id, plan_id, name, section_ids, visits_total, visits_left, duration_days,
+                                     starts_on, ends_on, status, expiry_notified, created_at)
+            SELECT profile_id, plan_id, name, section_ids, visits_total,
+                   CASE WHEN visits_total IS NULL THEN NULL ELSE floor(random() * (visits_total + 1))::int END, 30,
+                   (bought AT TIME ZONE 'Asia/Almaty')::date, (bought AT TIME ZONE 'Asia/Almaty')::date + 30, 'active', false, bought
+            FROM nxt WHERE bought < now()"""))
     await x(text("""
         INSERT INTO payments (user_id, profile_id, plan_id, membership_id, amount, method, status, staff_id, section_ids,
                               comment, created_at, paid_at)
@@ -101,7 +112,7 @@ async def generate(session: AsyncSession, clients: int = 5000, visits: int = 100
         WITH sl AS (SELECT id, section_id, weekday, start_time, row_number() OVER (ORDER BY id) rn, count(*) OVER () n
                     FROM schedule_slots),
              ids AS (SELECT array_agg(id) a, count(*) n FROM profiles),
-             g AS (SELECT ids.a[1 + floor(random() * ids.n)::int] pid, 1 + floor(random() * (SELECT max(n) FROM sl))::int rn,
+             g AS MATERIALIZED (SELECT ids.a[1 + floor(random() * ids.n)::int] pid, 1 + floor(random() * (SELECT max(n) FROM sl))::int rn,
                           floor(random() * random() * 52)::int wk
                    FROM generate_series(1, :batch), ids)
         INSERT INTO attendances (profile_id, section_id, slot_id, date, checked_at, method, staff_id)

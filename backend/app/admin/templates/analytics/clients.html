@@ -2,7 +2,7 @@
 {% import "analytics/_macros.html" as m with context %}
 {% block tab %}
 {% set k = d.k %}
-<div class="grid g4 kpis">
+<div class="grid g4 kpis six">
   {{ m.kpi('Активные клиенты', k.active, none, 'взрослых ' ~ k.active_adults ~ ' · детей ' ~ k.active_kids) }}
   {{ m.kpi('Новые', k.new, k.d_new, 'было ' ~ k.new_prev) }}
   {{ m.kpi('Ушли', k.churn, none, 'не ходят ' ~ k.away_days ~ '+ дней') }}
