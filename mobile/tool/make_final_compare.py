@@ -65,6 +65,11 @@ for d, title in (('web', 'Веб-демо клиента (браузер, 390×8
     if fs:
         parts.append(f'<h2>{title}</h2><div class="grid">' + ''.join(f'<figure>{img(f"{d}/{f}")}<figcaption>{f[:-4]}</figcaption></figure>' for f in fs) + '</div>')
 
+# 5б. эмулятор Android (боевая сборка APK)
+em = pngs('emu')
+if em:
+    parts.append('<h2>Эмулятор Android — APK: иконки, сплэш, первый экран</h2><div class="grid">' + ''.join(f'<figure>{img("emu/" + f)}<figcaption>{f[:-4]}</figcaption></figure>' for f in em) + '</div>')
+
 # 6. админка
 adm = [f for f in pngs('.') if f.startswith('admin-')]
 if adm:
