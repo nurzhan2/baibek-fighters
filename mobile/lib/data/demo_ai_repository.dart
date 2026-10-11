@@ -116,7 +116,7 @@ class DemoAiRepository implements AiRepository {
 
   @override
   Future<SubscriptionResult> verifySubscription(IapPurchase p) async {
-    await Future<void>.delayed(s.latency);
+    if (s.latency > Duration.zero) await Future<void>.delayed(s.latency); // нулевая задержка в виджет-тестах не создаёт таймер
     if (!kIapProducts.contains(p.productId)) throw const ApiException(400, 'iap_invalid', 'Покупка не найдена');
     final exp = DateTime.now().add(Duration(days: p.productId == kIapYearly ? 365 : 30));
     await (await SharedPreferences.getInstance()).setString(kDemoSubPrefKey, '${p.productId}|${exp.toIso8601String()}');
@@ -126,7 +126,7 @@ class DemoAiRepository implements AiRepository {
 
   @override
   Future<SubscriptionResult> restoreSubscription(List<IapPurchase> purchases) async {
-    await Future<void>.delayed(s.latency);
+    if (s.latency > Duration.zero) await Future<void>.delayed(s.latency); // нулевая задержка в виджет-тестах не создаёт таймер
     if (purchases.isEmpty) throw const ApiException(404, 'iap_nothing_to_restore', 'Нечего восстанавливать');
     // лучшая — годовая, если есть
     final best = purchases.firstWhere((p) => p.productId == kIapYearly, orElse: () => purchases.first);
@@ -149,7 +149,7 @@ class DemoAiRepository implements AiRepository {
       if (left <= 0) throw const ApiException(402, 'ai_subscription_required', 'Пробные анализы фото закончились — нужна подписка');
       await (await SharedPreferences.getInstance()).setInt(_freeKey, left - 1);
     }
-    await Future<void>.delayed(s.latency == Duration.zero ? Duration.zero : const Duration(milliseconds: 1900));
+    if (s.latency > Duration.zero) await Future<void>.delayed(const Duration(milliseconds: 1900));
     final items = _dishes[_recognized++ % _dishes.length];
     return RecognitionResult(items: items, comment: items.length > 1 ? 'Похоже на обед с гарниром — проверьте порции.' : 'Порция оценена по размеру тарелки.');
   }
@@ -240,7 +240,7 @@ class DemoAiRepository implements AiRepository {
   Future<AiPlan> generateWorkout(int profileId, {int? perWeek, String notes = '', String limitations = ''}) async {
     await _requireAccess();
     _spend();
-    await Future<void>.delayed(s.latency == Duration.zero ? Duration.zero : const Duration(milliseconds: 2200));
+    if (s.latency > Duration.zero) await Future<void>.delayed(const Duration(milliseconds: 2200));
     final p = s.profile(profileId);
     return _buildWorkout(
       profileId,
@@ -253,7 +253,7 @@ class DemoAiRepository implements AiRepository {
   Future<AiPlan> nextWeek(int planId, {String notes = ''}) async {
     await _requireAccess();
     _spend();
-    await Future<void>.delayed(s.latency == Duration.zero ? Duration.zero : const Duration(milliseconds: 1800));
+    if (s.latency > Duration.zero) await Future<void>.delayed(const Duration(milliseconds: 1800));
     for (final e in _plans.entries) {
       final prev = e.value.where((x) => x.id == planId).firstOrNull;
       if (prev == null) continue;
@@ -279,7 +279,7 @@ class DemoAiRepository implements AiRepository {
     if (!norm.ready) throw const ApiException(422, 'profile_incomplete', 'Для плана питания укажите пол, рост, вес и дату рождения в профиле');
     await _requireAccess();
     _spend();
-    await Future<void>.delayed(s.latency == Duration.zero ? Duration.zero : const Duration(milliseconds: 2200));
+    if (s.latency > Duration.zero) await Future<void>.delayed(const Duration(milliseconds: 2200));
     final k = norm.kcal;
     PlannedMeal meal(String m, String title, List<String> items, double share) {
       final kc = (k * share / 10).round() * 10;
@@ -341,7 +341,7 @@ class DemoAiRepository implements AiRepository {
   Future<ChatReply> sendChat(int profileId, String message) async {
     await _requireAccess();
     _spend();
-    await Future<void>.delayed(s.latency == Duration.zero ? Duration.zero : const Duration(milliseconds: 1400));
+    if (s.latency > Duration.zero) await Future<void>.delayed(const Duration(milliseconds: 1400));
     final list = _chat[profileId] ??= [];
     final now = DateTime.now().toUtc().toIso8601String();
     final u = ChatMessage(id: _nextId++, role: 'user', content: message, createdAt: now);

@@ -91,7 +91,7 @@ class AiStatus {
     this.usedToday = 0,
     this.remaining = 0,
     this.disclaimer = '',
-    this.access = true,
+    this.access = false,
     this.subscription = const AiSubscription(),
     this.free = const AiFree(),
     this.products = const [],

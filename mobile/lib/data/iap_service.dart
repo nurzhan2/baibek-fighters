@@ -91,14 +91,14 @@ class DemoIapService implements IapService {
 
   @override
   Future<void> buy(String productId) async {
-    await Future<void>.delayed(delay);
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
     if (_ctrl.isClosed) return;
     _ctrl.add(IapPurchased(IapPurchase(productId: productId, platform: 'mock', token: 'demo-$productId')));
   }
 
   @override
   Future<List<IapPurchase>> restore() async {
-    await Future<void>.delayed(delay);
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
     final raw = (await SharedPreferences.getInstance()).getString(kDemoSubPrefKey);
     final product = raw?.split('|').first;
     if (product == null || product.isEmpty) return const [];

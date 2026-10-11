@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _routes = [
   '/home', '/schedule', '/assistant', '/progress', '/profile', '/qr', '/plans', '/memberships', '/history',
-  '/notifications', '/achievements', '/timer', '/trainers', '/trial', '/referral', '/children', '/about', '/doc/rules',
+  '/notifications', '/achievements', '/timer', '/trainers', '/trial', '/referral', '/children', '/about', '/doc/rules', '/ai/paywall',
 ];
 
 Future<void> _settle(WidgetTester t) async {

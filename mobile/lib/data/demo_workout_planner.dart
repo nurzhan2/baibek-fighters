@@ -106,7 +106,8 @@ class DemoWorkoutPlanner {
     final dates = [for (var i = 0; i < 7; i++) DateTime(start.year, start.month, start.day + i)];
     final gym = [for (final d in dates) gymFor(d)];
     final gymCount = gym.where((g) => g != null).length;
-    final need = (params.perWeek - gymCount).clamp(0, 5);
+    // минимум один день отдыха в неделю: больше 6 тренировок не планируем, как и на сервере
+    final need = (params.perWeek.clamp(1, 6) - gymCount).clamp(0, 5);
 
     // Самостоятельные тренировки ставим на дни без зала и, по возможности, не подряд.
     final free = [for (var i = 0; i < 7; i++) if (gym[i] == null) i];
@@ -162,7 +163,9 @@ class DemoWorkoutPlanner {
     final progNote = week > 1
         ? (prevPercent >= 80 ? ' Прошлая неделя выполнена на $prevPercent % — нагрузка выросла.' : prevPercent < 50 ? ' Прошлая неделя далась тяжело ($prevPercent %) — нагрузку немного снизили.' : ' Нагрузка осталась на прежнем уровне.')
         : '';
-    final summary = 'Неделя $week: ${chosen.length + gymCount} тренировки. Упражнения подобраны только из тренажёров вашего зала.$limNote$progNote';
+    final total = chosen.length + gymCount;
+    final word = total % 10 == 1 && total % 100 != 11 ? 'тренировка' : (total % 10 >= 2 && total % 10 <= 4 && (total % 100 < 10 || total % 100 >= 20) ? 'тренировки' : 'тренировок');
+    final summary = 'Неделя $week: $total $word. Упражнения подобраны только из тренажёров вашего зала.$limNote$progNote';
     return PlannedWeek(days, summary, const [
       'Если тренажёр занят — нажмите «Заменить»: предложим аналог на ту же группу мышц.',
       'Между тяжёлыми днями — отдых; сон 7–9 часов — лучшее восстановление.',
