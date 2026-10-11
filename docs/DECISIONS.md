@@ -213,3 +213,4 @@
 - s15 Тест-матрица прав (`tests/test_role_matrix.py`) читает маршруты и требуемые роли из самого приложения (`require()` помечает зависимость атрибутом `roles`): новый эндпоинт без защиты роняет тест.
 - s15 Нагрузочный тест — locust (сценарий `backend/tests/load/locustfile.py`), результаты в `docs/LOADTEST.md`.
 - s15 CI: GitHub Actions (`.github/workflows/ci.yml`) — pytest на Postgres 16, pip-audit (информационно), flutter analyze/test, демо-APK клиента и Staff как артефакты.
+- s15 Sentry во Flutter — чистый Dart-пакет `sentry` (нативный `sentry_flutter` не собирается с текущим Gradle: падает compileReleaseKotlin); ловим FlutterError.onError и PlatformDispatcher.onError, нативные падения смотрим в консолях сторов.

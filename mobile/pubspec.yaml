@@ -62,7 +62,7 @@ dependencies:
   package_info_plus: ^10.2.2
   share_plus: ^13.3.1
   path_provider: ^2.1.6
-  sentry_flutter: ^8.14.2
+  sentry: ^9.0.0  # чистый Dart без нативного плагина: Android-плагин sentry_flutter не собирается с текущим Gradle
 
 dev_dependencies:
   flutter_test:

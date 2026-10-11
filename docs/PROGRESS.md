@@ -318,3 +318,18 @@ Kaspi Pay / Freedom Pay, Mobizon, Firebase, ключ ИИ, iOS-сборка, а�
 
 ### Как запустить
 `cd backend && .venv\Scripts\alembic upgrade head` (миграция 0010) → `.venv\Scripts\pytest -q` (не запускать два pytest одновременно — общая тестовая БД). Скрины: `cd mobile && sh tool/final_screens.sh` (Flutter-рендер + `compare.html`), веб — `flutter build web --release --dart-define=DEMO=true && SHOTS=final/web python tool/screenshots.py && SHOTS=final/web python tool/make_refcompare.py`, админка — `python backend/scripts/admin_screens_final.py`. Баннер связи в веб-демо: открыть с `?net=offline` или `?net=server`. Иконки: `python mobile/tool/gen_icons.py && dart run flutter_launcher_icons && dart run flutter_native_splash:create` (после — вернуть `AndroidManifest.xml`: генератор сплэша убирает портретную ориентацию). Сборки: `sh logs/s14-build.sh` (локально) или команды из `docs/STAFF_APP.md`/`PUBLISH.md` с `--split-debug-info=build/symbols --obfuscate`.
+
+## Этап s15 — готовность к продакшену ✅
+**Сделано**
+* Безопасность: лимиты запросов (вход/код/refresh/Staff-вход/скан/ручная отметка/ИИ), 2FA TOTP для владельца и админа (вход в два шага, страница «Безопасность», обязательна в проде, сброс владельцем), CSP и заголовки (HSTS, Permissions-Policy, no-store в админке), сканер без CDN, CORS без `*` в проде, пароли сотрудников от 8, секреты ≥ 32 символов, подписи вебхуков Kaspi/Freedom Pay (HMAC), маскирование телефонов в логах и Sentry, тест-матрица прав всех эндпоинтов, `pip-audit` → 0 уязвимостей (fastapi 0.143, starlette 1.7, PyJWT, Pillow, python-multipart, jinja2 обновлены). Подробно — `docs/SECURITY.md`.
+* Найден и исправлен побочный эффект нового Starlette: flash-сообщения админки терялись (дописывание в список внутри сессии не замечалось) — теперь присваиваем новый список.
+* Юридическое: шаблоны ru/kk (`backend/app/legal/`), публичные `/legal/{privacy,terms,offer,consent,parent-consent}` + короткие адреса, реквизиты из админки (+ поле e-mail), согласие при регистрации (чекбокс, время/версия), согласие родителя на ребёнка, переподтверждение при смене версии, `GET /me/export`, удаление аккаунта (было).
+* Инфраструктура: prod/staging compose, контейнер бэкапов (14 суток, проверка восстановления — прогнана на dev-БД), `/health/ready`, Sentry, Telegram-алерты/UptimeRobot, ротация логов, лимиты ресурсов, контейнер не от root, keep-alive 75 с. `docs/DEPLOY.md`.
+* CI (`.github/workflows/ci.yml`), мин. версия приложений + экран «Обновите приложение», демо-вход для ревью (`REVIEW_PHONE/CODE`, `app.bootstrap --review-account`).
+* Мобильное: чекбоксы согласий, шит «Обновились документы», «Скачать мои данные», ссылки на документы, экран обновления, Sentry (по DSN).
+* Нагрузочный тест locust: 300 клиентов, 0 ошибок, медиана 0,47 с на одном воркере (`docs/LOADTEST.md`).
+* Сторы и документы: `docs/store/*` (карточки ru/kk, Data safety, App Privacy, рейтинг, заметки ревью, скриншоты 6.7"/6.5"/Android × ru/kk), `docs/IOS_HANDOFF.md`, `GUIDE_ADMIN.md`, `GUIDE_STAFF.md`, финальный `OWNER_TODO.md`, `RELEASE_STATUS.md`.
+
+**Не сделано и почему:** боевой деплой и HTTPS (нет сервера/домена), iOS-сборка (нет Mac), реальные Kaspi/Mobizon/Firebase/сторы (аккаунты заказчика), юр. проверка шаблонов, iPad-скриншоты. См. `docs/RELEASE_STATUS.md`.
+
+**Как запустить:** `cd backend && .venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt && .venv\Scripts\alembic upgrade head` (миграция 0011) → `.venv\Scripts\pytest -q` (не запускать два pytest одновременно). Прод — `docs/DEPLOY.md`.
