@@ -1,0 +1,363 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, ACH_ICONS %}
+{# встроенные фото есть в двух размерах (-360 для телефона); загруженные из админки — один файл #}
+{% macro srcset(url, big, sizes) %}{% if url.startswith(static) and url.endswith('.webp') %} srcset="{{ url[:-5] }}-360.webp 360w, {{ url }} {{ big }}w" sizes="{{ sizes }}"{% endif %}{% endmacro %}
+{% block title %}{{ cfg.gym_name }} — {{ _('hero_kicker') }}{% endblock %}
+{% block alternates %}
+<link rel="alternate" hreflang="ru" href="{{ base }}/">
+<link rel="alternate" hreflang="kk" href="{{ base }}/kk">
+<link rel="alternate" hreflang="x-default" href="{{ base }}/">
+{% endblock %}
+{% block preload %}
+{% if d.hero.startswith(static) %}<link rel="preload" as="image" href="{{ static }}/img/site_hero-800.webp" imagesrcset="{{ static }}/img/site_hero-480.webp 480w, {{ static }}/img/site_hero-800.webp 800w, {{ static }}/img/site_hero-1024.webp 1024w" imagesizes="(min-width: 960px) 40vw, 100vw" fetchpriority="high">{% endif %}
+{% endblock %}
+{% block head %}<script type="application/ld+json">{{ jsonld }}</script>{% endblock %}
+{% block body_class %}home{% endblock %}
+{% block nav %}
+<nav class="nav" aria-label="{{ _('menu') }}">
+  {% if d.sections %}<a href="#sections">{{ _('nav_sections') }}</a>{% endif %}
+  <a href="#schedule">{{ _('nav_schedule') }}</a>
+  {% if d.plans %}<a href="#prices">{{ _('nav_prices') }}</a>{% endif %}
+  {% if d.trainers %}<a href="#trainers">{{ _('nav_trainers') }}</a>{% endif %}
+  <a href="#contacts">{{ _('nav_contacts') }}</a>
+</nav>
+<a class="btn cta sm top-cta" href="#trial">{{ _('cta_trial') }}</a>
+{% endblock %}
+{% block content %}
+{# ---------- герой ---------- #}
+{% set words = cfg.gym_name.split(' ', 1) %}
+<section class="hero">
+  <div class="hero-photo">
+    {% if d.hero.startswith(static) %}
+    <img src="{{ static }}/img/site_hero-800.webp" srcset="{{ static }}/img/site_hero-480.webp 480w, {{ static }}/img/site_hero-800.webp 800w, {{ static }}/img/site_hero-1024.webp 1024w" sizes="(min-width: 960px) 40vw, 100vw" width="800" height="1200" alt="" fetchpriority="high" decoding="async">
+    {% else %}<img src="{{ d.hero }}" width="800" height="1200" alt="" fetchpriority="high" decoding="async">{% endif %}
+    {% if d.sections %}<div class="tags">{% for s in d.sections[:3] %}<span class="tag">{{ s.name }}</span>{% endfor %}</div>{% endif %}
+  </div>
+  <div class="wrap hero-in">
+    <p class="kicker">{{ _('hero_kicker') }}</p>
+    <h1 class="display h-hero">
+      <span class="ln">{{ words[0] }}<img class="pill-photo" src="{{ static }}/img/hero_inline.webp" alt="" width="96" height="62"></span>
+      {% if words|length > 1 %}<span class="ln">{{ words[1] }}</span>{% endif %}
+    </h1>
+    <p class="lead">{{ cfg.site_description_kk if lang == 'kk' and cfg.site_description_kk else (cfg.site_description or _('hero_sub')) }}</p>
+    <div class="row-btns">
+      <a class="btn cta" href="#trial">{{ _('cta_trial') }}</a>
+      <a class="btn sec" href="#schedule">{{ icon('calendar') }}{{ _('cta_schedule') }}</a>
+    </div>
+    {% if d.sections or d.weekly_classes %}
+    <div class="tiles">
+      {% if d.sections %}<a class="tile red" href="#sections">
+        <span class="tile-ic">{{ icon('people') }}</span><span class="tile-go">{{ icon('arrow', 20) }}</span>
+        <span class="tile-label">{{ _('stat_sections') }}</span><b class="display tile-num">{{ d.sections|length }}</b>
+        <span class="tile-hint">{{ _('stat_hint_sections') }}</span></a>{% endif %}
+      {% if d.weekly_classes %}<a class="tile orange" href="#schedule">
+        <span class="tile-ic">{{ icon('flash') }}</span><span class="tile-go">{{ icon('arrow', 20) }}</span>
+        <span class="tile-label">{{ _('stat_classes') }}</span><b class="display tile-num">{{ d.weekly_classes }}</b>
+        <span class="tile-hint">{{ _('stat_hint_classes') }}</span></a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ---------- секции ---------- #}
+{% if d.sections %}
+<section class="block" id="sections" aria-labelledby="h-sections">
+  <div class="wrap">
+    <div class="head"><h2 class="display h2" id="h-sections">{{ _('sections_title') }}</h2><p class="sub">{{ _('sections_sub') }}</p></div>
+    <div class="rail cards3">
+      {% for s in d.sections %}
+      <article class="feat">
+        <div class="feat-ph"><img src="{{ s.photo }}"{{ srcset(s.photo, 720, '(min-width: 960px) 360px, (min-width: 720px) 46vw, 84vw') }} alt="{{ s.name }}" width="720" height="480" loading="lazy" decoding="async">
+          <div class="tags">{% if s.age %}<span class="tag">{{ s.age }}</span>{% endif %}{% if s.kids %}<span class="tag">{{ _('kids') }}</span>{% endif %}{% if s.booking %}<span class="tag">{{ _('booking') }}</span>{% endif %}</div>
+        </div>
+        <div class="feat-body">
+          <h3 class="t22">{{ s.name }}</h3>
+          {% if s.description %}<p class="sub clamp3">{{ s.description }}</p>{% endif %}
+          {% if s.trainers %}<p class="meta">{{ icon('user', 18) }}<span>{{ s.trainers|join(', ') }}</span></p>{% endif %}
+          <a class="btn sec2" href="#trial" data-section="{{ s.id }}">{{ _('try_section') }}</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ---------- расписание ---------- #}
+<section class="block" id="schedule" aria-labelledby="h-schedule">
+  <div class="wrap">
+    <div class="head"><h2 class="display h2" id="h-schedule">{{ _('schedule_title') }}</h2><p class="sub">{{ _('schedule_sub') }}</p></div>
+    {% if d.classes %}
+    <div class="sched" data-sched>
+      <div class="dates" role="tablist" aria-label="{{ _('schedule_title') }}">
+        {% for day in d.days %}
+        <button type="button" class="date{{ ' on' if loop.first }}" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}" data-day="{{ day.i }}">
+          <span class="wd">{{ _('today') if day.i == 0 else wd_short[day.date.weekday()] }}</span>
+          <span class="num">{{ day.date.day }}</span><span class="sr"> {{ date_label(day.date).split(' ', 1)[1] }}</span>
+          <span class="dot{{ ' none' if not day.count }}"></span>
+        </button>
+        {% endfor %}
+      </div>
+      {% if d.sections|length > 1 %}
+      <div class="chips" role="group" aria-label="{{ _('nav_sections') }}">
+        <button type="button" class="chip on" data-sec="" aria-pressed="true">{{ _('all_sections') }}</button>
+        {% for s in d.sections %}<button type="button" class="chip" data-sec="{{ s.id }}" aria-pressed="false">{{ s.name }}</button>{% endfor %}
+      </div>
+      {% endif %}
+      {% for day in d.days %}
+      <div class="day" data-day="{{ day.i }}"{% if not loop.first %} data-hidden{% endif %}>
+        <h3 class="day-h">{{ _('today') if day.i == 0 else (_('tomorrow') if day.i == 1 else wd_full[day.date.weekday()]) }}, {{ date_label(day.date) }}</h3>
+        <div class="classes">
+        {% for c in d.classes if c.day == day.i %}
+          <div class="cls{{ ' off' if c.cancelled }}" data-sec="{{ c.section_id }}">
+            <p class="cls-meta">{{ [c.room, c.trainer]|select|join(' · ') or ' ' }}</p>
+            <div class="cls-row">
+              <div class="cls-side"><span class="circ">{{ icon('dumbbell', 22) }}</span><span class="cls-sec">{{ c.section }}</span></div>
+              <div class="cls-time"><b class="display">{{ c.start }}</b><span>{{ c.start }}–{{ c.end }}{% if c.mins > 0 %} · {{ c.mins }}′{% endif %}</span></div>
+              <div class="cls-side">{% if c.cancelled %}<span class="badge">{{ _('cancelled') }}</span>{% elif c.trainer %}<span class="circ ini">{{ c.trainer_initials }}</span><span class="cls-sec">{{ c.trainer.split(' ')[0] }}</span>{% else %}<span class="circ">{{ icon('clock', 22) }}</span>{% endif %}</div>
+            </div>
+          </div>
+        {% endfor %}
+        </div>
+        <p class="empty"{% if day.count %} hidden{% endif %}>{{ _('no_classes') }}</p>
+        <p class="empty filt" hidden>{{ _('no_classes_filter') }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-card">{{ icon('calendar', 22) }}<span>{{ _('schedule_empty') }}</span></p>
+    {% endif %}
+  </div>
+</section>
+
+{# ---------- цены ---------- #}
+<section class="block" id="prices" aria-labelledby="h-prices">
+  <div class="wrap">
+    <div class="head"><h2 class="display h2" id="h-prices">{{ _('prices_title') }}</h2><p class="sub">{{ _('prices_sub') }}</p></div>
+    {% if d.plans %}
+    <div class="rail cards3 plans">
+      {% for p in d.plans %}
+      <article class="plan">
+        <div class="plan-top">
+          {% if p.audience == 'kids' %}<span class="pill">{{ _('aud_kids') }}</span>{% elif p.audience == 'adults' %}<span class="pill">{{ _('aud_adults') }}</span>{% endif %}
+          {% if p.promo %}<span class="pill hot">{{ p.promo }}</span>{% endif %}
+        </div>
+        <h3 class="t18">{{ p.name }}</h3>
+        {% if p.sections and (p.sections|length > 1 or p.sections[0] not in p.name) %}<p class="sub small">{{ p.sections|join(' · ') }}</p>{% endif %}
+        <p class="price"><b class="display">{{ p.price }}</b>{% if p.old_price %}<s>{{ p.old_price }}</s>{% endif %}</p>
+        <ul class="facts">
+          <li>{{ icon('ticket', 18) }}{% if p.visits %}{{ p.visits }} {{ _('visits') }}{% else %}{{ _('unlimited') }}{% endif %}</li>
+          <li>{{ icon('calendar', 18) }}{{ p.days }} {{ _('days') }}</li>
+        </ul>
+        {% if p.description %}<p class="sub small">{{ p.description }}</p>{% endif %}
+        {% if p.first_visit %}<p class="sub small">{{ _('from_first_visit') }}</p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-card">{{ icon('ticket', 22) }}<span>{{ _('prices_empty') }}</span></p>
+    {% endif %}
+  </div>
+</section>
+
+{# ---------- тренеры ---------- #}
+{% if d.trainers %}
+<section class="block" id="trainers" aria-labelledby="h-trainers">
+  <div class="wrap">
+    <div class="head"><h2 class="display h2" id="h-trainers">{{ _('trainers_title') }}</h2><p class="sub">{{ _('trainers_sub') }}</p></div>
+    <div class="grid3">
+      {% for tr in d.trainers %}
+      <article class="coach">
+        <div class="coach-row">
+          {% if tr.photo %}<img class="ava" src="{{ tr.photo }}" alt="{{ tr.name }}" width="56" height="56" loading="lazy">{% else %}<span class="ava ini" aria-hidden="true">{{ tr.initials }}</span>{% endif %}
+          <div><h3 class="t18">{{ tr.name }}</h3>{% if tr.sections %}<p class="sub small">{{ tr.sections|join(' · ') }}</p>{% endif %}</div>
+        </div>
+        {% if tr.regalia %}<ul class="regalia">{% for r in tr.regalia[:5] %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+        {% if tr.bio %}<p class="sub small clamp3">{{ tr.bio }}</p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ---------- атмосфера и ачивки ---------- #}
+<section class="block" id="atmosphere" aria-labelledby="h-atmo">
+  <div class="wrap">
+    <div class="head"><h2 class="display h2" id="h-atmo">{{ _('atmo_title') }}</h2><p class="sub">{{ _('atmo_sub') }}</p></div>
+    <div class="rail gallery">
+      {% for g in d.gallery %}<div class="g-item"><img src="{{ g }}"{{ srcset(g, 560, '(min-width: 960px) 180px, (min-width: 720px) 31vw, 58vw') }} alt="" width="560" height="840" loading="lazy" decoding="async"></div>{% endfor %}
+    </div>
+    {% if d.achievements %}
+    <h3 class="t18 ach-h">{{ _('achievements') }}</h3>
+    <div class="rail ach">
+      {% for a in d.achievements %}
+      <div class="ach-item"><span class="ach-ic {{ 'red' if loop.index is odd else 'orange' }}">{{ icon(ACH_ICONS.get(a.icon, 'trophy'), 22) }}</span>
+        <span><b>{{ a.title }}</b><small>{{ a.description }}</small></span></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ---------- новости ---------- #}
+{% if d.news %}
+<section class="block" id="news" aria-labelledby="h-news">
+  <div class="wrap">
+    <div class="head"><h2 class="display h2" id="h-news">{{ _('news_title') }}</h2></div>
+    <div class="rail cards3">
+      {% for n in d.news %}
+      <article class="feat news">
+        <div class="feat-ph"><img src="{{ n.image }}"{{ srcset(n.image, 560, '(min-width: 960px) 360px, (min-width: 720px) 46vw, 84vw') }} alt="" width="560" height="373" loading="lazy" decoding="async">
+          {% if n.date %}<div class="tags"><span class="tag">{{ date_label(n.date) }}</span></div>{% endif %}</div>
+        <div class="feat-body">
+          <h3 class="t18">{{ n.title }}</h3>
+          {% if n.body %}<p class="sub small clamp3">{{ n.body }}</p>{% endif %}
+          {% if n.link %}<a class="btn sec2" href="{{ n.link }}" rel="noopener" target="_blank">{{ n.button or _('more') }}</a>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ---------- отзывы: только реальные из админки ---------- #}
+{% if d.reviews %}
+<section class="block" id="reviews" aria-labelledby="h-reviews">
+  <div class="wrap">
+    <div class="head"><h2 class="display h2" id="h-reviews">{{ _('reviews_title') }}</h2></div>
+    <div class="rail cards3">
+      {% for r in d.reviews %}
+      <figure class="review">
+        {% if r.rating %}<p class="stars" aria-label="{{ r.rating }}/5">{% for i in range(5) %}<span class="{{ 'on' if i < r.rating }}">{{ icon('star', 16) }}</span>{% endfor %}</p>{% endif %}
+        <blockquote>{{ r.text }}</blockquote>
+        <figcaption><b>{{ r.author }}</b>{% if r.caption %}<span>{{ r.caption }}</span>{% endif %}
+          {% if r.url %}<a href="{{ r.url }}" rel="noopener nofollow" target="_blank">{{ _('review_source') }}</a>{% endif %}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ---------- приложение ---------- #}
+<section class="block" id="app" aria-labelledby="h-app">
+  <div class="wrap">
+    <div class="appcard">
+      <div class="app-text">
+        <h2 class="display h2" id="h-app">{{ _('app_title') }}</h2>
+        <p class="sub">{{ _('app_sub') }}</p>
+        <ul class="ticks">
+          {% for k, ic in [('app_f1', 'scan'), ('app_f2', 'calendar'), ('app_f3', 'ticket'), ('app_f4', 'flash')] %}<li>{{ icon(ic, 20) }}{{ _(k) }}</li>{% endfor %}
+        </ul>
+        <div class="stores">
+          {% for key, ic, small, big in [('ios', 'apple', _('download_on'), 'App Store'), ('android', 'play', _('get_it_on'), 'Google Play')] %}
+          {% if d.stores[key] %}<a class="store" href="{{ d.stores[key] }}" rel="noopener" target="_blank">{{ icon(ic, 26) }}<span><small>{{ small }}</small>{{ big }}</span></a>
+          {% else %}<span class="store soon" aria-disabled="true">{{ icon(ic, 26) }}<span><small>{{ small }}</small>{{ big }}</span><em>{{ _('soon') }}</em></span>{% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      <div class="app-shot"><img src="{{ static }}/img/app_home.webp" alt="" width="360" height="557" loading="lazy" decoding="async"></div>
+    </div>
+  </div>
+</section>
+
+{# ---------- форма пробного ---------- #}
+<section class="block" id="trial" aria-labelledby="h-trial">
+  <div class="wrap trial">
+    <div class="trial-text">
+      <h2 class="display h-big" id="h-trial">{{ _('hero_line1') }} {{ _('hero_line2') }}</h2>
+      <p class="sub">{{ _('trial_sub') }}</p>
+      {% if d.contacts.phones or d.contacts.whatsapp %}
+      <div class="quick">
+        {% if d.contacts.phones %}<a class="btn sec" href="tel:{{ d.contacts.phones[0].tel }}">{{ icon('call') }}{{ d.contacts.phones[0].label }}</a>{% endif %}
+        {% if d.contacts.whatsapp %}<a class="btn sec" href="{{ d.contacts.whatsapp }}" rel="noopener" target="_blank">{{ icon('message') }}WhatsApp</a>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    <div class="sheet">
+      <div class="done" data-done{% if trial_status != 'ok' %} hidden{% endif %} role="status">
+        <span class="done-ic">{{ icon('tick', 30) }}</span>
+        <h3 class="t22">{{ _('f_ok_title') }}</h3><p class="sub">{{ _('f_ok_text') }}</p>
+        <button type="button" class="btn sec2" data-again>{{ _('f_again') }}</button>
+      </div>
+      <form method="post" action="/trial" class="form" data-trial novalidate{% if trial_status == 'ok' %} hidden{% endif %}>
+        <h3 class="t18">{{ _('trial_title') }}</h3>
+        <input type="hidden" name="lang" value="{{ lang }}">
+        <input type="hidden" name="ts" value="{{ form_token }}">
+        <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+        <label class="fl" for="f-name">{{ _('f_name') }}</label>
+        <div class="field">{{ icon('user') }}<input id="f-name" name="name" type="text" maxlength="120" autocomplete="name" placeholder="{{ _('f_name_ph') }}" required></div>
+        <p class="ferr" data-err="err_name"{% if trial_status != 'err_name' %} hidden{% endif %}>{{ _('err_name') }}</p>
+        <label class="fl" for="f-phone">{{ _('f_phone') }}</label>
+        <div class="field">{{ icon('call') }}<input id="f-phone" name="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="+7 7__ ___ __ __" required></div>
+        <p class="ferr" data-err="err_phone"{% if trial_status != 'err_phone' %} hidden{% endif %}>{{ _('err_phone') }}</p>
+        {% if d.sections %}
+        <label class="fl" for="f-section">{{ _('f_section') }}</label>
+        <div class="field sel">{{ icon('people') }}<select id="f-section" name="section_id"><option value="">{{ _('f_section_any') }}</option>{% for s in d.sections %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+        {% endif %}
+        <fieldset class="times"><legend class="fl">{{ _('f_time') }}</legend>
+          <label class="tchip"><input type="radio" name="time" value="" checked><span>{{ _('f_time_any') }}</span></label>
+          {% for k, labels in trial_times.items() %}<label class="tchip"><input type="radio" name="time" value="{{ k }}"><span>{{ labels[1] if lang == 'kk' else labels[0] }}</span></label>{% endfor %}
+        </fieldset>
+        <label class="check"><input type="checkbox" name="consent" value="on" required><span class="box">{{ icon('tick', 16) }}</span>
+          <span>{{ _('f_consent') }} <a href="/legal/privacy{{ '?lang=kk' if lang == 'kk' else '' }}" target="_blank" rel="noopener">{{ _('f_consent_link') }}</a></span></label>
+        <p class="ferr" data-err="err_consent"{% if trial_status != 'err_consent' %} hidden{% endif %}>{{ _('err_consent') }}</p>
+        <p class="ferr" data-err="err_rate"{% if trial_status != 'err_rate' %} hidden{% endif %}>{{ _('err_rate') }}</p>
+        <p class="ferr" data-err="err_generic"{% if trial_status != 'err_generic' %} hidden{% endif %}>{{ _('err_generic') }}</p>
+        <button class="btn cta wide" type="submit" data-label="{{ _('f_submit') }}" data-sending="{{ _('f_sending') }}">{{ _('f_submit') }}</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+{# ---------- контакты ---------- #}
+{% set c = d.contacts %}
+<section class="block" id="contacts" aria-labelledby="h-contacts">
+  <div class="wrap">
+    <div class="head"><h2 class="display h2" id="h-contacts">{{ _('contacts_title') }}</h2></div>
+    {% if c.address or c.phones or c.has_hours or c.whatsapp or c.instagram or c.telegram %}
+    <div class="contacts">
+      <div class="c-col">
+        {% if c.address %}
+        <div class="c-card">
+          <span class="circ">{{ icon('location', 22) }}</span>
+          <div><p class="lbl">{{ _('address') }}</p><p class="t18">{{ c.address }}</p></div>
+          {% if c.map %}<a class="btn sec2" href="{{ c.map }}" rel="noopener" target="_blank">{{ icon('location', 18) }}{{ _('open_2gis') }}</a>{% endif %}
+        </div>
+        {% endif %}
+        {% if c.phones %}
+        <div class="c-card">
+          <span class="circ">{{ icon('call', 22) }}</span>
+          <div><p class="lbl">{{ _('phones') }}</p>{% for p in c.phones %}<a class="t18 tel" href="tel:{{ p.tel }}">{{ p.label }}</a>{% endfor %}</div>
+        </div>
+        {% endif %}
+        {% if c.whatsapp or c.instagram or c.telegram or c.email %}
+        <div class="socials">
+          {% if c.whatsapp %}<a class="soc" href="{{ c.whatsapp }}" rel="noopener" target="_blank" aria-label="{{ _('write_whatsapp') }}">{{ icon('message', 24) }}<span>WhatsApp</span></a>{% endif %}
+          {% if c.instagram %}<a class="soc" href="{{ c.instagram }}" rel="noopener" target="_blank" aria-label="Instagram {{ c.instagram_label }}">{{ icon('instagram', 24) }}<span>Instagram</span></a>{% endif %}
+          {% if c.telegram %}<a class="soc" href="{{ c.telegram }}" rel="noopener" target="_blank" aria-label="Telegram">{{ icon('send', 24) }}<span>Telegram</span></a>{% endif %}
+          {% if c.email %}<a class="soc" href="mailto:{{ c.email }}" aria-label="E-mail {{ c.email }}">{{ icon('sms', 24) }}<span>E-mail</span></a>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% if c.has_hours %}
+      <div class="c-card hours">
+        <div class="hours-h"><span class="circ">{{ icon('clock', 22) }}</span><p class="t18">{{ _('hours') }}</p></div>
+        <dl>
+          {% for h in c.hours %}<div class="{{ 'today' if loop.index0 == c.today }}"><dt>{{ wd_full[loop.index0] }}</dt><dd>{{ h or _('day_off') }}</dd></div>{% endfor %}
+        </dl>
+        {% if c.hours_note %}<p class="sub small">{{ c.hours_note }}</p>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <p class="empty-card">{{ icon('location', 22) }}<span>{{ _('contacts_empty') }}</span></p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block after %}
+<a class="float-cta btn cta" href="#trial" data-float hidden>{{ _('cta_trial') }}</a>
+{% endblock %}

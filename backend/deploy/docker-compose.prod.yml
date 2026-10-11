@@ -39,7 +39,8 @@ services:
     environment:
       APP_ENV: prod
       DATABASE_URL: postgresql+asyncpg://baibek:${DB_PASSWORD}@db:5432/baibek
-      PUBLIC_BASE_URL: https://${DOMAIN}
+      # адрес сайта зала (s16): canonical, sitemap, OG-картинки и ссылки в документах; нет отдельного домена — DOMAIN
+      PUBLIC_BASE_URL: ${SITE_URL:-https://${DOMAIN}}
       CORS_ORIGINS: https://${DOMAIN}
       LOG_FILE: /app/logs/api.log   # + ротация внутри приложения (10 МБ × 5); stdout уходит в docker logs
     volumes:
@@ -68,6 +69,7 @@ services:
       - "443:443"
     environment:
       DOMAIN: ${DOMAIN}
+      SITE_DOMAIN: ${SITE_DOMAIN:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

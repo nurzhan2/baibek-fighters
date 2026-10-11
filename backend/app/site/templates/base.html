@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="{{ lang }}" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% block title %}{{ cfg.gym_name }}{% endblock %}</title>
+{% if description %}<meta name="description" content="{{ description }}">{% endif %}
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+{% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
+{% block alternates %}{% endblock %}
+{% if og_image %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ cfg.gym_name }}">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:image" content="{{ og_image }}">
+<meta property="og:locale" content="{{ 'kk_KZ' if lang == 'kk' else 'ru_RU' }}">
+<meta name="twitter:card" content="summary_large_image">
+{% endif %}
+{% if cfg.logo_url and cfg.logo_url.endswith('.svg') %}<link rel="icon" href="{{ cfg.logo_url }}" type="image/svg+xml">{% endif %}
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="{{ static }}/fonts/oswald-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ static }}/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+{% block preload %}{% endblock %}
+<link rel="stylesheet" href="{{ static }}/site.css?v={{ v }}">
+{# акцент зала из админки (s9): та же палитра, что у приложения #}
+<style>:root{--acc:{{ palette.accent }};--acc-a:{{ palette.grad_a }};--acc-b:{{ palette.grad_b }};--acc-stroke:{{ palette.stroke }};--on-acc:{{ palette.on_accent }};--hero-top:{{ palette.hero_top }};--hero-mid:{{ palette.hero_mid }}}</style>
+{% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip" href="#main">{{ _('skip') }}</a>
+{% from "_icons.html" import icon, sprite %}
+{{ sprite() }}
+<header class="top" id="top">
+  <div class="wrap top-in">
+    <a class="logo" href="{{ home }}">
+      {% if cfg.logo_url %}<img src="{{ cfg.logo_url }}" alt="" width="36" height="36">{% else %}<span class="mark" aria-hidden="true">BF</span>{% endif %}
+      <span class="logo-name">{{ cfg.gym_name }}</span>
+    </a>
+    {% block nav %}{% endblock %}
+    <a class="pill-lang" href="{% block lang_href %}{{ '/' if lang == 'kk' else '/kk' }}{% endblock %}" hreflang="{{ other_lang }}" lang="{{ other_lang }}">{{ 'RU' if lang == 'kk' else 'ҚАЗ' }}</a>
+  </div>
+</header>
+<main id="main">
+{% block content %}{% endblock %}
+</main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <a class="logo" href="{{ home }}">{% if cfg.logo_url %}<img src="{{ cfg.logo_url }}" alt="" width="36" height="36" loading="lazy">{% else %}<span class="mark" aria-hidden="true">BF</span>{% endif %}<span class="logo-name">{{ cfg.gym_name }}</span></a>
+      {% if cfg.legal_name %}<p class="muted small">{{ cfg.legal_form }} «{{ cfg.legal_name }}»{% if cfg.bin %} · {{ _('bin') }} {{ cfg.bin }}{% endif %}</p>{% endif %}
+      {% if cfg.legal_address %}<p class="muted small">{{ cfg.legal_address }}</p>{% endif %}
+    </div>
+    <nav class="foot-links" aria-label="{{ _('privacy') }}">
+      {% set q = '?lang=kk' if lang == 'kk' else '' %}
+      <a href="/legal/privacy{{ q }}">{{ _('privacy') }}</a>
+      <a href="/legal/terms{{ q }}">{{ _('terms') }}</a>
+      <a href="/legal/offer{{ q }}">{{ _('offer') }}</a>
+    </nav>
+    <p class="muted small copy">© {{ year }} {{ cfg.gym_name }}</p>
+  </div>
+</footer>
+{% block after %}{% endblock %}
+<script src="{{ static }}/site.js?v={{ v }}" defer></script>
+</body>
+</html>

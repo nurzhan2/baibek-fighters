@@ -17,6 +17,7 @@ from app.config import settings
 from app.routers import activity, ai, auth, billing, bookings, content, me, schedule, staff, webhooks
 from app.observability import setup_logging, setup_sentry
 from app.scheduler import create_scheduler
+from app.site import routes as site_routes
 from app.services.app_config import brand_palette
 from app.services.memberships import DomainError
 from app.services.uploads import upload_root
@@ -63,6 +64,12 @@ ADMIN_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src '
              "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'")
 
 
+# CSP сайта: только свои скрипты (JSON-LD — данные, не исполняется), картинки — свои и с https (лого/фото по ссылке)
+SITE_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
+            "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; "
+            "object-src 'none'")
+
+
 class SecurityHeadersMiddleware:
     """Чистый ASGI-middleware (а не @app.middleware("http")): BaseHTTPMiddleware на каждый запрос создаёт отдельную задачу
     и заметно съедает CPU — на нагрузочном тесте (docs/LOADTEST.md) это был лишний десяток процентов."""
@@ -88,6 +95,12 @@ class SecurityHeadersMiddleware:
                     h.setdefault("X-Frame-Options", "DENY")
                     h.setdefault("Content-Security-Policy", ADMIN_CSP)
                     h.setdefault("Cache-Control", "no-store")  # страницы админки с данными клиентов не кэшируем
+                if path.startswith("/static/site/"):
+                    # css/js адресуются с ?v=<хеш содержимого>, картинки и шрифты меняются только с релизом
+                    h.setdefault("Cache-Control", "public, max-age=604800")
+                elif not path.startswith(("/admin", "/api", "/uploads", "/webhooks", "/health")):
+                    h.setdefault("Content-Security-Policy", SITE_CSP)
+                    h.setdefault("X-Frame-Options", "DENY")
                 if path.startswith("/uploads/"):
                     # загруженный SVG-лого, открытый напрямую, не должен исполнять ничего (плюс фильтр при загрузке)
                     h.setdefault("Content-Security-Policy",
@@ -144,6 +157,8 @@ async def http_exc(request: Request, exc: StarletteHTTPException):
     detail = exc.detail if isinstance(exc.detail, dict) and "code" in exc.detail else None
     if _admin_page_request(request) and exc.status_code != 401:
         return _admin_error_page(request, exc.status_code, detail["message"] if detail and exc.status_code != 403 else None)
+    if exc.status_code in (404, 405) and site_routes.wants_site_page(request):
+        return site_routes.not_found_page(request)
     if detail:
         return _err(exc.status_code, detail["code"], detail["message"])
     return _err(exc.status_code, "http_error", str(exc.detail))
@@ -212,11 +227,9 @@ app.add_api_route("/api/app/config", content.app_config_endpoint, methods=["GET"
 app.mount("/admin/static", StaticFiles(directory=ADMIN_BASE / "static"), name="admin-static")
 app.include_router(admin_router, prefix="/admin")
 app.mount("/uploads", StaticFiles(directory=upload_root()), name="uploads")
-
-
-@app.get("/", include_in_schema=False)
-async def root():
-    return RedirectResponse("/admin/")
+# публичный сайт зала (s16): «/», «/kk», документы, заявка на пробное, robots/sitemap/иконки
+app.mount("/static/site", StaticFiles(directory=site_routes.STATIC_DIR), name="site-static")
+app.include_router(site_routes.router)
 
 
 @app.get("/health", include_in_schema=False)

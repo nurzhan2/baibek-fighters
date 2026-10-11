@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% if not is_404 %} — {{ cfg.gym_name }}{% endif %}{% endblock %}
+{% block alternates %}{% if alt_ru %}
+<link rel="alternate" hreflang="ru" href="{{ alt_ru }}">
+<link rel="alternate" hreflang="kk" href="{{ alt_kk }}">
+{% endif %}{% if is_404 %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block lang_href %}{{ lang_href or ('/' if lang == 'kk' else '/kk') }}{% endblock %}
+{% block body_class %}doc-page{% endblock %}
+{% block nav %}<a class="btn sec sm back" href="{{ home }}">{{ _('to_home') }}</a>{% endblock %}
+{% block content %}
+<article class="wrap doc">
+  <h1 class="display h2">{{ title }}</h1>
+  {% if legal_date %}<p class="sub small">{{ _('doc_updated') }} {{ legal_date }}</p>{% endif %}
+  <div class="doc-body">{{ body }}</div>
+  {% if is_404 %}<a class="btn cta" href="{{ home }}">{{ _('to_home') }}</a>{% endif %}
+</article>
+{% endblock %}

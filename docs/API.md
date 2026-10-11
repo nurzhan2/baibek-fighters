@@ -545,6 +545,29 @@ Plan дополнен: `"progress": { "2026-10-12": [0, 2] }` (индексы в
 * `POST /admin/analytics/calls/mark` (сессия + `x-csrf-token`) — `{ "kind": "ending"|"away"|"trial", "ref_id": <profile_id | trial_id>, "undo": false }` → `{ "ok": true, "marked": true, "at": "11.10", "by": "Имя" }`. Для `trial` заявка переводится в `contacted`. Неизвестный `kind` → `422 bad_kind`.
 * Доход ИИ-подписки = оплаченные платежи с `method` `apple_iap` / `google_iap` (их пишет s12 при проверке покупки и каждом продлении; возврат → `refunded`). Вкладка «Деньги» показывает доход ИИ, расход на провайдера (таблица `ai_costs` — `GET /admin/analytics/money/export?table=ai_costs`), маржу за вычетом комиссии стора, число подписчиков и стоимость пробных анализов.
 
+## 13. Публичный сайт зала (s16, не мобильное API)
+Отдаётся тем же бэкендом, без префикса API. Данные — из CMS (секции, тарифы, расписание на 7 дней с отменами, тренеры, новости
+`kind=news`, ачивки, отзывы, контакты, реквизиты, акцент зала); пустой блок не выводится.
+* `GET /` (ru), `GET /kk` (kk) — одна длинная страница (SSR Jinja + `static/site/site.js`). SEO: title/description
+  (`site_description[_kk]` из админки или собранное из секций и адреса), canonical, hreflang, Open Graph (главное фото сайта или
+  `og.jpg`), JSON-LD `SportsActivityLocation` (адрес, координаты, телефон, часы `openingHoursSpecification`, `sameAs`, тарифы
+  `makesOffer` в KZT).
+* `POST /trial` — форма «Пробное занятие» (`application/x-www-form-urlencoded`): `name`, `phone` (любой формат +7/8),
+  `section_id` (необязательно; неактивная/чужая → без секции), `time` = `morning|day|evening|weekend|""` (в заявку пишется русская
+  подпись), `consent=on` (обязательно), `lang`, `ts` (подписанное время отрисовки формы), `website` (ловушка, должно быть пустым).
+  С заголовком `X-Requested-With: fetch` → `201 {"ok": true}` или `422/429 {"ok": false, "error": {"code": "err_name|err_phone|err_consent|err_rate", "message": "…"}}`;
+  без заголовка (браузер без JS) → `303` на `/?trial=<код>#trial`. Спам (ловушка заполнена, форма отправлена быстрее 2 с, `ts`
+  подделан) получает тот же `201 ok`, но заявка не создаётся. Лимиты (вне dev): 5 заявок с IP в час, 3 на номер в сутки.
+  Заявка → `trial_requests` с `source="site"`, `preferred_time`, `lang`, `consent_at`; заявки из приложения — `source="app"`.
+  Новая заявка вызывает подписчиков `services.trials.on_new_trial` (Telegram-бот s17).
+* `GET /legal/{privacy|terms|offer|consent|parent-consent}?lang=ru|kk` — документы s15, теперь в оформлении сайта (адреса прежние).
+* `GET /robots.txt`, `GET /sitemap.xml` (ru/kk + документы, с `xhtml:link hreflang`), `GET /favicon.ico`,
+  `GET /apple-touch-icon.png` — из загруженного лого (растр), иначе временный знак «BF».
+* Статика `/static/site/*` (кэш 7 дней, css/js с `?v=<хеш>`). Неизвестный адрес из браузера → HTML-страница 404 сайта; API — JSON как раньше.
+* Админка: «Зал → Сайт» (`/admin/site`, owner/admin) — ссылки на сторы (`site_app_store_url`, `site_google_play_url`; пусто →
+  ссылки обновления из «Настроек», иначе «скоро»), описание ru/kk, фото сайта (`site_hero`, `site_gallery_1..6` → настройка
+  `site_photos`), отзывы (таблица `reviews`: автор, подпись, текст ru/kk, оценка 1–5, ссылка на оригинал, показ, порядок).
+
 ## Приложение: правила, которые важно знать клиенту
 
 * **Кольцо абонемента**: `visits_total − visits_left` из `visits_total`; `null` → символ «∞».

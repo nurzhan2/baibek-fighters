@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.deps import api_error, current_user, own_profile
-from app.models import (DeviceToken, Equipment, News, Notification, Referral, Section, TrialRequest, User, WeightLog)
-from app.services import app_config, app_settings, referrals
+from app.models import (DeviceToken, Equipment, News, Notification, Referral, Section, User, WeightLog)
+from app.services import app_config, app_settings, referrals, trials
 from app.timeutil import local_today, now_utc
 
 router = APIRouter(tags=["content"])
@@ -176,10 +176,8 @@ async def trial_request(body: TrialBody, user: User = Depends(current_user),
                         session: AsyncSession = Depends(get_session)):
     if body.section_id and await session.get(Section, body.section_id) is None:
         raise api_error(404, "section_not_found", "Секция не найдена")
-    t = TrialRequest(user_id=user.id, name=body.name, phone=body.phone or user.phone,
-                     section_id=body.section_id, comment=body.comment)
-    session.add(t)
-    await session.commit()
+    t = await trials.create(session, name=body.name, phone=body.phone or user.phone, section_id=body.section_id,
+                            comment=body.comment, source="app", user_id=user.id, lang=user.lang)
     return {"id": t.id, "status": t.status}
 
 

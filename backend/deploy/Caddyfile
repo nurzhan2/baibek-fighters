@@ -1,4 +1,6 @@
-{$DOMAIN} {
+# DOMAIN — адрес API и админки, SITE_DOMAIN — сайт зала (s16, необязательно; можно несколько через пробел:
+# «baibek-fighters.kz www.baibek-fighters.kz»). Всё обслуживает один бэкенд: сайт — «/», админка — «/admin».
+{$DOMAIN} {$SITE_DOMAIN} {
 	encode gzip
 	# фото до 5 МБ + запас
 	request_body {

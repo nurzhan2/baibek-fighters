@@ -48,6 +48,13 @@ DEFAULTS: dict[str, Any] = {
     "min_staff_version": "",
     "update_url_android": "",
     "update_url_ios": "",
+    # сайт зала (s16): ссылки на сторы (пусто — «скоро»; если пусто, берём ссылки обновления выше), описание
+    # для поисковиков и героя, фото сайта (слот → /uploads/...)
+    "site_app_store_url": "",
+    "site_google_play_url": "",
+    "site_description": "",
+    "site_description_kk": "",
+    "site_photos": {},
     # CMS приложения
     "photo_slots": {},  # слот → /uploads/...
     "app_strings": {},  # ключ строки → {"ru": …, "kk": …}

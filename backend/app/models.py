@@ -389,9 +389,28 @@ class TrialRequest(Base):
     section_id: Mapped[Optional[int]] = mapped_column(ForeignKey("sections.id", ondelete="SET NULL"))
     comment: Mapped[str] = mapped_column(String(300), default="")
     status: Mapped[str] = mapped_column(String(12), default="new")  # new / contacted / done / rejected
+    source: Mapped[str] = mapped_column(String(8), default="app", server_default="app")  # app / site (s16)
+    preferred_time: Mapped[str] = mapped_column(String(60), default="", server_default="")  # «будни вечером»
+    lang: Mapped[str] = mapped_column(String(4), default="ru", server_default="ru")
+    consent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))  # согласие на обработку ПД (сайт)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
     section: Mapped[Optional[Section]] = relationship(lazy="joined")
+
+
+class Review(Base):
+    """Отзыв для сайта (s16). Только реальные — их вносит зал в админке; пока нет ни одного, блока на сайте нет."""
+    __tablename__ = "reviews"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    author: Mapped[str] = mapped_column(String(80))
+    caption: Mapped[str] = mapped_column(String(120), default="")  # «ходит на бокс 2 года», «мама Алихана»
+    text: Mapped[str] = mapped_column(Text)
+    text_kk: Mapped[str] = mapped_column(Text, default="", server_default="")
+    rating: Mapped[Optional[int]] = mapped_column(Integer)  # 1–5, необязательно
+    source_url: Mapped[Optional[str]] = mapped_column(String(300))  # ссылка на оригинал (2GIS, Instagram)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
 
 class ClassRating(Base):

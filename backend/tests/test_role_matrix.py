@@ -23,6 +23,8 @@ PUBLIC_API = {
     ("POST", "/api/v1/staff/auth/login"), ("POST", "/api/v1/staff/auth/refresh"),
     ("POST", "/api/v1/payments/webhook/{provider}"),
 }
+# публичный сайт зала (s16) — точные адреса: новый публичный маршрут сайта нужно добавить сюда осознанно
+PUBLIC_SITE = {"/", "/kk", "/trial", "/robots.txt", "/sitemap.xml", "/favicon.ico", "/apple-touch-icon.png"}
 # публичные страницы без API-префикса
 PUBLIC_OTHER_PREFIXES = ("/legal", "/webhooks", "/health", "/privacy", "/terms", "/offer", "/uploads", "/admin", "/docs",
                          "/openapi", "/redoc")
@@ -91,7 +93,7 @@ async def test_public_allowlist_has_no_dead_entries():
 
 async def test_no_unexpected_public_routes_outside_api():
     for r in _flatten(app.routes):
-        if r.path.startswith("/api/") or r.path in ("/", "/openapi.json"):
+        if r.path.startswith("/api/") or r.path in PUBLIC_SITE or r.path == "/openapi.json":
             continue
         assert r.path.startswith(PUBLIC_OTHER_PREFIXES), f"неожиданный публичный маршрут {r.path}"
 

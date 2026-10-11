@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Сайт{% endblock %}
+{% block content %}
+<h1>Сайт</h1>
+<p class="muted">Публичный сайт зала — <a class="link" href="/" target="_blank" rel="noopener">открыть</a>. Секции, тарифы, расписание, тренеры, новости, ачивки и контакты сайт берёт из соответствующих разделов админки — менять их отдельно не нужно. Заявки с формы «Пробное занятие» приходят в раздел <a class="link" href="/admin/requests">Заявки</a>.</p>
+<div class="tabs">
+  {% for k, t in [('main', 'Основное'), ('photos', 'Фото сайта'), ('reviews', 'Отзывы')] %}
+  <a href="?tab={{ k }}" class="{{ 'on' if tab == k }}">{{ t }}</a>{% endfor %}
+</div>
+
+{% if tab == 'main' %}
+<form method="post" action="/admin/site/save" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>Приложение в магазинах</h2>
+  <p class="muted" style="font-size:13px">Пока ссылки пустые, на сайте кнопки App Store / Google Play с пометкой «скоро». Если пусто здесь, но заполнены ссылки обновления в «Настройках», берутся они.</p>
+  <div class="row"><div><label>Ссылка App Store</label><input name="site_app_store_url" value="{{ cfg.site_app_store_url }}" placeholder="https://apps.apple.com/kz/app/…"></div>
+    <div><label>Ссылка Google Play</label><input name="site_google_play_url" value="{{ cfg.site_google_play_url }}" placeholder="https://play.google.com/store/apps/details?id=kz.baibekfighters.app"></div></div>
+  <h2 style="margin-top:18px">Описание</h2>
+  <p class="muted" style="font-size:13px">Текст под названием зала на первом экране и описание для Google / Яндекс и превью ссылки в WhatsApp/Telegram (до 300 символов). Пусто — соберём из списка секций и адреса.</p>
+  <div class="row"><div><label>Описание (рус.)</label><textarea name="site_description" maxlength="300" rows="3">{{ cfg.site_description }}</textarea></div>
+    <div><label>Описание (каз.)</label><textarea name="site_description_kk" maxlength="300" rows="3">{{ cfg.site_description_kk }}</textarea></div></div>
+  <p style="margin-top:14px"><button>Сохранить</button></p>
+</form>
+
+{% elif tab == 'photos' %}
+<p class="muted">Главное фото — первый экран сайта и картинка при отправке ссылки в мессенджерах. «Атмосфера» — 6 фото зала: тренировки, турниры, сборы. Лучше всего вертикальные (2:3) реальные фото зала. Сервер уменьшит до 1600 px и сожмёт в WebP.</p>
+<div class="slots">
+{% for key, title, where, aspect in slots %}{% set own = photos.get(key) %}
+  <div class="slotcard" id="{{ key }}">
+    <div class="ph" style="background-image:url('{{ own or '/static/site/img/' ~ key ~ '.webp' }}')"><span class="tag">{{ 'своё фото' if own else 'встроенное' }}</span></div>
+    <div class="body">
+      <b>{{ title }}</b><span class="muted" style="font-size:13px">{{ where }} · {{ aspect }}</span>
+      <form method="post" action="/admin/site/photos/{{ key }}/upload" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required onchange="this.form.submit()"></form>
+      {% if own %}<form method="post" action="/admin/site/photos/{{ key }}/reset"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Вернуть встроенное</button></form>{% endif %}
+    </div>
+  </div>
+{% endfor %}
+</div>
+
+{% else %}
+{% macro rform(r) %}
+<form method="post" action="/admin/reviews/save"><input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if r %}<input type="hidden" name="id" value="{{ r.id }}">{% endif %}
+  <div class="row"><div><label>Автор</label><input name="author" maxlength="80" value="{{ r.author if r else '' }}" required placeholder="Айгерим"></div>
+    <div><label>Кто это (необязательно)</label><input name="caption" maxlength="120" value="{{ r.caption if r else '' }}" placeholder="мама Алихана, ходит на бокс 2 года"></div>
+    <div class="auto"><label>Оценка</label><select name="rating"><option value="">—</option>{% for i in range(5, 0, -1) %}<option value="{{ i }}" {{ 'selected' if r and r.rating == i }}>{{ i }} ★</option>{% endfor %}</select></div></div>
+  <div class="grid g2"><div><label>Текст (рус.)</label><textarea name="text" maxlength="2000" required>{{ r.text if r else '' }}</textarea></div>
+    <div><label>Текст (каз., необязательно)</label><textarea name="text_kk" maxlength="2000">{{ r.text_kk if r else '' }}</textarea></div></div>
+  <div class="row"><div><label>Ссылка на оригинал (2GIS, Instagram — необязательно)</label><input name="source_url" value="{{ r.source_url or '' if r else '' }}" placeholder="https://2gis.kz/…"></div>
+    <div class="auto"><label>Порядок</label><input type="number" name="sort" min="0" value="{{ r.sort if r else 0 }}" style="width:90px"></div></div>
+  <div class="row" style="margin-top:8px"><label class="chk auto"><input type="checkbox" name="active" {{ 'checked' if not r or r.active }}> Показывать на сайте</label>
+    <div class="auto"><button>Сохранить</button></div></div>
+</form>
+{% endmacro %}
+<p class="muted">Только настоящие отзывы клиентов (с их согласия) — например, перенесённые из 2GIS или Instagram. Пока нет ни одного видимого отзыва, блока «Отзывы» на сайте нет.</p>
+{% for r in reviews %}
+<div class="card"><div><b>{{ r.author }}</b>{% if r.caption %} <span class="muted">· {{ r.caption }}</span>{% endif %}
+  {% if r.rating %}<span class="pill">{{ r.rating }} ★</span>{% endif %}{% if not r.active %} <span class="pill expired">скрыт</span>{% endif %}
+  <div class="muted" style="font-size:14px;margin-top:4px">{{ r.text|truncate(220) }}</div></div>
+  <details><summary>Изменить</summary>{{ rform(r) }}
+    <form method="post" action="/admin/reviews/{{ r.id }}/delete" onsubmit="return confirm('Удалить отзыв?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Удалить</button></form></details></div>
+{% endfor %}
+<div class="card"><h2>Новый отзыв</h2>{{ rform(none) }}</div>
+{% endif %}
+{% endblock %}
