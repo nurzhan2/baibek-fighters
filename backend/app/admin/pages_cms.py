@@ -12,7 +12,7 @@ from app.db import get_session
 from app.models import Achievement, Equipment, Room, ScheduleSlot, Staff
 from app.services import app_settings
 from app.services.achievements import ensure_catalog
-from app.services.app_config import (NOTIF_TEMPLATES, NOTIF_KINDS, SLOT_KEYS, SLOTS, TEXT_KEYS, TEXTS, brand_palette,
+from app.services.app_config import (NOTIF_KK, NOTIF_TEMPLATES, NOTIF_KINDS, SLOT_KEYS, SLOTS, TEXT_KEYS, TEXTS, brand_palette,
                                      valid_hex)
 from app.services.audit import audit
 from app.services.uploads import remove_uploaded, save_image, save_logo
@@ -235,7 +235,7 @@ async def templates_page(request: Request, staff: Staff = Depends(require()),
                          session: AsyncSession = Depends(get_session)):
     current = await app_settings.get(session, "notif_templates") or {}
     return await render(request, "notif_templates.html", staff, session, active="templates",
-                        items=NOTIF_TEMPLATES, current=current)
+                        items=NOTIF_TEMPLATES, current=current, kk=NOTIF_KK)
 
 
 @router.post("/templates/save")
@@ -244,10 +244,10 @@ async def templates_save(request: Request, staff: Staff = Depends(require()),
     form = await request.form()
     out = {}
     for kind in NOTIF_KINDS:
-        title = str(form.get(f"{kind}__title", "")).strip()[:160]
-        body = str(form.get(f"{kind}__body", "")).strip()[:500]
-        if title or body:
-            out[kind] = {"title": title, "body": body}
+        vals = {f: str(form.get(f"{kind}__{f}", "")).strip()[:160 if f.startswith("title") else 500]
+                for f in ("title", "body", "title_kk", "body_kk")}
+        if any(vals.values()):
+            out[kind] = {k: v for k, v in vals.items() if v or k in ("title", "body")}
     await app_settings.set_value(session, "notif_templates", out)
     audit(session, staff.id, "templates_save", "", f"{len(out)} своих")
     await session.commit()

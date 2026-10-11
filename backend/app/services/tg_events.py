@@ -8,7 +8,7 @@ from functools import wraps
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Membership, Payment, Plan, Profile, Section, TrialRequest
+from app.models import Membership, Payment, Plan, Profile, Section, Tournament, TrialRequest
 from app.services import tg
 from app.services.analytics import DISCOUNT_FLAG, wa_link
 from app.services.tg_reports import esc, kzt
@@ -87,6 +87,18 @@ async def on_payment_failed(session: AsyncSession, payment: Payment) -> None:
         f"❌ <b>Сбой оплаты</b>\nКлиент: {esc(profile.name if profile else '—')}\n"
         f"Тариф: {esc(plan.name if plan else '—')} · {kzt(payment.amount)} · {esc(_method(payment.method))}\n"
         "Деньги не поступили — свяжитесь с клиентом."))
+
+
+@safe
+async def on_tournament_apply(session: AsyncSession, t: Tournament, profile: Profile, weight_class: str = "") -> None:
+    """Клиент нажал «я участвую» — тренеру секции турнира (и владельцу/админу) заявка на подтверждение."""
+    who = esc(profile.name or "(без имени)") + (" (ребёнок)" if profile.is_child else "")
+    lines = ["🏆 <b>Заявка на турнир</b>", f"{esc(t.name)} · {t.date:%d.%m.%Y}" + (f" · {esc(t.city)}" if t.city else ""),
+             f"Боец: {who}"]
+    if weight_class.strip():
+        lines.append(f"Вес/категория: {esc(weight_class.strip())}")
+    lines.append("Подтвердите в админке: «Соревнования» → турнир → участники.")
+    tg.enqueue(session, "tournament", "\n".join(lines), section_id=t.section_id)
 
 
 def on_cancel(session: AsyncSession, *, section: Section, day: date, start: time, reason: str, staff_id: int) -> None:

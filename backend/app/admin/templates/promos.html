@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Промокоды{% endblock %}
+{% block content %}
+<h1>Промокоды</h1>
+<p class="muted">Клиент вводит код при оформлении в приложении (и при покупке в подарок), администратор — при продаже в Baibek Staff. Скидка — процент или сумма; ограничения по тарифам/секциям, срокам и числу использований. Реферальная скидка и промокод не суммируются — применяется лучшая. Итоги — в «Аналитика → Деньги».</p>
+
+{% macro pform(p) %}
+<form method="post" action="/admin/promos/save"><input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if p %}<input type="hidden" name="id" value="{{ p.id }}">{% endif %}
+  <div class="row">
+    <div><label>Код</label><input name="code" maxlength="32" required value="{{ p.code if p else '' }}" placeholder="OCTOBER10" style="text-transform:uppercase"></div>
+    <div class="auto"><label>Скидка</label><select name="kind"><option value="percent" {{ 'selected' if not p or p.kind == 'percent' }}>%</option><option value="amount" {{ 'selected' if p and p.kind == 'amount' }}>₸ суммой</option></select></div>
+    <div class="auto"><label>Размер</label><input type="number" name="value" min="1" required value="{{ p.value if p else 10 }}" style="width:120px"></div>
+    <div><label>Заметка для себя</label><input name="note" maxlength="200" value="{{ p.note if p else '' }}" placeholder="Instagram, октябрь"></div>
+  </div>
+  <div class="row">
+    <div class="auto"><label>Действует с</label><input type="date" name="starts_on" value="{{ p.starts_on.isoformat() if p and p.starts_on else '' }}"></div>
+    <div class="auto"><label>по (включительно)</label><input type="date" name="ends_on" value="{{ p.ends_on.isoformat() if p and p.ends_on else '' }}"></div>
+    <div class="auto"><label>Всего использований</label><input type="number" name="max_uses" min="1" value="{{ p.max_uses if p and p.max_uses else '' }}" placeholder="без лимита" style="width:140px"></div>
+    <div class="auto"><label>На одного клиента</label><input type="number" name="max_uses_per_user" min="1" value="{{ (p.max_uses_per_user or '') if p else 1 }}" placeholder="без лимита" style="width:140px"></div>
+  </div>
+  <div class="grid g2" style="margin-top:8px">
+    <div><label>Тарифы (ничего не выбрано — все)</label><select name="plan_ids" multiple size="5">{% for pl in plans %}<option value="{{ pl.id }}" {{ 'selected' if p and pl.id in (p.plan_ids or []) }}>{{ pl.name }} · {{ pl.price|money }}{{ '' if pl.active else ' (скрыт)' }}</option>{% endfor %}</select></div>
+    <div><label>Или все тарифы секций</label><select name="section_ids" multiple size="5">{% for s in sections %}<option value="{{ s.id }}" {{ 'selected' if p and s.id in (p.section_ids or []) }}>{{ s.name }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label class="chk auto"><input type="checkbox" name="new_only" {{ 'checked' if p and p.new_only }}> Только новым клиентам (ещё ничего не покупали)</label>
+    <label class="chk auto"><input type="checkbox" name="active" {{ 'checked' if not p or p.active }}> Включён</label>
+    <div class="auto"><button>Сохранить</button></div>
+  </div>
+</form>
+{% endmacro %}
+
+<div class="card"><div class="tablewrap"><table>
+  <tr><th>Код</th><th>Скидка</th><th>На что</th><th>Срок</th><th>Использован</th><th>Выручка</th><th>Скидки</th><th>Статус</th><th></th></tr>
+  {% for p in items %}{% set st = stats.get(p.id, (0, 0, 0)) %}
+  <tr>
+    <td><b>{{ p.code }}</b>{% if p.note %}<div class="muted" style="font-size:12px">{{ p.note }}</div>{% endif %}</td>
+    <td>{{ p.value ~ ' %' if p.kind == 'percent' else p.value|money }}{% if p.new_only %} <span class="pill">новым</span>{% endif %}</td>
+    <td style="font-size:13px">{% if not p.plan_ids and not p.section_ids %}все тарифы{% else %}{% for pl in plans if pl.id in p.plan_ids %}{{ pl.name }}{{ ', ' if not loop.last }}{% endfor %}{% if p.plan_ids and p.section_ids %}; {% endif %}{% for s in sections if s.id in p.section_ids %}{{ s.name }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</td>
+    <td style="font-size:13px">{{ p.starts_on|d if p.starts_on else '' }}{{ ' – ' if p.starts_on or p.ends_on }}{{ p.ends_on|d if p.ends_on else ('бессрочно' if not p.starts_on else '') }}</td>
+    <td>{{ st[0] }}{% if p.max_uses %} / {{ p.max_uses }}{% endif %}</td><td>{{ st[1]|money }}</td><td>{{ st[2]|money }}</td>
+    <td>{% if not p.active %}<span class="pill expired">выключен</span>{% elif p.ends_on and p.ends_on < today %}<span class="pill expired">истёк</span>{% elif p.max_uses and st[0] >= p.max_uses %}<span class="pill expired">исчерпан</span>{% else %}<span class="pill active">действует</span>{% endif %}</td>
+    <td><form method="post" action="/admin/promos/{{ p.id }}/toggle"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">{{ 'Выключить' if p.active else 'Включить' }}</button></form></td>
+  </tr>
+  <tr><td colspan="9" style="padding-top:0"><details><summary class="muted" style="font-size:13px">Изменить {{ p.code }}</summary>{{ pform(p) }}</details></td></tr>
+  {% else %}<tr><td colspan="9" class="muted">Промокодов пока нет — создайте первый ниже</td></tr>{% endfor %}
+</table></div></div>
+<div class="card"><h2>Новый промокод</h2>{{ pform(none) }}</div>
+{% endblock %}

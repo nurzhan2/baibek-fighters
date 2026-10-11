@@ -74,6 +74,10 @@ DEFAULTS: dict[str, Any] = {
     "booking_days_ahead": 14,
     # абонементы
     "carry_over_visits": False,
+    # s18: подарочные абонементы — сколько дней получатель может активировать код; оценка тренировки — через
+    # сколько минут после отметки показывать карточку «Как прошла тренировка?»
+    "gift_activation_days": 90,
+    "rating_delay_minutes": 60,
     # рефералы
     "referral_friend_discount_percent": 10,
     "referral_referrer_bonus_visits": 2,

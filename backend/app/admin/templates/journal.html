@@ -12,19 +12,27 @@
     <div class="auto"><a class="btn small ghost" aria-label="Следующий день" href="?day={{ nxt }}{% if section_id %}&section_id={{ section_id }}{% endif %}">→</a></div>
   </form>
   <div class="tablewrap"><table>
-    <tr><th>Время</th><th>Клиент</th><th>Секция</th><th>Способ</th><th>Оценка</th><th></th></tr>
+    <tr><th>Время</th><th>Клиент</th><th>Секция</th><th>Способ</th>{% if full %}<th>Оценка</th>{% endif %}<th></th></tr>
     {% for a in items %}<tr>
       <td>{{ a.checked_at|dt }}</td>
       <td><a class="link" href="/admin/clients/{{ a.profile_id }}">{{ a.profile.name or '—' }}</a></td>
       <td>{{ a.section.name }}</td><td>{{ 'QR' if a.method == 'qr' else 'вручную' }}</td>
-      <td>{% set r = ratings.get(a.id) %}{% if r %}<span class="gold">{{ '★' * r.stars }}</span> {{ r.comment }}{% endif %}</td>
+      {% if full %}<td>{% set r = ratings.get(a.id) %}{% if r %}<span class="gold">{{ '★' * r.stars }}</span> {{ r.comment }}{% endif %}</td>{% endif %}
       <td>{% if staff.role != 'trainer' %}<form method="post" action="/admin/journal/{{ a.id }}/delete" onsubmit="return confirm('Отменить отметку и вернуть посещение?')">
         <input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost small">Отменить</button></form>{% endif %}</td>
     </tr>{% else %}<tr><td colspan="6" class="muted">Нет отметок за этот день</td></tr>{% endfor %}
   </table></div>
 </div>
-<div class="card"><h2>Последние оценки тренировок</h2>
+{% if full %}<div class="card"><h2>Последние оценки тренировок</h2>
+  <p class="muted" style="font-size:13px">Видите только вы (владелец): тренер видит лишь свой средний балл, без имён. Подробно — «Аналитика → Тренеры».</p>
   <div class="tablewrap"><table>{% for r in recent %}
     <tr><td class="gold">{{ '★' * r.stars }}</td><td>{{ snames.get(r.section_id, '') }}</td><td>{{ names.get(r.profile_id, '') }}</td><td>{{ r.comment }}</td><td class="muted">{{ r.created_at|dt }}</td></tr>
   {% else %}<tr><td class="muted">Оценок пока нет</td></tr>{% endfor %}</table></div></div>
+{% else %}<div class="card"><h2>{{ 'Мой средний балл' if staff.role == 'trainer' else 'Средний балл тренеров' }}</h2>
+  <p class="muted" style="font-size:13px">Клиенты оценивают тренировку в приложении через час после отметки (1–5 звёзд). Оценки анонимны — видно только среднее.</p>
+  {% for t, sm in summaries %}<div class="row" style="align-items:center;margin:8px 0">
+    <div><b>{{ t.name }}</b></div>
+    <div class="auto">{% if sm.count %}<span class="gold" style="font-size:20px">★ {{ '%.1f'|format(sm.avg) }}</span> <span class="muted">· оценок: {{ sm.count }}</span>{% else %}<span class="muted">оценок пока нет</span>{% endif %}</div>
+  </div>{% else %}<p class="muted">{{ 'Карточка тренера не привязана к вашему аккаунту — обратитесь к владельцу' if staff.role == 'trainer' else 'Тренеров нет' }}</p>{% endfor %}
+</div>{% endif %}
 {% endblock %}

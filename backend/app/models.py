@@ -246,6 +246,10 @@ class Payment(Base):
     staff_id: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
     section_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)  # для выручки по секциям
     comment: Mapped[str] = mapped_column(String(200), default="", server_default="")  # чек-запись: «за ноябрь», «скидка»
+    # s18: промокод (скидка в тенге — для аналитики) и подарочный абонемент (платёж за подарок абонемент не создаёт)
+    promo_id: Mapped[Optional[int]] = mapped_column(ForeignKey("promo_codes.id", ondelete="SET NULL"), index=True)
+    discount: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    gift_id: Mapped[Optional[int]] = mapped_column(ForeignKey("gifts.id", ondelete="SET NULL", name="fk_payments_gift"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
     paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
@@ -268,6 +272,8 @@ class Attendance(Base):
     checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
     method: Mapped[str] = mapped_column(String(8), default="qr")  # qr / manual
     staff_id: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    # s18: клиент закрыл карточку «Как прошла тренировка?» без оценки — больше не показываем
+    rating_dismissed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     profile: Mapped[Profile] = relationship(lazy="joined")
     section: Mapped[Section] = relationship(lazy="joined")
@@ -634,3 +640,101 @@ class TgOutbox(Base):
     error: Mapped[str] = mapped_column(String(300), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
     sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+
+# ---------- новые функции для клиентов (этап s18) ----------
+class PromoCode(Base):
+    """Промокод: скидка % или фиксированная сумма в тенге. plan_ids/section_ids пустые = на все тарифы.
+    Использования считаются по платежам (payments.promo_id) — отдельной таблицы погашений нет."""
+    __tablename__ = "promo_codes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True)  # всегда в верхнем регистре
+    kind: Mapped[str] = mapped_column(String(8), default="percent")  # percent / amount
+    value: Mapped[int] = mapped_column(Integer)  # 1–100 (%) или тенге
+    plan_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)
+    section_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)
+    starts_on: Mapped[Optional[date]] = mapped_column(Date)
+    ends_on: Mapped[Optional[date]] = mapped_column(Date)  # включительно
+    max_uses: Mapped[Optional[int]] = mapped_column(Integer)  # всего; None = без лимита
+    max_uses_per_user: Mapped[Optional[int]] = mapped_column(Integer, default=1)  # на аккаунт; None = без лимита
+    new_only: Mapped[bool] = mapped_column(Boolean, default=False)  # только тем, кто ещё ничего не покупал
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    note: Mapped[str] = mapped_column(String(200), default="", server_default="")  # для себя: «Instagram, октябрь»
+    created_by: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+class Gift(Base):
+    """Подарочный абонемент: покупатель оплачивает тариф, получатель активирует его по коду в своём приложении.
+    status: pending (ждём оплату) / active (оплачен, ждёт активации) / redeemed / expired / cancelled."""
+    __tablename__ = "gifts"
+    __table_args__ = (Index("ix_gifts_status_exp", "status", "expires_on"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(16), unique=True)
+    buyer_user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    plan_id: Mapped[Optional[int]] = mapped_column(ForeignKey("plans.id", ondelete="SET NULL"))
+    plan_name: Mapped[str] = mapped_column(String(120))  # снимок: тариф могут переименовать или выключить
+    amount: Mapped[int] = mapped_column(Integer)
+    recipient_name: Mapped[str] = mapped_column(String(120))
+    recipient_phone: Mapped[str] = mapped_column(String(32), index=True)
+    message: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    status: Mapped[str] = mapped_column(String(10), default="pending")
+    expires_on: Mapped[date] = mapped_column(Date)  # последний день активации
+    redeemed_profile_id: Mapped[Optional[int]] = mapped_column(ForeignKey("profiles.id", ondelete="SET NULL"))
+    membership_id: Mapped[Optional[int]] = mapped_column(ForeignKey("memberships.id", ondelete="SET NULL"))
+    redeemed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+    plan: Mapped[Optional[Plan]] = relationship(lazy="joined")
+
+
+class Tournament(Base):
+    """Турнир в календаре соревнований (s18). Только из админки — приложение ничего не выдумывает."""
+    __tablename__ = "tournaments"
+    __table_args__ = (Index("ix_tournaments_date", "date"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(160))
+    name_kk: Mapped[str] = mapped_column(String(160), default="", server_default="")
+    date: Mapped[date] = mapped_column(Date)
+    date_end: Mapped[Optional[date]] = mapped_column(Date)
+    city: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    discipline: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    section_id: Mapped[Optional[int]] = mapped_column(ForeignKey("sections.id", ondelete="SET NULL"))
+    link_url: Mapped[Optional[str]] = mapped_column(String(300))  # положение / страница турнира
+    description: Mapped[str] = mapped_column(Text, default="", server_default="")
+    description_kk: Mapped[str] = mapped_column(Text, default="", server_default="")
+    apply_until: Mapped[Optional[date]] = mapped_column(Date)  # до какого дня принимаем заявки «я участвую»
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+    section: Mapped[Optional[Section]] = relationship(lazy="joined")
+
+
+class TournamentEntry(Base):
+    """Участник турнира от зала. status: applied (заявка из приложения) / going (тренер подтвердил — едет) / declined."""
+    __tablename__ = "tournament_entries"
+    __table_args__ = (UniqueConstraint("tournament_id", "profile_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tournament_id: Mapped[int] = mapped_column(ForeignKey("tournaments.id", ondelete="CASCADE"), index=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(10), default="applied")
+    weight_class: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    note: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+    profile: Mapped[Profile] = relationship(lazy="joined")
+
+
+class TournamentResult(Base):
+    """Результат бойца зала на турнире: место (1–3 — медаль, 0 — участие), категория, фото."""
+    __tablename__ = "tournament_results"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tournament_id: Mapped[int] = mapped_column(ForeignKey("tournaments.id", ondelete="CASCADE"), index=True)
+    profile_id: Mapped[Optional[int]] = mapped_column(ForeignKey("profiles.id", ondelete="SET NULL"), index=True)
+    fighter_name: Mapped[str] = mapped_column(String(120))  # снимок имени: профиль могут удалить
+    place: Mapped[int] = mapped_column(Integer, default=0)
+    category: Mapped[str] = mapped_column(String(80), default="", server_default="")  # «до 70 кг, юниоры»
+    photo_url: Mapped[Optional[str]] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+    tournament: Mapped[Tournament] = relationship(lazy="joined")

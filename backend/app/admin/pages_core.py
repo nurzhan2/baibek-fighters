@@ -14,6 +14,7 @@ from app.db import get_session
 from app.models import (Attendance, ClassRating, Membership, Profile, Section, Staff, StreakState, Trainer, User)
 from app.security import verify_password
 from app.services import ratelimit, totp
+from app.services import ratings as ratings_svc
 from app.services.attendance import check_in
 from app.services.audit import audit
 from app.services.memberships import effective_status, membership_query
@@ -203,17 +204,26 @@ async def journal(request: Request, day: date | None = None, section_id: int | N
     if allowed is not None:
         q = q.where(Attendance.section_id.in_(allowed or [0]))
     items = (await session.execute(q)).scalars().all()
-    ratings = {r.attendance_id: r for r in (await session.execute(select(ClassRating).where(
-        ClassRating.attendance_id.in_([a.id for a in items] or [0])))).scalars()}
-    rq = select(ClassRating).order_by(ClassRating.id.desc()).limit(30)
-    if allowed is not None:
-        rq = rq.where(ClassRating.section_id.in_(allowed or [0]))
-    recent = (await session.execute(rq)).scalars().all()
+    # s18: оценки анонимны — кто и что поставил, видит только владелец (здесь и в аналитике «Тренеры»);
+    # тренер видит свой средний балл, администратор — средние по тренерам
+    full = staff.role == "owner"
+    ratings, recent, summaries = {}, [], []
+    if full:
+        ratings = {r.attendance_id: r for r in (await session.execute(select(ClassRating).where(
+            ClassRating.attendance_id.in_([a.id for a in items] or [0])))).scalars()}
+        recent = (await session.execute(select(ClassRating).order_by(ClassRating.id.desc()).limit(30))).scalars().all()
+    else:
+        tq = select(Trainer).where(Trainer.active.is_(True)).order_by(Trainer.sort, Trainer.id)
+        if staff.role == "trainer":
+            tq = tq.where(Trainer.id == (staff.trainer_id or 0))
+        for t in (await session.execute(tq)).scalars():
+            summaries.append((t, await ratings_svc.trainer_summary(session, t.id)))
     names = {p.id: p.name for p in (await session.execute(select(Profile).where(
         Profile.id.in_([r.profile_id for r in recent] or [0])))).scalars()}
     snames = {s.id: s.name for s in sections}
     return await render(request, "journal.html", staff, session, active="journal", day=day, items=items,
-                        sections=sections, section_id=section_id, ratings=ratings, recent=recent,
+                        sections=sections, section_id=section_id, ratings=ratings, recent=recent, full=full,
+                        summaries=summaries,
                         names=names, snames=snames, prev=day - timedelta(days=1), nxt=day + timedelta(days=1))
 
 

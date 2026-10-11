@@ -4,15 +4,16 @@ from datetime import date
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.deps import api_error, current_user, own_profile
 from app.models import (Achievement, Attendance, ClassRating, Profile, Section, StreakState, User,
                         UserAchievement)
-from app.services import achievements, app_settings
+from app.services import achievements, app_settings, ratings
 from app.services.streaks import recalculate, streak_dict
-from app.timeutil import local_today, to_local
+from app.timeutil import local_today, now_utc, to_local
 
 router = APIRouter(tags=["activity"])
 
@@ -37,23 +38,39 @@ class RatingBody(BaseModel):
     comment: str = Field("", max_length=500)
 
 
-@router.post("/attendances/{attendance_id}/rating", status_code=201)
-async def rate(attendance_id: int, body: RatingBody, user: User = Depends(current_user),
-               session: AsyncSession = Depends(get_session)):
+async def _own_attendance(session: AsyncSession, user: User, attendance_id: int) -> Attendance:
     a = (await session.execute(select(Attendance).join(Profile, Profile.id == Attendance.profile_id).where(
         Attendance.id == attendance_id, Profile.user_id == user.id))).scalar_one_or_none()
     if a is None:
         raise api_error(404, "attendance_not_found", "Посещение не найдено")
+    return a
+
+
+@router.post("/attendances/{attendance_id}/rating", status_code=201)
+async def rate(attendance_id: int, body: RatingBody, user: User = Depends(current_user),
+               session: AsyncSession = Depends(get_session)):
+    a = await _own_attendance(session, user, attendance_id)
     if (await session.execute(select(ClassRating.id).where(ClassRating.attendance_id == a.id))).first():
         raise api_error(409, "already_rated", "Тренировка уже оценена")
-    trainer_id = None
-    if a.slot_id:
-        from app.models import ScheduleSlot
-        slot = await session.get(ScheduleSlot, a.slot_id)
-        trainer_id = slot.trainer_id if slot else None
+    trainer = await ratings.trainer_for(session, a)  # с учётом замены тренера на дату (s18)
     session.add(ClassRating(attendance_id=a.id, profile_id=a.profile_id, section_id=a.section_id,
-                            trainer_id=trainer_id, stars=body.stars, comment=body.comment))
-    await session.commit()
+                            trainer_id=trainer.id if trainer else None, stars=body.stars, comment=body.comment.strip()))
+    try:
+        await session.commit()
+    except IntegrityError:  # двойной тап: вторая оценка упёрлась в уникальный attendance_id
+        await session.rollback()
+        raise api_error(409, "already_rated", "Тренировка уже оценена")
+    return {"ok": True}
+
+
+@router.post("/attendances/{attendance_id}/rating/dismiss")
+async def dismiss_rating(attendance_id: int, user: User = Depends(current_user),
+                         session: AsyncSession = Depends(get_session)):
+    """Клиент закрыл карточку «Как прошла тренировка?» — больше о этом занятии не спрашиваем (s18)."""
+    a = await _own_attendance(session, user, attendance_id)
+    if a.rating_dismissed_at is None:
+        a.rating_dismissed_at = now_utc()
+        await session.commit()
     return {"ok": True}
 
 

@@ -25,6 +25,7 @@ KINDS: dict[str, tuple[str, frozenset[str]]] = {
     "payment_failed": ("Сбой оплаты", frozenset({"owner", "admin"})),
     "cancel": ("Отмена занятия", frozenset({"owner", "admin", "trainer"})),
     "report": ("Ежедневный отчёт", frozenset({"owner", "admin", "trainer"})),
+    "tournament": ("Заявка на турнир («я участвую»)", frozenset({"owner", "admin", "trainer"})),
 }
 LINK_TTL = timedelta(minutes=15)
 MAX_ATTEMPTS = 6

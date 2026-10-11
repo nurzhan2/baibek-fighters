@@ -1,0 +1,20 @@
+<form method="post" action="/admin/tournaments/save"><input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if t %}<input type="hidden" name="id" value="{{ t.id }}">{% endif %}
+  <div class="row"><div><label>Название</label><input name="name" maxlength="160" required value="{{ t.name if t else '' }}" placeholder="Открытый чемпионат Алматы по ММА"></div>
+    <div><label>Название (каз., необязательно)</label><input name="name_kk" maxlength="160" value="{{ t.name_kk if t else '' }}"></div></div>
+  <div class="row">
+    <div class="auto"><label>Дата</label><input type="date" name="date" required value="{{ t.date.isoformat() if t else '' }}"></div>
+    <div class="auto"><label>До (если несколько дней)</label><input type="date" name="date_end" value="{{ t.date_end.isoformat() if t and t.date_end else '' }}"></div>
+    <div class="auto"><label>Заявки «я участвую» до</label><input type="date" name="apply_until" value="{{ t.apply_until.isoformat() if t and t.apply_until else '' }}"></div>
+    <div><label>Город</label><input name="city" maxlength="80" value="{{ t.city if t else '' }}" placeholder="Алматы"></div>
+  </div>
+  <div class="row">
+    <div><label>Дисциплина</label><input name="discipline" maxlength="80" value="{{ t.discipline if t else '' }}" placeholder="ММА, бокс, грэпплинг…"></div>
+    <div><label>Секция зала (кому показывать первым, чей тренер получит заявки)</label><select name="section_id"><option value="">—</option>{% for s in sections %}<option value="{{ s.id }}" {{ 'selected' if t and t.section_id == s.id }}>{{ s.name }}</option>{% endfor %}</select></div>
+    <div><label>Ссылка на положение / страницу турнира</label><input name="link_url" maxlength="300" value="{{ t.link_url or '' if t else '' }}" placeholder="https://…"></div>
+  </div>
+  <div class="grid g2"><div><label>Описание (рус.)</label><textarea name="description" rows="3" maxlength="4000" placeholder="Весовые категории, взвешивание, взнос, что взять с собой">{{ t.description if t else '' }}</textarea></div>
+    <div><label>Описание (каз.)</label><textarea name="description_kk" rows="3" maxlength="4000">{{ t.description_kk if t else '' }}</textarea></div></div>
+  <div class="row" style="margin-top:8px"><label class="chk auto"><input type="checkbox" name="active" {{ 'checked' if not t or t.active }}> Показывать в приложении</label>
+    <div class="auto"><button>Сохранить</button></div></div>
+</form>

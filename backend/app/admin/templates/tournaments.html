@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Соревнования{% endblock %}
+{% block content %}
+<h1>Соревнования</h1>
+<p class="muted">Календарь турниров для раздела «Соревнования» в приложении. Клиенты нажимают «Я участвую» — заявка приходит сюда (и тренеру в Telegram); подтвердите, кто едет. После турнира внесите результаты — они появятся на доске зала, а медали — в ачивках бойца. Приложение показывает только то, что внесено здесь.</p>
+
+{% macro trow(t) %}
+<tr><td>{{ t.date|d }}{% if t.date_end %} – {{ t.date_end|d }}{% endif %}</td>
+  <td><a class="link" href="/admin/tournaments/{{ t.id }}"><b>{{ t.name }}</b></a>{% if not t.active %} <span class="pill expired">скрыт</span>{% endif %}</td>
+  <td>{{ t.city or '—' }}</td><td>{{ t.discipline or (t.section.name if t.section else '—') }}</td>
+  <td>{{ going.get(t.id, 0) }}{% if pending.get(t.id) %} <span class="pill new">+{{ pending[t.id] }} заявк{{ 'а' if pending[t.id] == 1 else 'и' }}</span>{% endif %}</td>
+  <td>{{ results.get(t.id, 0) }}</td></tr>
+{% endmacro %}
+
+<div class="card"><h2>Ближайшие</h2><div class="tablewrap"><table>
+  <tr><th>Дата</th><th>Турнир</th><th>Город</th><th>Дисциплина</th><th>Едут</th><th>Результаты</th></tr>
+  {% for t in upcoming %}{{ trow(t) }}{% else %}<tr><td colspan="6" class="muted">Нет запланированных турниров</td></tr>{% endfor %}
+</table></div></div>
+
+{% if past %}<div class="card"><h2>Прошедшие</h2><div class="tablewrap"><table>
+  <tr><th>Дата</th><th>Турнир</th><th>Город</th><th>Дисциплина</th><th>Ездили</th><th>Результаты</th></tr>
+  {% for t in past %}{{ trow(t) }}{% endfor %}
+</table></div></div>{% endif %}
+
+<div class="card"><h2>Новый турнир</h2>{% include "_tournament_form.html" %}</div>
+{% endblock %}

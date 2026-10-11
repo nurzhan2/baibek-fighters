@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Подарочные абонементы{% endblock %}
+{% block content %}
+<h1>Подарочные абонементы</h1>
+<p class="muted">Клиент покупает тариф в подарок в приложении («Тарифы → Подарить») и отправляет получателю код или ссылку. Получатель активирует код в своём приложении — абонемент начинается со дня активации. Срок на активацию — в «Настройках» ({{ cfg.get('gift_activation_days', 90) }} дн.). Неактивированный подарок можно продлить на 30 дней или отменить (деньги покупателю возвращаются вручную).</p>
+<div class="tabs">
+  <a href="?status=all" class="{{ 'on' if status == 'all' }}">Все</a>
+  {% for k in ['active', 'redeemed', 'expired', 'cancelled'] %}<a href="?status={{ k }}" class="{{ 'on' if status == k }}">{{ status_ru[k]|capitalize }} · {{ counts[k] }}</a>{% endfor %}
+</div>
+<div class="card"><div class="tablewrap"><table>
+  <tr><th>Куплен</th><th>Код</th><th>Тариф</th><th>Сумма</th><th>Покупатель</th><th>Получатель</th><th>Поздравление</th><th>Статус</th><th></th></tr>
+  {% for g, buyer, st in items %}<tr>
+    <td>{{ g.created_at|dt }}</td><td><b>{{ g.code }}</b></td><td>{{ g.plan_name }}</td><td>{{ g.amount|money }}</td>
+    <td>{{ buyer or '—' }}</td><td>{{ g.recipient_name }}<div class="muted" style="font-size:12px"><a class="link" href="tel:{{ g.recipient_phone }}">{{ g.recipient_phone }}</a></div></td>
+    <td style="font-size:13px;max-width:220px">{{ g.message|truncate(120) }}</td>
+    <td><span class="pill {{ 'active' if st == 'active' else ('expired' if st in ('expired', 'cancelled') else '') }}">{{ status_ru[st] }}</span>
+      <div class="muted" style="font-size:12px">{% if st == 'redeemed' %}{{ g.redeemed_at|dt }}{% elif st in ('active', 'expired') %}до {{ g.expires_on|d }}{% endif %}</div></td>
+    <td>{% if st in ('active', 'expired') %}
+      <form method="post" action="/admin/gifts/{{ g.id }}/extend" style="margin-bottom:4px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">+30 дней</button></form>
+      <form method="post" action="/admin/gifts/{{ g.id }}/cancel" onsubmit="return confirm('Отменить подарок {{ g.code }}? Код перестанет работать.')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Отменить</button></form>
+    {% endif %}</td>
+  </tr>{% else %}<tr><td colspan="9" class="muted">Подарков пока нет</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

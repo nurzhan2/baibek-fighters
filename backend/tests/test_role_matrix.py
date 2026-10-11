@@ -26,7 +26,7 @@ PUBLIC_API = {
 # публичный сайт зала (s16) — точные адреса: новый публичный маршрут сайта нужно добавить сюда осознанно
 PUBLIC_SITE = {"/", "/kk", "/trial", "/robots.txt", "/sitemap.xml", "/favicon.ico", "/apple-touch-icon.png"}
 # публичные страницы без API-префикса
-PUBLIC_OTHER_PREFIXES = ("/legal", "/webhooks", "/health", "/privacy", "/terms", "/offer", "/uploads", "/admin", "/docs",
+PUBLIC_OTHER_PREFIXES = ("/legal", "/gift/", "/webhooks", "/health", "/privacy", "/terms", "/offer", "/uploads", "/admin", "/docs",
                          "/openapi", "/redoc")
 
 
@@ -116,6 +116,7 @@ STAFF_PERM = {
     ("POST", "/api/v1/staff/clients"): "clients_create", ("POST", "/api/v1/staff/clients/{pid}/children"): "clients_create",
     ("GET", "/api/v1/staff/plans"): "sell", ("POST", "/api/v1/staff/sales"): "sell",
     ("POST", "/api/v1/staff/classes/{slot_id}/mark"): "checkin",
+    ("POST", "/api/v1/staff/promo/check"): "sell",
 }
 # корректные тела: проверка права идёт внутри обработчика, после разбора тела, — с невалидным телом получили бы 422, а не 403
 STAFF_BODY = {
@@ -124,6 +125,7 @@ STAFF_BODY = {
     "/api/v1/staff/clients/{pid}/children": {"name": "Тест"},
     "/api/v1/staff/sales": {"profile_id": 1, "plan_id": 1, "method": "cash", "request_id": "req-00000001"},
     "/api/v1/staff/classes/{slot_id}/mark": {"profile_ids": [1]},
+    "/api/v1/staff/promo/check": {"code": "TEST10", "plan_id": 1},
 }
 
 

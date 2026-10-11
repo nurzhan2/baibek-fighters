@@ -78,12 +78,15 @@ async def create_membership(
 async def record_sale(
     session: AsyncSession, profile: Profile, plan: Plan, *, method: str, amount: int | None = None,
     staff_id: int | None = None, status: str = "paid", external_id: str | None = None,
+    promo_id: int | None = None, discount: int = 0, gift_id: int | None = None,
 ) -> tuple[Payment, Membership | None]:
-    """Платёж + (если оплачен) абонемент. Единая точка для онлайн-оплаты и ручной продажи."""
+    """Платёж + (если оплачен) абонемент. Единая точка для онлайн-оплаты и ручной продажи.
+    gift_id — платёж за подарок (s18): абонемент появится, когда получатель активирует код."""
     payment = Payment(
         user_id=profile.user_id, profile_id=profile.id, plan_id=plan.id,
         amount=plan.price if amount is None else amount, method=method, status=status,
         external_id=external_id, staff_id=staff_id, section_ids=list(plan.section_ids),
+        promo_id=promo_id, discount=max(0, discount), gift_id=gift_id,
     )
     session.add(payment)
     await session.flush()
@@ -93,8 +96,15 @@ async def record_sale(
     return payment, membership
 
 
-async def fulfil_payment(session: AsyncSession, payment: Payment, profile: Profile, plan: Plan) -> Membership:
+async def fulfil_payment(session: AsyncSession, payment: Payment, profile: Profile, plan: Plan) -> Membership | None:
     from app.services.referrals import reward_referrer_on_first_purchase  # избегаем цикла
+    if payment.gift_id:  # подарок: оплачено, абонемент создаст получатель при активации кода
+        from app.services.gifts import on_paid
+        payment.status = "paid"
+        payment.paid_at = now_utc()
+        await on_paid(session, payment)
+        await reward_referrer_on_first_purchase(session, profile.user_id)
+        return None
     membership = await create_membership(session, profile, plan)
     payment.membership_id = membership.id
     payment.status = "paid"

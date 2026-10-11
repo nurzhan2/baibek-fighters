@@ -155,6 +155,13 @@ async def check_in(
     for a in new_ach:
         await notify(session, user.id, "achievement", f"Новая ачивка: {a.title}", a.description,
                      profile_id=profile.id, data={"achievement": a.code}, dedupe=f"ach:{profile.id}:{a.code}")
+    if profile.is_child:  # s18: семейный аккаунт — родитель видит, что ребёнок дошёл до тренировки
+        left = "∞" if chosen.visits_left is None else chosen.visits_left
+        await notify(session, user.id, "child_visit",
+                     *notif_text(cfg, "child_visit", lang=user.lang or "ru", name=(profile.name or "").split(" ")[0],
+                                 section=section.name, time=f"{to_local(now):%H:%M}", left=left),
+                     profile_id=profile.id, data={"profile_id": profile.id, "attendance_id": att.id},
+                     dedupe=f"child_visit:{att.id}")
 
     return _result(
         "ok", profile=brief, section=sec_brief, attendance_id=att.id, method=method,

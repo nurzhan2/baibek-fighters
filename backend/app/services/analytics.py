@@ -213,14 +213,30 @@ async def money(session: AsyncSession, f: Filters) -> dict:
     t_days = Table("money_days", "Выручка по дням", [("День", "date"), ("Выручка", "money")],
                    rows=[[d, int(by_day.get(d, 0))] for d in days])
     ai_econ, t_ai = await ai_economy(session, f, int(ai))
+    # s18: промокоды и подарки — сколько продано по коду, выручка и сколько отдали скидкой
+    t_promo = Table("money_promos", "Промокоды", [("Код", "text"), ("Продаж", "int"), ("Выручка", "money"),
+                                                 ("Скидка", "money"), ("Новых клиентов", "int")],
+                    note="«Новых клиентов» — для кого покупка по коду стала первой оплатой.")
+    for code, cnt, v, disc, first in await _all(session, f"""
+        SELECT pc.code, count(*), sum(p.amount), sum(p.discount),
+               count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM payments q WHERE q.user_id = p.user_id
+                   AND q.status = 'paid' AND q.paid_at < p.paid_at AND q.method <> ALL(CAST(:ai AS text[]))))
+        FROM payments p JOIN promo_codes pc ON pc.id = p.promo_id WHERE {paid} GROUP BY 1 ORDER BY 3 DESC""",
+                                               **p, ai=AI_METHODS):
+        t_promo.rows.append([code, cnt, int(v or 0), int(disc or 0), first])
+    gifts_n, gifts_sum = await _one(session, f"SELECT count(*), coalesce(sum(p.amount), 0) FROM payments p "
+                                             f"WHERE {paid} AND p.gift_id IS NOT NULL", **p)
+    promo_disc = sum(r[3] for r in t_promo.rows)
     return {
+        "promo": {"count": sum(r[1] for r in t_promo.rows), "discount": promo_disc, "gifts": gifts_n,
+                  "gifts_sum": int(gifts_sum)},
         "total": int(total), "count": n, "avg": avg, "ai": int(ai), "ai_econ": ai_econ,
         "prev_total": int(ptotal), "prev_count": pn, "prev_avg": pavg,
         "d_total": delta(total, ptotal), "d_count": delta(n, pn), "d_avg": delta(avg, pavg),
         "chart_days": {"labels": [d.strftime("%d.%m") for d in days], "values": [int(by_day.get(d, 0)) for d in days]},
         "chart_sections": {"labels": [r[0] for r in t_sec.rows], "values": [r[2] for r in t_sec.rows]},
         "chart_methods": {"labels": [r[0] for r in t_meth.rows], "values": [r[2] for r in t_meth.rows]},
-        "tables": [t_sec, t_plan, t_meth, t_staff, t_days, t_ai],
+        "tables": [t_sec, t_plan, t_meth, t_staff, t_days, t_ai, t_promo],
     }
 
 
@@ -486,7 +502,21 @@ async def trainers(session: AsyncSession, f: Filters) -> dict:
                        round(r[0], 2) if r else None, r[1] if r else 0])
         chart["labels"].append(name)
         chart["values"].append(v)
-    return {"tables": [t], "chart": chart}
+    # s18: оценки целиком — видит только владелец (тренер в журнале видит лишь свой средний балл)
+    tr = Table("trainer_ratings", "Оценки тренировок", [("Когда", "dt"), ("Тренер", "text"), ("Секция", "text"),
+                                                        ("Клиент", "text"), ("Оценка", "int"), ("Комментарий", "text")],
+               note="Клиент ставит 1–5 звёзд через час после отметки. Тренеру имена и комментарии не показываются.")
+    rq = f"""SELECT r.created_at, coalesce(t.name, '—'), s.name, pr.name, r.stars, r.comment, pr.id
+        FROM class_ratings r LEFT JOIN trainers t ON t.id = r.trainer_id JOIN sections s ON s.id = r.section_id
+        JOIN profiles pr ON pr.id = r.profile_id
+        WHERE r.created_at >= :a AND r.created_at < :b AND {_scope('r.section_id = ANY(CAST(:secs AS integer[]))')}"""
+    if f.trainer_id:
+        rq += " AND r.trainer_id = :tid"
+    rows_r = await _all(session, rq + " ORDER BY r.created_at DESC LIMIT 500", **p, **({"tid": f.trainer_id} if f.trainer_id else {}))
+    tr.rows = [[r[0], r[1], r[2], r[3] or "—", r[4], r[5]] for r in rows_r]
+    tr.links = [f"/admin/clients/{r[6]}" for r in rows_r]
+    tr.link_col = 3
+    return {"tables": [t, tr], "chart": chart}
 
 
 # ---------- воронка ----------

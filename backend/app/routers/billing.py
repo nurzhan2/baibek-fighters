@@ -4,7 +4,7 @@ import hmac
 import json
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +15,7 @@ from app.models import Membership, Payment, Plan, Profile, User
 
 IAP_METHODS = ("apple_iap", "google_iap")
 from app.services.memberships import membership_dict, membership_query, profile_memberships, record_sale
+from app.services import promos
 from app.services.payments import ProviderUnavailable, get_provider
 from app.timeutil import local_today
 
@@ -36,6 +37,7 @@ def plan_dict(p: Plan) -> dict:
 def payment_dict(p: Payment) -> dict:
     return {"id": p.id, "profile_id": p.profile_id, "plan_id": p.plan_id, "plan_name": p.plan.name if p.plan else None,
             "membership_id": p.membership_id, "amount": p.amount, "method": p.method, "status": p.status,
+            "discount": p.discount or 0, "promo": bool(p.promo_id), "gift": bool(p.gift_id),
             "created_at": p.created_at.isoformat(), "paid_at": p.paid_at.isoformat() if p.paid_at else None}
 
 
@@ -74,6 +76,41 @@ class PurchaseBody(BaseModel):
     plan_id: int
     profile_id: int | None = None
     provider: str | None = None  # mock / kaspi / freedompay; по умолчанию из .env
+    promo_code: str | None = Field(None, max_length=32)  # s18
+
+
+class PromoCheckBody(BaseModel):
+    code: str = Field(max_length=32)
+    plan_id: int
+
+
+async def price_for(session: AsyncSession, user: User, plan: Plan, promo_code: str | None, *,
+                    lock: bool = False) -> dict:
+    """Итоговая цена для клиента: реферальная скидка первой покупки и промокод не суммируются — берётся лучшая.
+    Неверный промокод — ошибка (клиент ввёл его явно и должен узнать, что он не сработал)."""
+    ref_amount = plan.price
+    if user.discount_percent:
+        ref_amount = plan.price * (100 - max(0, min(100, user.discount_percent))) // 100
+    res = {"price": plan.price, "amount": ref_amount, "discount": plan.price - ref_amount,
+           "applied": "referral" if ref_amount < plan.price else None, "promo": None, "promo_id": None}
+    if promo_code and promos.normalize(promo_code):
+        q = await promos.quote(session, promo_code, plan, user.id, lock=lock)
+        res["promo"] = q.as_dict()
+        if q.amount <= ref_amount:
+            res.update(amount=q.amount, discount=q.discount, applied="promo", promo_id=q.promo.id)
+    return res
+
+
+@router.post("/promo/check")
+async def promo_check(body: PromoCheckBody, user: User = Depends(current_user),
+                      session: AsyncSession = Depends(get_session)):
+    """Проверка промокода при оформлении: итоговая сумма или ошибка promo_* (§5 API)."""
+    plan = await session.get(Plan, body.plan_id)
+    if plan is None or not plan.active:
+        raise api_error(404, "plan_not_found", "Тариф не найден")
+    res = await price_for(session, user, plan, body.code)
+    res.pop("promo_id")
+    return res
 
 
 @router.post("/payments", status_code=201)
@@ -94,10 +131,9 @@ async def purchase(body: PurchaseBody, user: User = Depends(current_user),
     # строка пользователя блокируем: две параллельные покупки иначе обе получили бы скидку и дважды наградили пригласившего
     await session.execute(select(User.id).where(User.id == user.id).with_for_update())
     await session.refresh(user)
-    amount = plan.price
-    if user.discount_percent:
-        amount = plan.price * (100 - max(0, min(100, user.discount_percent))) // 100
-    payment, _ = await record_sale(session, profile, plan, method=provider.name, amount=amount, status="pending")
+    price = await price_for(session, user, plan, body.promo_code, lock=True)
+    payment, _ = await record_sale(session, profile, plan, method=provider.name, amount=price["amount"],
+                                   status="pending", promo_id=price["promo_id"], discount=price["discount"])
     try:
         result = await provider.create(payment)
     except ProviderUnavailable as e:

@@ -23,7 +23,8 @@
 </div>
 <div class="grid g2">{{ m.table(d.tables[1]) }}{{ m.table(d.tables[2]) }}</div>
 <div class="grid g2">{{ m.table(d.tables[3]) }}{{ m.table(d.tables[4], tall=True) }}</div>
-<div class="grid g2">{{ m.table(d.tables[5]) }}</div>
+<div class="grid g2">{{ m.table(d.tables[5]) }}{{ m.table(d.tables[6]) }}</div>
+<p class="muted" style="font-size:13px">Промокодами за период: {{ d.promo.count }} продаж, скидок на {{ d.promo.discount|money }}. Подарочных абонементов куплено: {{ d.promo.gifts }} на {{ d.promo.gifts_sum|money }} (выручка — в день оплаты, абонемент появляется при активации).</p>
 <p class="muted note">Сравнение — с предыдущим периодом такой же длины. Платёж за комбо-абонемент делится между секциями поровну.</p>
 {% endblock %}
 {% block tab_scripts %}<script>

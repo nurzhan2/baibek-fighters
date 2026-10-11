@@ -170,8 +170,29 @@ NOTIF_TEMPLATES: list[tuple[str, str, str, str, str]] = [
     ("schedule_change", "Занятие изменено на дату", "Изменение в расписании",
      "{section}, {date}: {change}", "{section} {date} {change}"),
     ("schedule", "Изменение недельного расписания", "Изменение расписания", "{section}: {slot}", "{section} {slot}"),
+    # s18: поздравление (только поздравление, без скидки — решение заказчика 11.10) и посещения детей
+    ("birthday", "День рождения клиента (утром, пуш и карточка на главной)", "С днём рождения, {name}! 🎉",
+     "Команда {gym} поздравляет тебя! Здоровья, сил и новых побед — на ринге и в жизни.", "{name} {age} {gym}"),
+    ("birthday_child", "День рождения ребёнка (родителю)", "Сегодня день рождения у {name}! 🎉",
+     "Команда {gym} поздравляет {name} и желает здоровья, смелости и новых побед. Ждём на тренировке!",
+     "{name} {age} {gym}"),
+    ("child_visit", "Ребёнок отметился на тренировке (родителю)", "{name} на тренировке",
+     "{section}, отметка в {time}. Осталось посещений: {left}", "{name} {section} {time} {left}"),
 ]
 NOTIF_KINDS = {k for k, *_ in NOTIF_TEMPLATES}
+# казахские тексты по умолчанию (пусто — русский); зал может задать свои в «Шаблонах уведомлений»
+NOTIF_KK: dict[str, tuple[str, str]] = {
+    "low_visits": ("Сабақ аз қалды", "«{plan}» абонементі бойынша {left} сабақ қалды"),
+    "ending": ("Абонемент жақында бітеді", "«{plan}»: қалған күн — {days}"),
+    "expired": ("Абонемент бітті", "«{plan}» бітті. Жаттығуды жалғастыру үшін ұзартыңыз"),
+    "class": ("Жаттығу жақында", "Басталуы {time}"),
+    "inactive": ("Сені сағындық!", "Залда {days} күн болмадың. Қайту уақыты келді"),
+    "birthday": ("Туған күніңмен, {name}! 🎉",
+                 "{gym} командасы құттықтайды! Денсаулық, күш және рингте де, өмірде де жаңа жеңістер."),
+    "birthday_child": ("Бүгін {name} туған күні! 🎉",
+                       "{gym} командасы {name} құттықтап, денсаулық, батылдық және жаңа жеңістер тілейді. Жаттығуда күтеміз!"),
+    "child_visit": ("{name} жаттығуда", "{section}, белгі {time}. Қалған сабақ: {left}"),
+}
 
 
 class _SafeDict(dict):
@@ -179,13 +200,19 @@ class _SafeDict(dict):
         return "{" + key + "}"
 
 
-def notif_text(cfg: dict[str, Any], kind: str, **values: Any) -> tuple[str, str]:
-    """Заголовок и текст уведомления по шаблону из админки (или по умолчанию)."""
+def notif_text(cfg: dict[str, Any], kind: str, *, lang: str = "ru", **values: Any) -> tuple[str, str]:
+    """Заголовок и текст уведомления по шаблону из админки (или по умолчанию). lang=kk — казахский шаблон,
+    если он есть (свой из админки → встроенный казахский → русский)."""
     default = next((t for t in NOTIF_TEMPLATES if t[0] == kind), None)
     title, body = (default[2], default[3]) if default else ("", "")
     custom = (cfg.get("notif_templates") or {}).get(kind) or {}
     title = (custom.get("title") or "").strip() or title
     body = (custom.get("body") or "").strip() or body
+    if lang == "kk":
+        kk_t, kk_b = NOTIF_KK.get(kind, ("", ""))
+        title = (custom.get("title_kk") or "").strip() or kk_t or title
+        body = (custom.get("body_kk") or "").strip() or kk_b or body
+    values.setdefault("gym", cfg.get("gym_name") or "")
     vals = _SafeDict({k: "" if v is None else str(v) for k, v in values.items()})
 
     def fmt(t: str) -> str:

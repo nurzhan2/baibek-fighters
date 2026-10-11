@@ -10,17 +10,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.db import get_session
 from app.deps import api_error, current_user, own_profile
-from app.models import (AiChatMessage, AiPlan, Attendance, Booking, ClassRating, DeviceToken, FoodEntry, News,
+from app.models import (AiChatMessage, AiPlan, Attendance, Booking, ClassRating, DeviceToken, FoodEntry, Gift, News,
                         Notification, Profile, StreakState, TrainerNote, TrialRequest, User, WeightLog)
 from app.routers.schedule import booked_counts, slot_item
 from app.security import QR_TTL_SECONDS, make_qr_token
-from app.services import account_export, achievements, app_settings, legal
+from app.services import account_export, achievements, app_settings, birthdays, legal, ratings
 from app.services.booking_cleanup import cancel_future_bookings
 from app.services.memberships import effective_status, membership_dict, profile_memberships
 from app.services.schedule import slot_start, slots_for_range
 from app.services.streaks import recalculate, streak_dict
 from app.services.uploads import remove_uploaded, save_image
-from app.timeutil import local_now, local_today, now_utc, week_start
+from app.timeutil import local_now, local_today, now_utc, to_local, week_start
 
 router = APIRouter(tags=["me"])
 
@@ -184,9 +184,7 @@ async def home(profile_id: int | None = None, user: User = Depends(current_user)
     """Всё для главного экрана одним запросом."""
     p = await own_profile(session, user, profile_id)
     today, now = local_today(), local_now()
-    mems = await profile_memberships(session, p.id)
-    order = {"active": 0, "exhausted": 1, "expired": 2, "closed": 3}
-    mems.sort(key=lambda m: (order[effective_status(m, today)], m.ends_on or date.max))
+    mems = await _sorted_memberships(session, p.id, today)
     main = mems[0] if mems else None
 
     state = await session.get(StreakState, p.id)
@@ -201,16 +199,7 @@ async def home(profile_id: int | None = None, user: User = Depends(current_user)
              "trained": (wk + timedelta(days=i)) in days, "today": (wk + timedelta(days=i)) == today}
             for i in range(7)]
 
-    sec_ids = sorted({s for m in mems if effective_status(m, today) == "active" for s in m.section_ids}
-                     or set(p.section_ids or []))
-    next_class = None
-    if sec_ids:
-        for slot, d, cancelled in await slots_for_range(session, today, today + timedelta(days=7), section_ids=sec_ids):
-            if not cancelled and slot_start(slot, d) > now:
-                counts = await booked_counts(session, [(slot.id, d)])
-                next_class = slot_item(slot, d, False, counts.get((slot.id, d), 0))
-                next_class["minutes_until"] = int((slot_start(slot, d) - now).total_seconds() // 60)
-                break
+    next_class = await _next_class(session, p, mems, today, now)
 
     from app.routers.content import news_dict, published_news
     news = (await session.execute(published_news().limit(10))).scalars().all()
@@ -226,7 +215,73 @@ async def home(profile_id: int | None = None, user: User = Depends(current_user)
         "news": [news_dict(n) for n in news],
         "unread_notifications": unread,
         "total_visits": total,
+        # s18: праздничная карточка (только поздравление), «Как прошла тренировка?» через ~1 ч после отметки,
+        # неактивированные подарки на номер клиента
+        "birthday": await birthdays.home_card(session, user, p, today),
+        "rate_prompt": await ratings.pending_prompt(session, p.id, now),
+        "gifts_received": await _gifts_waiting(session, user, today),
     }
+
+
+async def _sorted_memberships(session: AsyncSession, profile_id: int, today: date) -> list:
+    """«Главный» абонемент первым: активный с ближайшим окончанием → без посещений → истёкший."""
+    mems = await profile_memberships(session, profile_id)
+    order = {"active": 0, "exhausted": 1, "expired": 2, "closed": 3}
+    mems.sort(key=lambda m: (order[effective_status(m, today)], m.ends_on or date.max))
+    return mems
+
+
+async def _next_class(session: AsyncSession, p: Profile, mems: list, today: date, now: datetime) -> dict | None:
+    sec_ids = sorted({s for m in mems if effective_status(m, today) == "active" for s in m.section_ids}
+                     or set(p.section_ids or []))
+    if not sec_ids:
+        return None
+    for slot, d, cancelled in await slots_for_range(session, today, today + timedelta(days=7), section_ids=sec_ids):
+        if not cancelled and slot_start(slot, d) > now:
+            counts = await booked_counts(session, [(slot.id, d)])
+            item = slot_item(slot, d, False, counts.get((slot.id, d), 0))
+            item["minutes_until"] = int((slot_start(slot, d) - now).total_seconds() // 60)
+            return item
+    return None
+
+
+async def _gifts_waiting(session: AsyncSession, user: User, today: date) -> int:
+    return (await session.execute(select(func.count()).select_from(Gift).where(
+        Gift.recipient_phone == user.phone, Gift.status == "active", Gift.expires_on >= today,
+        (Gift.buyer_user_id.is_(None)) | (Gift.buyer_user_id != user.id)))).scalar_one()
+
+
+@router.get("/family")
+async def family(user: User = Depends(current_user), session: AsyncSession = Depends(get_session)):
+    """Семья (s18): все профили аккаунта на одном экране — абонемент, посещения, ближайшее занятие каждого."""
+    today, now = local_today(), local_now()
+    profiles = (await session.execute(select(Profile).where(Profile.user_id == user.id, Profile.deleted_at.is_(None))
+                                      .order_by(Profile.is_child, Profile.id))).scalars().all()
+    month_start = today.replace(day=1)
+    items = []
+    for p in profiles:
+        mems = await _sorted_memberships(session, p.id, today)
+        state = await session.get(StreakState, p.id)
+        if state is None or state.calculated_on != today:
+            state = await recalculate(session, p.id, today)
+        last = (await session.execute(select(Attendance).where(Attendance.profile_id == p.id)
+                                      .order_by(Attendance.checked_at.desc()).limit(1))).scalars().first()
+        month = (await session.execute(select(func.count()).select_from(Attendance).where(
+            Attendance.profile_id == p.id, Attendance.date >= month_start))).scalar_one()
+        items.append({
+            "profile": profile_dict(p),
+            "membership": membership_dict(mems[0], today) if mems else None,
+            "memberships_count": len(mems),
+            "streak": streak_dict(state),
+            "next_class": await _next_class(session, p, mems, today, now),
+            "visits_month": month,
+            "last_visit": None if last is None else {
+                "date": last.date.isoformat(), "checked_at": to_local(last.checked_at).isoformat(),
+                "section": {"id": last.section.id, "name": last.section.name, "color": last.section.color}},
+            "checked_in_today": last is not None and last.date == today,
+        })
+    await session.commit()  # пересчитанный стрик
+    return {"items": items}
 
 
 class ConsentBody(BaseModel):

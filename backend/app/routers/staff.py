@@ -16,7 +16,7 @@ from app.deps import api_error
 from app.models import (Attendance, Membership, Payment, Plan, Profile, ScheduleSlot, Section, Staff,
                         TrainerNote, User, UserAchievement)
 from app.security import STAFF_ACCESS, STAFF_REFRESH, create_staff_tokens, decode_token, verify_password
-from app.services import achievements, ratelimit
+from app.services import achievements, promos, ratelimit
 from app.services.attendance import check_in
 from app.services.audit import audit
 from app.services.memberships import effective_status, membership_dict, profile_memberships, record_sale
@@ -399,6 +399,26 @@ class SaleBody(BaseModel):
     amount: int | None = Field(None, ge=0, le=10_000_000)
     comment: str = Field("", max_length=200)
     request_id: str = Field(min_length=8, max_length=64)  # повтор той же продажи не создаёт второй платёж
+    promo_code: str | None = Field(None, max_length=32)  # s18: сумму со скидкой считает сервер, amount игнорируется
+
+
+class StaffPromoBody(BaseModel):
+    code: str = Field(max_length=32)
+    plan_id: int
+    profile_id: int | None = None  # с клиентом проверяются и лимиты «на человека» / «только новым»
+
+
+@router.post("/promo/check")
+async def staff_promo_check(body: StaffPromoBody, staff: Staff = Depends(current_staff_api),
+                            session: AsyncSession = Depends(get_session)):
+    need(staff, "sell")
+    plan = await session.get(Plan, body.plan_id)
+    if plan is None or not plan.active:
+        raise api_error(404, "plan_not_found", "Тариф не найден или выключен")
+    user_id = None
+    if body.profile_id is not None:
+        user_id = (await _client_or_404(session, staff, body.profile_id)).user_id
+    return (await promos.quote(session, body.code, plan, user_id)).as_dict()
 
 
 def _receipt(pay: Payment, plan_name: str | None, p: Profile, phone: str | None, staff_name: str | None,
@@ -408,7 +428,7 @@ def _receipt(pay: Payment, plan_name: str | None, p: Profile, phone: str | None,
         "created_at": to_local(pay.paid_at or pay.created_at or local_now()).isoformat(),
         "client": profile_brief(p, phone), "plan": plan_name,
         "amount": pay.amount, "method": pay.method, "comment": pay.comment or "", "staff": staff_name,
-        "membership": membership,
+        "membership": membership, "discount": pay.discount or 0, "promo": bool(pay.promo_id),
     }
 
 
@@ -441,12 +461,20 @@ async def staff_sale(body: SaleBody, staff: Staff = Depends(current_staff_api),
     plan = await session.get(Plan, body.plan_id)
     if plan is None or not plan.active:
         raise api_error(404, "plan_not_found", "Тариф не найден или выключен")
+    amount, promo_id, discount = body.amount, None, 0
+    if body.promo_code and promos.normalize(body.promo_code):
+        q = await promos.quote(session, body.promo_code, plan, p.user_id, lock=True)
+        amount, promo_id, discount = q.amount, q.promo.id, q.discount
+    elif amount is not None and amount < plan.price:
+        discount = plan.price - amount  # ручная скидка сотрудника — тоже видна в аналитике
     try:
-        pay, m = await record_sale(session, p, plan, method=body.method, amount=body.amount, staff_id=staff.id,
-                                  external_id=ext)
+        pay, m = await record_sale(session, p, plan, method=body.method, amount=amount, staff_id=staff.id,
+                                  external_id=ext, promo_id=promo_id, discount=discount)
         pay.comment = body.comment.strip()
+        promo_txt = f", промокод {promos.normalize(body.promo_code)}" if promo_id else ""
         audit(session, staff.id, "sale", f"profile:{p.id}",
-              f"{plan.name}, {pay.amount} ₸, {body.method}" + (f", {pay.comment}" if pay.comment else ""), source=SRC)
+              f"{plan.name}, {pay.amount} ₸, {body.method}{promo_txt}" + (f", {pay.comment}" if pay.comment else ""),
+              source=SRC)
         await notify(session, p.user_id, "membership", "Абонемент оформлен",
                      f"«{plan.name}» — спасибо, что вы с нами!", profile_id=p.id,
                      data={"membership_id": m.id} if m else None)

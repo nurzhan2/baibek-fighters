@@ -199,6 +199,58 @@ async def legal_doc(slug: str, request: Request, session: AsyncSession = Depends
     return templates.TemplateResponse(request, "doc.html", ctx)
 
 
+GIFT_TEXT = {
+    "ru": {"title": "Вам подарок!", "from": "От", "plan": "Абонемент", "code": "Код подарка",
+           "how": "Установите приложение зала, войдите по номеру телефона и откройте «Тарифы → Активировать подарок». "
+                  "Введите код — абонемент начнётся со дня активации.",
+           "until": "Активировать до", "redeemed": "Этот подарок уже активирован.",
+           "expired": "Срок активации подарка истёк — обратитесь в зал.", "missing": "Подарок не найден"},
+    "kk": {"title": "Сізге сыйлық!", "from": "Кімнен", "plan": "Абонемент", "code": "Сыйлық коды",
+           "how": "Зал қосымшасын орнатып, телефон нөмірі арқылы кіріңіз де, «Тарифтер → Сыйлықты белсендіру» бөлімін ашыңыз. "
+                  "Кодты енгізіңіз — абонемент белсендірілген күннен басталады.",
+           "until": "Белсендіру мерзімі", "redeemed": "Бұл сыйлық белсендірілген.",
+           "expired": "Сыйлықты белсендіру мерзімі өтті — залға хабарласыңыз.", "missing": "Сыйлық табылмады"},
+}
+
+
+@router.get("/gift/{code}")
+async def gift_page(code: str, request: Request, session: AsyncSession = Depends(get_session)):
+    """Ссылка из «Подарить абонемент» (s18): открытка для получателя — что подарили и как активировать в приложении.
+    Телефон получателя и сумму не показываем; страница не индексируется."""
+    from html import escape
+
+    from app.models import Gift
+    from app.services import gifts as gifts_svc
+    from app.services.app_config import brand_palette
+    lang = "kk" if request.query_params.get("lang") == "kk" else "ru"
+    t = GIFT_TEXT[lang]
+    g = (await session.execute(select(Gift).where(Gift.code == gifts_svc.normalize(code)))).scalar_one_or_none()
+    if g is None or g.status in ("pending", "cancelled"):
+        return not_found_page(request)
+    cfg = await app_settings.get_all(session)
+    status = gifts_svc.effective_status(g)
+    who = await gifts_svc.buyer_name(session, g)
+    parts = [f"<p><b>{t['plan']}:</b> {escape(g.plan_name)}</p>"]
+    if who:
+        parts.append(f"<p><b>{t['from']}:</b> {escape(who)}</p>")
+    if g.message:
+        parts.append(f"<blockquote>{escape(g.message)}</blockquote>")
+    if status == "active":
+        parts.append(f"<p>{t['code']}:</p><p class=\"display h2\" style=\"letter-spacing:2px\">{escape(g.code)}</p>")
+        parts.append(f"<p>{t['how']}</p><p class=\"sub small\">{t['until']} {g.expires_on:%d.%m.%Y}</p>")
+        stores = [(u, n) for u, n in ((cfg.get("site_app_store_url") or cfg.get("update_url_ios"), "App Store"),
+                                      (cfg.get("site_google_play_url") or cfg.get("update_url_android"), "Google Play")) if u]
+        if stores:
+            parts.append("<p>" + " ".join(f'<a class="btn cta" href="{escape(u)}" rel="noopener">{n}</a>' for u, n in stores) + "</p>")
+    else:
+        parts.append(f"<p>{t['redeemed'] if status == 'redeemed' else t['expired']}</p>")
+    ctx = _common(request, lang, cfg, brand_palette(cfg.get("brand_accent") or ""))
+    ctx.update({"title": t["title"], "body": Markup("".join(parts)), "slug": "", "legal_date": "", "canonical": "",
+                "lang_href": f"/gift/{g.code}" + ("" if lang == "kk" else "?lang=kk"), "alt_ru": "", "alt_kk": "",
+                "og_image": "", "description": t["title"], "is_404": False})
+    return templates.TemplateResponse(request, "doc.html", ctx, headers={"X-Robots-Tag": "noindex", "Cache-Control": "no-store"})
+
+
 def _short_redirect(slug: str):
     async def go(request: Request):
         lang = "?lang=kk" if request.query_params.get("lang") == "kk" else ""

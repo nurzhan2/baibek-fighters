@@ -140,6 +140,7 @@ RANGES = {
     "remind_before_class_hours": (0, 168), "remind_inactive_days": (1, 365), "ai_daily_limit": (0, 1000), "ai_free_food_photos": (0, 50), "ai_plans_per_week": (0, 50),
     "ai_usd_kzt": (1, 5000), "ai_store_fee_percent": (0, 50),
     "ai_price_monthly": (0, 1_000_000), "ai_price_yearly": (0, 10_000_000), "config_refresh_minutes": (1, 1440),
+    "gift_activation_days": (1, 730), "rating_delay_minutes": (0, 720),
 }
 
 FIELDS = [
@@ -150,7 +151,9 @@ FIELDS = [
     ("Стрик", [("weekly_streak_norm", "Норма тренировок в неделю")]),
     ("Записи и абонементы", [("booking_cancel_hours", "Отмена записи не позднее чем за N часов"),
                              ("booking_days_ahead", "Запись доступна на N дней вперёд"),
-                             ("carry_over_visits", "Переносить остаток посещений при продлении")]),
+                             ("carry_over_visits", "Переносить остаток посещений при продлении"),
+                             ("gift_activation_days", "Подарочный абонемент: дней на активацию кода получателем")]),
+    ("Оценка тренировки", [("rating_delay_minutes", "Через сколько минут после отметки спросить «Как прошла тренировка?»")]),
     ("Рефералы", [("referral_friend_discount_percent", "Скидка другу, %"),
                   ("referral_referrer_bonus_visits", "Бонус пригласившему, посещений")]),
     ("ИИ-помощник", [("ai_enabled", "ИИ-помощник включён"), ("ai_daily_limit", "Запросов в день на подписчика"),

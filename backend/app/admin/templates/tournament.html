@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ t.name }}{% endblock %}
+{% block content %}
+<p><a class="link" href="/admin/tournaments">← Соревнования</a></p>
+<h1>{{ t.name }}</h1>
+<p class="muted">{{ t.date|d }}{% if t.date_end %} – {{ t.date_end|d }}{% endif %}{% if t.city %} · {{ t.city }}{% endif %}{% if t.discipline %} · {{ t.discipline }}{% endif %}{% if t.link_url %} · <a class="link" href="{{ t.link_url }}" target="_blank" rel="noopener">положение</a>{% endif %}</p>
+
+<div class="card" id="entries"><h2>Кто едет</h2>
+  <p class="muted" style="font-size:13px">«Заявка» — клиент нажал «Я участвую» в приложении. «Едет» видят все клиенты в карточке турнира (короткое имя: «Ерлан А.»). О решении клиенту приходит уведомление.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Боец</th><th>Телефон</th><th>Вес / категория</th><th>Комментарий</th><th>Статус</th><th></th></tr>
+    {% for e in entries %}<tr>
+      <td><a class="link" href="/admin/clients/{{ e.profile_id }}">{{ e.profile.name or '(без имени)' }}</a>{% if e.profile.is_child %} <span class="pill">ребёнок</span>{% endif %}</td>
+      <td>{{ phones.get(e.profile_id, '') }}</td>
+      <td colspan="1"><form method="post" action="/admin/tournaments/{{ t.id }}/entries/{{ e.id }}" class="row" style="flex-wrap:nowrap"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="{{ e.status }}"><input name="weight_class" value="{{ e.weight_class }}" maxlength="40" placeholder="до 70 кг"><button class="small ghost auto">OK</button></form></td>
+      <td style="font-size:13px">{{ e.note }}</td>
+      <td><span class="pill {{ 'active' if e.status == 'going' else ('expired' if e.status == 'declined' else 'new') }}">{{ entry_ru[e.status] }}</span></td>
+      <td style="white-space:nowrap">{% for st, label in [('going', 'Едет'), ('declined', 'Не едет'), ('delete', 'Убрать')] if st != e.status %}
+        <form method="post" action="/admin/tournaments/{{ t.id }}/entries/{{ e.id }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="{{ st }}"><button class="small ghost">{{ label }}</button></form>{% endfor %}</td>
+    </tr>{% else %}<tr><td colspan="6" class="muted">Пока никого — дождитесь заявок из приложения или добавьте бойца ниже</td></tr>{% endfor %}
+  </table></div>
+  <form method="get" action="/admin/tournaments/{{ t.id }}#entries" class="row" style="margin-top:12px"><div><label>Добавить бойца: имя или телефон</label><input name="q" value="{{ q }}" minlength="2" placeholder="Ерлан или 701…"></div><div class="auto"><button class="ghost">Найти</button></div></form>
+  {% if q %}<div class="tablewrap" style="margin-top:8px"><table>
+    {% for p, phone in found %}<tr><td>{{ p.name or '(без имени)' }}{% if p.is_child %} <span class="pill">ребёнок</span>{% endif %}</td><td>{{ phone }}</td>
+      <td><form method="post" action="/admin/tournaments/{{ t.id }}/entries/add"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="profile_id" value="{{ p.id }}"><button class="small">Едет</button></form></td></tr>
+    {% else %}<tr><td class="muted">Никого не нашли</td></tr>{% endfor %}
+  </table></div>{% endif %}
+</div>
+
+<div class="card" id="results"><h2>Результаты</h2>
+  <p class="muted" style="font-size:13px">1–3 место — медаль: появится на доске результатов зала и ачивкой в профиле бойца (бойцу придёт поздравление). «Участие» — тоже на доске, ачивка «Первый турнир».</p>
+  {% macro rform(r) %}
+  <form method="post" action="/admin/tournaments/{{ t.id }}/results/save" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if r %}<input type="hidden" name="id" value="{{ r.id }}">{% endif %}
+    <div class="row">
+      <div><label>Боец (из участников)</label><select name="profile_id"><option value="">— вписать имя вручную —</option>{% for e in entries if e.status != 'declined' %}<option value="{{ e.profile_id }}" {{ 'selected' if r and r.profile_id == e.profile_id }}>{{ e.profile.name or '(без имени)' }}</option>{% endfor %}
+        {% if r and r.profile_id and r.profile_id not in entries|map(attribute='profile_id')|list %}<option value="{{ r.profile_id }}" selected>{{ r.fighter_name }}</option>{% endif %}</select></div>
+      <div><label>или имя (боец без приложения)</label><input name="fighter_name" maxlength="120" value="{{ r.fighter_name if r and not r.profile_id else '' }}"></div>
+      <div class="auto"><label>Место</label><select name="place">{% for k in [1, 2, 3, 0] %}<option value="{{ k }}" {{ 'selected' if r and r.place == k }}>{{ place_ru[k] }}</option>{% endfor %}</select></div>
+      <div><label>Категория</label><input name="category" maxlength="80" value="{{ r.category if r else '' }}" placeholder="до 70 кг, юниоры"></div>
+    </div>
+    <div class="row"><div><label>Фото (с пьедестала, необязательно)</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></div>
+      {% if r and r.photo_url %}<label class="chk auto"><input type="checkbox" name="remove_photo"> убрать фото</label>{% endif %}
+      <div class="auto"><button>Сохранить</button></div></div>
+  </form>
+  {% endmacro %}
+  {% for r in results %}
+  <div class="card" style="background:var(--card3)"><div class="row" style="align-items:center">
+    {% if r.photo_url %}<img class="thumb auto" src="{{ r.photo_url }}" alt="">{% endif %}
+    <div><b>{{ {1: '🥇', 2: '🥈', 3: '🥉'}.get(r.place, '') }} {{ r.fighter_name }}</b> <span class="muted">· {{ place_ru[r.place] }}{% if r.category %} · {{ r.category }}{% endif %}</span>{% if not r.profile_id %} <span class="pill">без профиля</span>{% endif %}</div>
+    <form class="auto" method="post" action="/admin/tournaments/{{ t.id }}/results/{{ r.id }}/delete" onsubmit="return confirm('Удалить результат?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small ghost">Удалить</button></form></div>
+    <details><summary class="muted" style="font-size:13px">Изменить</summary>{{ rform(r) }}</details></div>
+  {% endfor %}
+  <h3>Добавить результат</h3>{{ rform(none) }}
+</div>
+
+<div class="card"><h2>Турнир</h2>{% include "_tournament_form.html" %}</div>
+{% endblock %}
