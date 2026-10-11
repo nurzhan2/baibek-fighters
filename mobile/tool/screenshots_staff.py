@@ -97,7 +97,7 @@ def main():
             page.mouse.move(195, 500)
             page.mouse.wheel(0, 900)
             shot('09-client-card-history')
-            go('/client/1')
+            go('/client/8')  # грэпплинг: одна секция, сегодня ещё не отмечен
             time.sleep(1.5)
             click('Отметить', exact=True)
             shot('10-manual-confirm', 1.0)
@@ -106,7 +106,7 @@ def main():
             time.sleep(3.5)
             go('/client/6')
             time.sleep(1.5)
-            click('Продать абонемент')
+            click('Продать')
             time.sleep(1.5)
             click('Бокс · 12 занятий', exact=False)
             page.mouse.move(195, 500)
@@ -120,20 +120,17 @@ def main():
             shot('14-receipt', 1.5)
             go('/groups')
             shot('15-groups', 1.5)
+            click('–', exact=False)  # первая (подсвеченная) группа дня: «11:00–12:30»
+            shot('16-roster', 2.0)
             ctx.close()
 
             print('trainer')
             ctx, page, click, shot, go, sem = session(p, 'trainer')
             page.keyboard.press('Enter')
             time.sleep(3)
-            shot('16-today-trainer')
+            shot('17-today-trainer')
             go('/groups')
-            shot('17-groups-trainer', 1.5)
-            try:
-                click('СЕЙЧАС')
-            except Exception:
-                page.mouse.click(195, 260)
-            shot('18-roster', 1.8)
+            shot('18-groups-trainer', 1.5)
             go('/more')
             shot('19-profile-trainer')
             ctx.close()
