@@ -77,6 +77,9 @@ DEFAULTS: dict[str, Any] = {
     # рефералы
     "referral_friend_discount_percent": 10,
     "referral_referrer_bonus_visits": 2,
+    # Telegram-бот (s17): время ежедневного отчёта (Asia/Almaty) и дата последней отправки (служебное)
+    "tg_report_time": "22:00",
+    "tg_report_last": "",
     # ИИ (этап s3)
     "ai_enabled": False,
     "ai_daily_limit": 20,

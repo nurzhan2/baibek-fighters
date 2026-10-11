@@ -269,6 +269,8 @@ async def staff_client_create(body: ClientCreateBody, staff: Staff = Depends(cur
         await session.flush()
         session.add(Profile(user_id=user.id, name=body.name.strip()))
         await session.flush()
+        from app.services.tg_events import on_new_client
+        await on_new_client(session, phone, name=body.name.strip(), source="staff", staff_id=staff.id)
         audit(session, staff.id, "client_create", f"user:{user.id}", phone, source=SRC)
     p = (await session.execute(select(Profile).where(Profile.user_id == user.id, Profile.is_child.is_(False),
                                                      Profile.deleted_at.is_(None)))).scalars().first()

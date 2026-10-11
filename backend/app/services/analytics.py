@@ -584,7 +584,9 @@ ACTION_RU = {
     "photo_slot": "фото", "photo_slot_reset": "сброс фото", "texts_save": "тексты", "achievements_save": "ачивки",
     "templates_save": "шаблоны", "equipment_save": "тренажёр", "equipment_delete": "удаление тренажёра",
     "room_save": "зал", "news_save": "новость", "news_delete": "удаление новости", "broadcast": "рассылка",
-    "settings_save": "настройки", "staff_save": "сотрудник", "export": "выгрузка в Excel",
+    "settings_save": "настройки", "staff_save": "сотрудник", "tg_link": "привязка Telegram",
+    "tg_link_create": "ссылка Telegram", "tg_unlink": "отключение Telegram", "tg_prefs": "уведомления Telegram",
+    "tg_settings": "время отчёта Telegram", "export": "выгрузка в Excel",
 }
 
 

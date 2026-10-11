@@ -100,6 +100,8 @@ async def fulfil_payment(session: AsyncSession, payment: Payment, profile: Profi
     payment.status = "paid"
     payment.paid_at = now_utc()
     await reward_referrer_on_first_purchase(session, profile.user_id)
+    from app.services.tg_events import on_sale  # Telegram-бот: покупка/продление (s17)
+    await on_sale(session, payment, profile, plan, membership)
     return membership
 
 

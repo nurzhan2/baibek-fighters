@@ -50,6 +50,14 @@ class Settings(BaseSettings):
     apple_private_key_file: str = ""
     apple_environment: str = "production"  # production | sandbox (для запросов к Server API)
 
+    # Telegram-бот для сотрудников (s17): отдельный сервис `python -m app.tgbot`; без токена бот не запускается
+    telegram_bot_token: str = ""
+    telegram_bot_username: str = ""  # для ссылки привязки t.me/<username>?start=<код>
+    telegram_mode: str = "polling"  # polling | webhook (за Caddy)
+    telegram_webhook_url: str = ""  # https://api.<домен>/tg/webhook — Caddy проксирует на порт бота
+    telegram_webhook_secret: str = ""
+    telegram_webhook_port: int = 8081
+
     upload_dir: str = "uploads"
     public_base_url: str = "http://localhost:8000"
     scheduler_enabled: bool = True

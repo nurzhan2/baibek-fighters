@@ -92,6 +92,12 @@ class Staff(Base):
     totp_secret: Mapped[Optional[str]] = mapped_column(String(64))
     totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     totp_last_step: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Telegram-бот (s17): chat_id после привязки по одноразовому коду; prefs — {вид уведомления: bool}, нет ключа = включено
+    tg_chat_id: Mapped[Optional[int]] = mapped_column(BigInteger, unique=True)
+    tg_username: Mapped[Optional[str]] = mapped_column(String(64))
+    tg_link_code: Mapped[Optional[str]] = mapped_column(String(16), unique=True)
+    tg_link_expires: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    tg_prefs: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
     trainer: Mapped[Optional[Trainer]] = relationship(lazy="joined")
@@ -607,3 +613,24 @@ class ImportBatch(Base):
     rolled_back_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     staff: Mapped[Optional[Staff]] = relationship(lazy="joined")
+
+
+class TgOutbox(Base):
+    """Очередь Telegram-бота (s17). API кладёт сюда «событие» (status=event, chat_id пуст) в той же транзакции, что и само
+    действие; бот раскладывает его по получателям (status=pending, по строке на чат) и отправляет с повторами.
+    Так сбой Telegram не влияет на продажу, а откат транзакции не оставляет ложных уведомлений."""
+    __tablename__ = "tg_outbox"
+    __table_args__ = (Index("ix_tg_outbox_status_next", "status", "next_try_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(8), default="event")  # event / fanned / pending / sent / failed
+    chat_id: Mapped[Optional[int]] = mapped_column(BigInteger)
+    staff_id: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    text: Mapped[str] = mapped_column(Text)
+    markup: Mapped[Optional[Any]] = mapped_column(JSON)  # inline-кнопки: [[{"text":…, "url":…}]]
+    meta: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")  # section_id (кому из тренеров), staff_id автора
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    next_try_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    error: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))

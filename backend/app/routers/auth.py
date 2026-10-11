@@ -129,6 +129,8 @@ async def verify_otp(body: OtpVerify, session: AsyncSession = Depends(get_sessio
         session.add(user)
         await session.flush()
         session.add(Profile(user_id=user.id, is_child=False, name=""))
+        from app.services.tg_events import on_new_client
+        await on_new_client(session, phone)
         if body.referral_code:
             await referrals.apply_code(session, user, body.referral_code)
     if body.consent:

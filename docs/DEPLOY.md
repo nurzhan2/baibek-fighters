@@ -112,3 +112,15 @@ docker compose -p bf-staging --env-file .env.staging -f docker-compose.staging.y
 ## 10. CI
 `.github/workflows/ci.yml` — на каждый push/PR: миграции на чистой БД, `pytest`, `pip-audit`, `flutter analyze`, `flutter test`,
 сборка демо-APK клиента и Staff (артефакты 14 дней во вкладке Actions). Для работы нужен репозиторий на GitHub; секреты не требуются.
+
+## 11. Telegram-бот (s17)
+Сервис `bot` (тот же образ, что `api`, команда `python -m app.tgbot`) описан в `docker-compose.prod.yml` с профилем `bot`: без токена не стартует.
+```
+# в .env: TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME (см. env.prod.example и docs/OWNER_TODO.md)
+docker compose -f docker-compose.prod.yml --profile bot up -d bot
+docker compose -f docker-compose.prod.yml logs --tail 30 bot        # «бот запущен (long polling)»
+```
+Бот читает очередь `tg_outbox` из той же БД: уведомления отправляются с повторами, при сбое Telegram очередь копится и уходит позже
+(`SELECT status, count(*) FROM tg_outbox GROUP BY 1;` — `pending` растёт = бот лежит или Telegram недоступен). Ежедневный отчёт — в 22:00
+Алматы (настраивается в админке). Режим webhook: `TELEGRAM_MODE=webhook` + `TELEGRAM_WEBHOOK_URL=https://api.<домен>/tg/webhook`; Caddy уже
+проксирует `/tg/webhook` на `bot:8081`. Обновление бота — вместе с api: `up -d --build api bot`.

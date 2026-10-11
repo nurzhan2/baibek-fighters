@@ -1,7 +1,7 @@
 """Заявки на пробное занятие — общий путь для приложения и сайта (s16).
 
-Уведомление сотрудникам — через `on_new_trial`: сейчас только запись в лог; Telegram-бот (s17) подписывается сюда,
-чтобы не дублировать создание заявки в двух местах."""
+Уведомление в Telegram-бот (s17) кладётся в очередь здесь же, в транзакции заявки; `on_new_trial` — для прочих подписчиков.
+Создание заявки живёт в одном месте, чтобы сайт и приложение не расходились."""
 import logging
 from collections.abc import Awaitable, Callable
 
@@ -28,6 +28,9 @@ async def create(session: AsyncSession, *, name: str, phone: str, section_id: in
                      comment=comment.strip()[:300], preferred_time=preferred_time.strip()[:60],
                      source=source, lang="kk" if lang == "kk" else "ru", consent_at=now_utc() if consent else None)
     session.add(t)
+    await session.flush()
+    from app.services.tg_events import on_trial  # Telegram-бот (s17); в той же транзакции, что и заявка
+    await on_trial(session, t)
     await session.commit()
     log.info("новая заявка на пробное #%s (%s)", t.id, source)
     for fn in _listeners:

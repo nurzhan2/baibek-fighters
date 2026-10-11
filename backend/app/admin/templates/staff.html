@@ -19,9 +19,25 @@
 <h1>Сотрудники и роли</h1>
 <div class="card"><h2>Что может каждая роль</h2>
   {% for k, n in ROLES.items() %}<p><b>{{ n }}</b> — <span class="muted">{{ rights[k] }}</span></p>{% endfor %}</div>
+<div class="card"><h2>Telegram-бот</h2>
+  <p class="muted">Бот присылает владельцу и администраторам уведомления (продажи, новые клиенты, заявки, сбои оплаты, отмены) и ежедневный
+    отчёт; команды /today, /week, /client, /expiring. Подключение — кнопка «Подключить Telegram» у сотрудника ниже.
+    {% if not bot_on %}<b>Бот пока не запущен:</b> токен от @BotFather ещё не указан на сервере (TELEGRAM_BOT_TOKEN).{% endif %}</p>
+  <form method="post" action="/admin/tg/settings" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><label>Время ежедневного отчёта (Алматы)</label><input name="report_time" value="{{ cfg.tg_report_time }}" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" required></div>
+    <div class="auto"><button>Сохранить</button></div></form></div>
 {% for s in rows %}
-<div class="card"><b>{{ s.name }}</b> <span class="muted">· {{ s.login }}{% if s.phone %} · {{ s.phone }}{% endif %} · {{ ROLES[s.role] }}</span> {% if not s.active %}<span class="pill expired">отключён</span>{% endif %}{% if s.totp_enabled %} <span class="pill active">2FA</span>{% endif %}
+<div class="card"><b>{{ s.name }}</b> <span class="muted">· {{ s.login }}{% if s.phone %} · {{ s.phone }}{% endif %} · {{ ROLES[s.role] }}</span> {% if not s.active %}<span class="pill expired">отключён</span>{% endif %}{% if s.totp_enabled %} <span class="pill active">2FA</span>{% endif %}{% if s.tg_chat_id %} <span class="pill active">Telegram{% if s.tg_username %} @{{ s.tg_username }}{% endif %}</span>{% endif %}
   <details><summary>Изменить</summary>{{ form(s) }}
+    <div style="margin-top:10px"><b>Telegram</b>
+      {% if s.tg_chat_id %}
+      <form method="post" action="/admin/staff/{{ s.id }}/tg-prefs"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="row">{% for k, spec in tg_kinds.items() if s.role in spec[1] %}<label class="chk auto"><input type="checkbox" name="{{ k }}" {{ 'checked' if s.tg_prefs.get(k, true) }}> {{ spec[0] }}</label>{% endfor %}</div>
+        <button class="small">Сохранить уведомления</button></form>
+      <form method="post" action="/admin/staff/{{ s.id }}/tg-unlink" style="margin-top:6px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost small">Отключить Telegram</button></form>
+      {% elif s.active %}
+      <form method="post" action="/admin/staff/{{ s.id }}/tg-link"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small">Подключить Telegram</button></form>
+      {% endif %}</div>
     {% if s.totp_enabled %}<form method="post" action="/admin/staff/{{ s.id }}/reset-2fa" style="margin-top:8px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost small">Сбросить 2FA (потерян телефон)</button></form>{% endif %}
   </details></div>
 {% endfor %}

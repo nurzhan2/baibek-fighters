@@ -226,6 +226,8 @@ async def slot_cancel(slot_id: int, request: Request, day: date = Form(...), rea
         await notify_many(session, await section_user_ids(session, slot.section_id), "cancellation",
                           title, text, {"slot_id": slot_id, "date": day.isoformat()})
         audit(session, staff.id, "slot_cancel", f"slot:{slot_id}", f"{day} {reason}")
+        from app.services.tg_events import on_cancel
+        on_cancel(session, section=slot.section, day=day, start=slot.start_time, reason=reason.strip(), staff_id=staff.id)
         await session.commit()
         flash(request, "Занятие отменено, клиенты уведомлены")
     return _redir(back)

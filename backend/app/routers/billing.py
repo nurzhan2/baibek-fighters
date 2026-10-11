@@ -170,5 +170,7 @@ async def payment_webhook(provider: str, request: Request, session: AsyncSession
     else:
         payment.status = "failed"
         result = "failed"
+        from app.services.tg_events import on_payment_failed
+        await on_payment_failed(session, payment)
     await session.commit()
     return {"ok": True, "result": result}

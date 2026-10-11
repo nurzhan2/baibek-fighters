@@ -206,8 +206,10 @@ async def settings_save(request: Request, staff: Staff = Depends(require()),
 async def staff_page(request: Request, staff: Staff = Depends(require()), session: AsyncSession = Depends(get_session)):
     rows = (await session.execute(select(Staff).order_by(Staff.id))).scalars().all()
     trainers = (await session.execute(select(Trainer).order_by(Trainer.name))).scalars().all()
+    from app.services import tg
     return await render(request, "staff.html", staff, session, active="staff", rows=rows, trainers=trainers,
-                        rights=ROLE_RIGHTS)
+                        rights=ROLE_RIGHTS, tg_kinds=tg.KINDS, bot_username=settings.telegram_bot_username,
+                        bot_on=bool(settings.telegram_bot_token))
 
 
 @router.post("/staff/save")
@@ -260,6 +262,67 @@ async def staff_save(request: Request, id: int | None = Form(None), login: str =
     audit(session, staff.id, "staff_save", f"staff:{s.id}", f"{s.login} ({s.role})")
     await session.commit()
     flash(request, f"Сотрудник «{s.name}» сохранён")
+    return _redir("/admin/staff")
+
+
+# ---------- Telegram-бот (s17) ----------
+@router.post("/staff/{staff_id}/tg-link")
+async def tg_link(staff_id: int, request: Request, staff: Staff = Depends(require()),
+                  session: AsyncSession = Depends(get_session)):
+    """Одноразовая ссылка-код (15 минут): сотрудник открывает её в Telegram, бот привязывает его чат."""
+    from app.services import tg
+    target = await session.get(Staff, staff_id)
+    if target is None or not target.active:
+        flash(request, "Сотрудник не найден или отключён", "err")
+        return _redir("/admin/staff")
+    code = await tg.make_link_code(session, target)
+    audit(session, staff.id, "tg_link_create", f"staff:{target.id}")
+    await session.commit()
+    url = tg.link_url(code, settings.telegram_bot_username)
+    flash(request, f"Ссылка для {target.name} (действует 15 минут, одноразовая): {url}" if url else
+          f"Код для {target.name}: {code}. Откройте бота и отправьте ему: /start {code} (действует 15 минут)")
+    return _redir("/admin/staff")
+
+
+@router.post("/staff/{staff_id}/tg-unlink")
+async def tg_unlink(staff_id: int, request: Request, staff: Staff = Depends(require()),
+                    session: AsyncSession = Depends(get_session)):
+    from app.services import tg
+    target = await session.get(Staff, staff_id)
+    if target is not None:
+        await tg.unlink(session, target)
+        audit(session, staff.id, "tg_unlink", f"staff:{target.id}")
+        await session.commit()
+        flash(request, "Telegram отключён")
+    return _redir("/admin/staff")
+
+
+@router.post("/staff/{staff_id}/tg-prefs")
+async def tg_prefs(staff_id: int, request: Request, staff: Staff = Depends(require()),
+                   session: AsyncSession = Depends(get_session)):
+    """Какие уведомления приходят сотруднику: галочки по видам, доступным его роли."""
+    from app.services import tg
+    target = await session.get(Staff, staff_id)
+    if target is None:
+        return _redir("/admin/staff")
+    form = await request.form()
+    target.tg_prefs = {k: form.get(k) == "on" for k, (_, roles) in tg.KINDS.items() if target.role in roles}
+    audit(session, staff.id, "tg_prefs", f"staff:{target.id}")
+    await session.commit()
+    flash(request, f"Уведомления для {target.name} сохранены")
+    return _redir("/admin/staff")
+
+
+@router.post("/tg/settings")
+async def tg_settings(request: Request, report_time: str = Form("22:00"), staff: Staff = Depends(require()),
+                      session: AsyncSession = Depends(get_session)):
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", report_time.strip()):
+        flash(request, "Время отчёта — в формате ЧЧ:ММ, например 22:00", "err")
+        return _redir("/admin/staff")
+    await app_settings.set_value(session, "tg_report_time", report_time.strip())
+    audit(session, staff.id, "tg_settings", "", report_time.strip())
+    await session.commit()
+    flash(request, f"Ежедневный отчёт — в {report_time.strip()} (Алматы)")
     return _redir("/admin/staff")
 
 

@@ -60,6 +60,29 @@ services:
         limits: {memory: 768M, cpus: "1.5"}
     # порт наружу не публикуется: до API доходит только Caddy
 
+  # Telegram-бот для директора и администраторов (s17). Запускается отдельно: нужен токен от @BotFather (docs/OWNER_TODO.md).
+  #   docker compose -f docker-compose.prod.yml --profile bot up -d bot
+  # Тот же образ и БД, что у api; бот сам отправляет очередь уведомлений с повторами и шлёт отчёт в 22:00.
+  bot:
+    build: ..
+    profiles: ["bot"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_healthy   # api применяет миграции при старте — бот стартует после него
+    env_file: .env
+    environment:
+      APP_ENV: prod
+      DATABASE_URL: postgresql+asyncpg://baibek:${DB_PASSWORD}@db:5432/baibek
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    command: ["python", "-m", "app.tgbot"]
+    logging: *logging
+    deploy:
+      resources:
+        limits: {memory: 256M, cpus: "0.5"}
+
   caddy:
     image: caddy:2
     restart: unless-stopped

@@ -33,6 +33,21 @@ services:
     volumes:
       - uploads:/app/uploads
 
+  # Telegram-бот (s17): docker compose --profile bot up -d bot  (нужен TELEGRAM_BOT_TOKEN в .env)
+  bot:
+    build: .
+    profiles: ["bot"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+asyncpg://baibek:baibek@db:5432/baibek
+    command: ["python", "-m", "app.tgbot"]
+
 volumes:
   pgdata:
   uploads:

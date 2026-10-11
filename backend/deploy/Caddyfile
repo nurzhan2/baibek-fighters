@@ -20,10 +20,16 @@
 		}
 		format json
 	}
-	reverse_proxy api:8000 {
-		# настоящий IP клиента для API: по нему считаются лимиты и блокировки подбора
-		header_up X-Forwarded-For {remote_host}
-		health_uri /health
-		health_interval 15s
+	# Telegram-бот (s17) в режиме webhook (TELEGRAM_MODE=webhook); в режиме polling путь не используется
+	handle /tg/webhook {
+		reverse_proxy bot:8081
+	}
+	handle {
+		reverse_proxy api:8000 {
+			# настоящий IP клиента для API: по нему считаются лимиты и блокировки подбора
+			header_up X-Forwarded-For {remote_host}
+			health_uri /health
+			health_interval 15s
+		}
 	}
 }
