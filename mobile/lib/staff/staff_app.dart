@@ -115,13 +115,15 @@ class _StaffAppState extends State<StaffApp> {
         Provider<StaffRepository>.value(value: widget.deps.repo),
         ChangeNotifierProvider<StaffSession>.value(value: _session),
       ],
-      child: Consumer<StaffSession>(
-        builder: (context, session, _) => MaterialApp.router(
+      // корень пересобирается только при смене языка
+      child: Selector<StaffSession, String>(
+        selector: (_, s) => s.lang,
+        builder: (context, lang, _) => MaterialApp.router(
           title: 'Baibek Staff',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.dark(),
           themeMode: ThemeMode.dark,
-          locale: session.locale,
+          locale: Locale(lang),
           supportedLocales: const [Locale('ru'), Locale('kk')],
           localizationsDelegates: const [S.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
           routerConfig: _router,

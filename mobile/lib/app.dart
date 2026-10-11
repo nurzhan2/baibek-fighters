@@ -139,13 +139,15 @@ class _BaibekAppState extends State<BaibekApp> with WidgetsBindingObserver {
         // lazy: false — слушать поток покупок надо с запуска: незавершённая покупка прошлого сеанса приходит сразу
         ChangeNotifierProvider(lazy: false, create: (c) => SubscriptionController(c.read<AiController>(), widget.deps.ai, widget.deps.iap)),
       ],
-      child: Consumer<SessionController>(
-        builder: (context, session, _) => MaterialApp.router(
-          title: session.config.gymName,
+      // корень пересобирается только при смене языка или названия зала, а не на каждое уведомление сессии
+      child: Selector<SessionController, (String, String)>(
+        selector: (_, s) => (s.lang, s.config.gymName),
+        builder: (context, v, _) => MaterialApp.router(
+          title: v.$2,
           debugShowCheckedModeBanner: false,
           theme: AppTheme.dark(),
           themeMode: ThemeMode.dark,
-          locale: session.locale,
+          locale: Locale(v.$1),
           supportedLocales: const [Locale('ru'), Locale('kk')],
           localizationsDelegates: const [S.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
           routerConfig: _router,
