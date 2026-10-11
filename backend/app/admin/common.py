@@ -59,6 +59,7 @@ templates.env.globals.update(ROLES=ROLES, WEEKDAYS=WEEKDAYS, tz=TZ,
 NAV = [
     (None, "Работа", None, None),
     ("dashboard", "Дашборд", "/admin/", ("owner", "admin", "trainer")),
+    ("analytics", "Аналитика", "/admin/analytics", ("owner",)),
     ("scanner", "Сканер", "/admin/scanner", ("owner", "admin")),
     ("clients", "Клиенты", "/admin/clients", ("owner", "admin", "trainer")),
     ("requests", "Заявки", "/admin/requests", ("owner", "admin")),

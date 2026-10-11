@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Аналитика{% endblock %}
+{% block content %}
+<div class="row" style="align-items:center"><h1>Аналитика</h1>
+  <div class="auto muted">{{ f.label }}{% if f.secs is not none %} · {{ f.secs|length }} секц.{% endif %}</div></div>
+<nav class="tabs scroll">{% for k, title in tabs %}<a href="/admin/analytics/{{ k }}?{{ f.query() }}" class="{{ 'on' if k == tab }}">{{ title }}</a>{% endfor %}</nav>
+<form class="card filters {{ 'custom' if f.period == 'custom' }}" method="get" id="filters">
+  <div class="periods">{% for k, title in periods.items() %}{% if k != 'custom' %}<a class="btn small {{ '' if f.period == k else 'ghost' }}" href="?{{ f.query(period=k) }}">{{ title }}</a>{% endif %}{% endfor %}<button type="button" id="customBtn" class="small {{ '' if f.period == 'custom' else 'ghost' }}">Свой период</button></div>
+  <div class="row">
+    <input type="hidden" name="period" value="{{ f.period }}">
+    <div class="customd"><label>С</label><input type="date" name="start" value="{{ f.start }}" max="{{ f.today }}"></div>
+    <div class="customd"><label>По</label><input type="date" name="end" value="{{ f.end }}" max="{{ f.today }}"></div>
+    <div><label>Секция</label><select name="section_id"><option value="">Все секции</option>
+      {% for s in sections %}<option value="{{ s.id }}" {{ 'selected' if s.id == f.section_id }}>{{ s.name }}</option>{% endfor %}</select></div>
+    <div><label>Тренер</label><select name="trainer_id"><option value="">Все тренеры</option>
+      {% for t in trainers %}<option value="{{ t.id }}" {{ 'selected' if t.id == f.trainer_id }}>{{ t.name }}</option>{% endfor %}</select></div>
+    {% block extra_filters %}{% endblock %}
+    <div class="auto"><button>Показать</button></div>
+  </div>
+</form>
+{% block tab %}{% endblock %}
+{% endblock %}
+{% block scripts %}
+<script src="/admin/static/vendor/chart.umd.min.js"></script>
+<script>
+(() => { // фильтры: «Свой период» открывает даты; иначе даты не уходят в запрос и период остаётся быстрым
+  const form = document.getElementById('filters'), period = form.querySelector('input[name=period]');
+  document.getElementById('customBtn').addEventListener('click', () => {
+    const on = form.classList.toggle('custom'); period.value = on ? 'custom' : '{{ f.period if f.period != "custom" else "month" }}'; });
+  form.addEventListener('submit', () => { if (!form.classList.contains('custom'))
+    form.querySelectorAll('input[type=date]').forEach(i => i.disabled = true); });
+  form.querySelectorAll('select').forEach(s => s.addEventListener('change', () => form.requestSubmit()));
+})();
+const C = {lime: getComputedStyle(document.documentElement).getPropertyValue('--lime').trim() || '#51D33A',
+  palette: ['#51D33A', '#DA842D', '#D43F28', '#05C754', '#B9B9B9', '#98DE1E', '#6A6A6A', '#F0705A', '#2A2A2A']};
+if (window.Chart) {
+  Chart.defaults.color = '#A3A3A3'; Chart.defaults.borderColor = 'rgba(255,255,255,.06)';
+  Chart.defaults.font.family = 'Inter, system-ui, sans-serif'; Chart.defaults.maintainAspectRatio = false;
+}
+const money = v => Math.round(v).toLocaleString('ru-RU').replace(/[  ,]/g, ' ') + ' ₸';
+function barChart(id, d, color, isMoney, horizontal) { const el = document.getElementById(id); if (!el || !window.Chart) return;
+  new Chart(el, {type: 'bar', data: {labels: d.labels, datasets: [{data: d.values, backgroundColor: color || C.lime, borderRadius: 6}]},
+    options: {indexAxis: horizontal ? 'y' : 'x', plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => isMoney ? money(c.raw) : c.raw}}},
+      scales: {[horizontal ? 'x' : 'y']: {beginAtZero: true, ticks: {callback: v => isMoney ? (v >= 1000 ? Math.round(v / 1000) + 'k' : v) : v}}}}}); }
+function lineChart(id, d, color) { const el = document.getElementById(id); if (!el || !window.Chart) return;
+  new Chart(el, {type: 'line', data: {labels: d.labels, datasets: [{data: d.values, borderColor: color || C.lime,
+    backgroundColor: 'rgba(81,211,58,.15)', fill: true, tension: .35, pointRadius: 2}]},
+    options: {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true}}}}); }
+function donut(id, d, isMoney) { const el = document.getElementById(id); if (!el || !window.Chart) return;
+  new Chart(el, {type: 'doughnut', data: {labels: d.labels, datasets: [{data: d.values, backgroundColor: C.palette, borderWidth: 0}]},
+    options: {cutout: '62%', plugins: {legend: {position: 'bottom', labels: {boxWidth: 10}},
+      tooltip: {callbacks: {label: c => c.label + ': ' + (isMoney ? money(c.raw) : c.raw)}}}}}); }
+</script>
+{% block tab_scripts %}{% endblock %}
+{% endblock %}

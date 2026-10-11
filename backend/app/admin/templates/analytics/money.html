@@ -1,0 +1,26 @@
+{% extends "analytics/_base.html" %}
+{% import "analytics/_macros.html" as m with context %}
+{% block tab %}
+<div class="grid g4 kpis">
+  {{ m.kpi('Выручка', d.total|money, d.d_total, 'было ' ~ (d.prev_total|money)) }}
+  {{ m.kpi('Продаж', d.count, d.d_count, 'было ' ~ d.prev_count) }}
+  {{ m.kpi('Средний чек', d.avg|money, d.d_avg, 'было ' ~ (d.prev_avg|money)) }}
+  {{ m.kpi('ИИ-подписка', d.ai|money, none, 'App Store / Google Play') }}
+</div>
+<div class="grid g2">
+  <div class="card"><h2>Выручка по дням</h2><div class="chart"><canvas id="cDays"></canvas></div></div>
+  <div class="card"><h2>По секциям</h2><div class="chart"><canvas id="cSec"></canvas></div></div>
+</div>
+<div class="grid g2">
+  {{ m.table(d.tables[0]) }}
+  <div class="card"><h2>По способам оплаты</h2><div class="chart"><canvas id="cMeth"></canvas></div></div>
+</div>
+<div class="grid g2">{{ m.table(d.tables[1]) }}{{ m.table(d.tables[2]) }}</div>
+<div class="grid g2">{{ m.table(d.tables[3]) }}{{ m.table(d.tables[4], tall=True) }}</div>
+<p class="muted note">Сравнение — с предыдущим периодом такой же длины. Платёж за комбо-абонемент делится между секциями поровну.</p>
+{% endblock %}
+{% block tab_scripts %}<script>
+barChart('cDays', {{ d.chart_days|tojson }}, C.lime, true);
+donut('cSec', {{ d.chart_sections|tojson }}, true);
+donut('cMeth', {{ d.chart_methods|tojson }}, true);
+</script>{% endblock %}

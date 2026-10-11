@@ -1,0 +1,33 @@
+{# Макросы вкладок аналитики: импортировать with context — нужны tab и export_q #}
+{% macro fmt(v, kind) -%}
+{%- if v is none or v == '' -%}<span class="muted">—</span>
+{%- elif kind == 'money' -%}{{ v|money }}
+{%- elif kind == 'pct' -%}{{ v }} %
+{%- elif kind == 'date' -%}{{ v|d }}
+{%- elif kind == 'dt' -%}{{ v|dt }}
+{%- elif kind == 'phone' -%}<a class="link" href="tel:{{ v }}">{{ v }}</a>
+{%- else -%}{{ v }}{%- endif -%}
+{%- endmacro %}
+{% macro delta(v, invert=False) -%}
+{%- if v is not none -%}<span class="delta {{ 'up' if (v >= 0) != invert else 'down' }}">{{ '+' if v > 0 }}{{ v }} %</span>{%- endif -%}
+{%- endmacro %}
+{% macro export_btn(t) -%}<a class="btn ghost small xl" href="/admin/analytics/{{ tab }}/export?{{ export_q }}{{ '&' if export_q }}table={{ t.key }}" title="Скачать в Excel">Excel</a>{%- endmacro %}
+{% macro table(t, tall=False, card=True) %}
+{% if card %}<div class="card">{% endif %}
+  <div class="thead"><h2>{{ t.title }}{% if t.total is not none %} <span class="muted" style="font-size:14px">· {{ t.total }}</span>{% endif %}</h2>{{ export_btn(t) }}</div>
+  {% if t.note %}<p class="muted note">{{ t.note }}</p>{% endif %}
+  <div class="tablewrap {{ 'tall' if tall }}"><table class="an">
+    <tr>{% for h, k in t.cols %}<th class="{{ 'num' if k in ('money', 'int', 'pct', 'float') }}">{{ h }}</th>{% endfor %}</tr>
+    {% for row in t.rows %}{% set link = t.links[loop.index0] if t.links else none %}<tr>
+      {% for v in row %}{% set k = t.cols[loop.index0][1] %}
+      <td class="{{ 'num' if k in ('money', 'int', 'pct', 'float') }}">{% if link and loop.index0 == t.link_col %}<a class="link" href="{{ link }}">{{ v }}</a>{% else %}{{ fmt(v, k) }}{% endif %}</td>{% endfor %}
+    </tr>{% else %}<tr><td colspan="{{ t.cols|length }}" class="muted">Нет данных за период</td></tr>{% endfor %}
+  </table></div>
+{% if card %}</div>{% endif %}
+{% endmacro %}
+{% macro kpi(title, value, d=none, sub='', invert=False) %}<div class="kpi"><small>{{ title }}</small><b>{{ value }}</b>
+  <div class="kpisub">{{ delta(d, invert) }} {% if sub %}<span>{{ sub }}</span>{% endif %}</div></div>{% endmacro %}
+{% macro pager(d, base) %}{% if d.pages > 1 %}<div class="pager">
+  {% if d.page > 1 %}<a class="btn small ghost" href="?{{ base }}&page={{ d.page - 1 }}">←</a>{% endif %}
+  <span class="muted" style="align-self:center">стр. {{ d.page }} из {{ d.pages }}</span>
+  {% if d.page < d.pages %}<a class="btn small ghost" href="?{{ base }}&page={{ d.page + 1 }}">→</a>{% endif %}</div>{% endif %}{% endmacro %}

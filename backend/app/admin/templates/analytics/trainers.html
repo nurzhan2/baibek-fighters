@@ -1,0 +1,9 @@
+{% extends "analytics/_base.html" %}
+{% import "analytics/_macros.html" as m with context %}
+{% block tab %}
+<div class="card"><h2>Посещения групп тренеров</h2><div class="chart"><canvas id="cTr"></canvas></div></div>
+{{ m.table(d.tables[0]) }}
+<p class="muted note">Посещение относится к тренеру занятия, на котором клиент отметился (с учётом замены тренера на дату).
+  Оценки — звёзды клиентов после занятия в приложении.</p>
+{% endblock %}
+{% block tab_scripts %}<script>barChart('cTr', {{ d.chart|tojson }}, '#DA842D', false, true);</script>{% endblock %}

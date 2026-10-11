@@ -63,7 +63,8 @@ async def dashboard(request: Request, days: int = 30, staff: Staff = Depends(cur
                     session: AsyncSession = Depends(get_session)):
     days = days if days in (7, 30, 90) else 30
     sections = await allowed_section_ids(session, staff)
-    data = await dashboard_data(session, days=days, section_ids=sections, with_money=staff.role == "owner")
+    data = await dashboard_data(session, days=days, section_ids=sections, with_money=staff.role == "owner",
+                                with_calls=staff.role != "trainer")
     return await render(request, "dashboard.html", staff, session, active="dashboard", d=data)
 
 

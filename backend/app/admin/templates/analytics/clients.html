@@ -1,0 +1,30 @@
+{% extends "analytics/_base.html" %}
+{% import "analytics/_macros.html" as m with context %}
+{% block tab %}
+{% set k = d.k %}
+<div class="grid g4 kpis">
+  {{ m.kpi('Активные клиенты', k.active, none, 'взрослых ' ~ k.active_adults ~ ' · детей ' ~ k.active_kids) }}
+  {{ m.kpi('Новые', k.new, k.d_new, 'было ' ~ k.new_prev) }}
+  {{ m.kpi('Ушли', k.churn, none, 'не ходят ' ~ k.away_days ~ '+ дней') }}
+  {{ m.kpi('Продления', (k.renew_pct ~ ' %') if k.renew_pct is not none else '—', none, k.renewed ~ ' из ' ~ k.ended ~ ' закончившихся') }}
+  {{ m.kpi('LTV', k.ltv|money, none, 'в среднем оплатил клиент · платящих ' ~ k.payers) }}
+  {{ m.kpi('Всего в базе', k.total, none, 'взрослых ' ~ k.adults ~ ' · детей ' ~ k.kids) }}
+</div>
+<form class="card" method="get">
+  {% for key in ('period', 'start', 'end', 'section_id', 'trainer_id') %}{% if qp.get(key) %}<input type="hidden" name="{{ key }}" value="{{ qp.get(key) }}">{% endif %}{% endfor %}
+  <div class="row">
+    <div style="flex:2"><label>Поиск</label><input name="q" value="{{ d.opts.q }}" placeholder="Имя или телефон"></div>
+    <div><label>Кто</label><select name="kind">{% for kk, t in [('', 'Все'), ('adults', 'Взрослые'), ('kids', 'Дети')] %}<option value="{{ kk }}" {{ 'selected' if kk == d.opts.kind }}>{{ t }}</option>{% endfor %}</select></div>
+    <div><label>Статус</label><select name="state">{% for kk, t in states.items() %}<option value="{{ kk }}" {{ 'selected' if kk == d.opts.state }}>{{ t }}</option>{% endfor %}</select></div>
+    <div><label>N дней без визитов</label><select name="away">{% for n in (7, 14, 30, 60, 90) %}<option value="{{ n }}" {{ 'selected' if n == d.opts.away_days }}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label>Сортировка</label><select name="sort">{% for kk, t in sorts.items() %}<option value="{{ kk }}" {{ 'selected' if kk == d.opts.sort }}>{{ t }}</option>{% endfor %}</select></div>
+    <div class="auto"><button>Найти</button></div>
+  </div>
+</form>
+{{ m.table(d.tables[0]) }}
+{% set base = f.query(q=d.opts.q, kind=d.opts.kind, state=d.opts.state, sort=d.opts.sort, away=d.opts.away_days) %}
+{{ m.pager(d, base) }}
+<p class="muted note">«Ушли» — у кого за выбранный период исполнилось N дней без посещений, и они так и не вернулись.
+  «Продления» — из абонементов, закончившихся в периоде, у скольких клиентов есть следующий абонемент (куплен не позже 14 дней после конца).
+  LTV — сколько в среднем оплатил клиент за всё время.</p>
+{% endblock %}

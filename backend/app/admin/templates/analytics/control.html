@@ -1,0 +1,27 @@
+{% extends "analytics/_base.html" %}
+{% import "analytics/_macros.html" as m with context %}
+{% block tab %}
+<div class="grid g4 kpis">
+  {{ m.kpi('Вне расписания', d.off, none, 'отметок') }}
+  {{ m.kpi('Ручные отметки', d.manual, none, 'сотрудников с флагом') }}
+  {{ m.kpi('Без оплаты', d.sales, none, 'продаж и начислений') }}
+  {{ m.kpi('Дважды за день', d.double, none, 'отказов при скане: ' ~ d.denied) }}
+</div>
+<div class="grid g2">{{ m.table(d.tables[1]) }}{{ m.table(d.tables[3], tall=True) }}</div>
+{{ m.table(d.tables[2], tall=True) }}
+{{ m.table(d.tables[0], tall=True) }}
+<form class="card" method="get">
+  {% for key in ('period', 'start', 'end', 'section_id', 'trainer_id') %}{% if qp.get(key) %}<input type="hidden" name="{{ key }}" value="{{ qp.get(key) }}">{% endif %}{% endfor %}
+  <h2>Журнал действий сотрудников</h2>
+  <div class="row">
+    <div><label>Сотрудник</label><select name="staff_id"><option value="">Все</option>{% for s in staff_list %}<option value="{{ s.id }}" {{ 'selected' if s.id == d.opts.staff_id }}>{{ s.name }}</option>{% endfor %}</select></div>
+    <div><label>Действие</label><select name="action"><option value="">Все</option>{% for a, t in actions %}<option value="{{ a }}" {{ 'selected' if a == d.opts.action }}>{{ t }}</option>{% endfor %}</select></div>
+    <div><label>Где</label><select name="source">{% for kk, t in [('', 'Везде'), ('admin', 'Админка'), ('staff_app', 'Приложение Staff')] %}<option value="{{ kk }}" {{ 'selected' if kk == d.opts.source }}>{{ t }}</option>{% endfor %}</select></div>
+    <div><label>Текст</label><input name="aq" value="{{ d.opts.q }}" placeholder="клиент, сумма, …"></div>
+    <div class="auto"><button>Найти</button></div>
+  </div>
+</form>
+{{ m.table(d.audit) }}
+{% set base = f.query(staff_id=d.opts.staff_id or '', action=d.opts.action, source=d.opts.source, aq=d.opts.q) %}
+{{ m.pager(d, base) }}
+{% endblock %}

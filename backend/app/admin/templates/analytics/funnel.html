@@ -1,0 +1,18 @@
+{% extends "analytics/_base.html" %}
+{% import "analytics/_macros.html" as m with context %}
+{% macro steps(title, st) %}<div class="card"><h2>{{ title }}</h2>
+  {% for s in st %}<div class="fstep" style="--w:{{ [s.pct or 0, 3]|max }}%">
+    <div class="fbar"></div><div class="flab"><span>{{ s.name }}</span><span><b>{{ s.v }}</b>{% if not loop.first %} <span class="muted">· {{ s.pct if s.pct is not none else '—' }} %</span>{% endif %}</span></div></div>
+  {% endfor %}</div>{% endmacro %}
+{% block tab %}
+<div class="grid g2">{{ steps('Пробное → покупка → продление', d.trial) }}{{ steps('Приложение → покупка → продление', d.reg) }}</div>
+<div class="grid g4 kpis">
+  {{ m.kpi('Пригласили друзей', d.ref.n) }}
+  {{ m.kpi('Друзья купили', d.ref.ok, none, (d.ref.pct ~ ' %') if d.ref.pct is not none else '') }}
+  {{ m.kpi('Выручка от друзей', d.ref.paid|money) }}
+  {{ m.kpi('Бонусных посещений', d.ref.bonus, none, 'выдано пригласившим') }}
+</div>
+<div class="grid g2">{{ m.table(d.tables[1]) }}{{ m.table(d.tables[0]) }}</div>
+<p class="muted note">Заявки на пробное сопоставляются с клиентом по аккаунту или номеру телефона; «покупка» — оплата после заявки.
+  Регистрации — новые аккаунты приложения за период.</p>
+{% endblock %}

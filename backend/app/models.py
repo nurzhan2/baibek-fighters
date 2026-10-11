@@ -18,6 +18,7 @@ def _now():
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (Index("ix_users_created", "created_at"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     phone: Mapped[str] = mapped_column(String(32), unique=True)
     lang: Mapped[str] = mapped_column(String(4), default="ru")
@@ -190,6 +191,7 @@ class Plan(Base):
 
 class Membership(Base):
     __tablename__ = "memberships"
+    __table_args__ = (Index("ix_mem_ends", "ends_on"),)  # «кончается через ≤ 3 дня», продления за период
     id: Mapped[int] = mapped_column(primary_key=True)
     profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
     plan_id: Mapped[Optional[int]] = mapped_column(ForeignKey("plans.id", ondelete="SET NULL"))
@@ -209,6 +211,8 @@ class Membership(Base):
 
 class Payment(Base):
     __tablename__ = "payments"
+    # выручка за период — диапазон по paid_at только среди оплаченных (аналитика s11)
+    __table_args__ = (Index("ix_pay_status_paid", "status", "paid_at"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     profile_id: Mapped[Optional[int]] = mapped_column(ForeignKey("profiles.id", ondelete="SET NULL"), index=True)
@@ -231,7 +235,10 @@ class Payment(Base):
 class Attendance(Base):
     __tablename__ = "attendances"
     # одна отметка на секцию в день — защита от двойного прохода
-    __table_args__ = (UniqueConstraint("profile_id", "section_id", "date"), Index("ix_att_date", "date"))
+    __table_args__ = (UniqueConstraint("profile_id", "section_id", "date"), Index("ix_att_date", "date"),
+                      # аналитика s11: срез по секции за период и загрузка конкретного занятия
+                      Index("ix_att_section_date", "section_id", "date"), Index("ix_att_slot_date", "slot_id", "date"),
+                      Index("ix_att_profile_date", "profile_id", "date"))
     id: Mapped[int] = mapped_column(primary_key=True)
     profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
     membership_id: Mapped[Optional[int]] = mapped_column(ForeignKey("memberships.id", ondelete="SET NULL"))
@@ -405,7 +412,7 @@ class AppSetting(Base):
 class AuditLog(Base):
     """Журнал действий сотрудников (кто, что, когда) — источник аналитики s11."""
     __tablename__ = "audit_log"
-    __table_args__ = (Index("ix_audit_created", "created_at"),)
+    __table_args__ = (Index("ix_audit_created", "created_at"), Index("ix_audit_staff_created", "staff_id", "created_at"))
     id: Mapped[int] = mapped_column(primary_key=True)
     staff_id: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
     action: Mapped[str] = mapped_column(String(40))
@@ -415,6 +422,19 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
     staff: Mapped[Optional[Staff]] = relationship(lazy="joined")
+
+
+class CallMark(Base):
+    """Отметка «обзвонен» в списках на обзвон (s11). kind: ending / away / trial; ref_id — профиль или заявка.
+    Храним историю, в списке показываем последнюю отметку."""
+    __tablename__ = "call_marks"
+    __table_args__ = (Index("ix_call_marks_ref", "kind", "ref_id", "created_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    ref_id: Mapped[int] = mapped_column(Integer)
+    staff_id: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    note: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
 
 class OtpCode(Base):

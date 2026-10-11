@@ -1,0 +1,36 @@
+{% extends "analytics/_base.html" %}
+{% import "analytics/_macros.html" as m with context %}
+{% macro actions(r) %}<div class="callact">
+  <a class="btn small" href="tel:{{ r.phone }}">Позвонить</a>
+  <a class="btn small ghost" href="{{ wa(r.phone) }}" target="_blank" rel="noopener">WhatsApp</a>
+  <button type="button" class="small {{ 'grey' if r.mark else 'ghost' }} mark" data-kind="{{ r.kind }}" data-ref="{{ r.ref }}"
+    data-on="{{ 1 if r.mark else 0 }}">{% if r.mark %}✓ обзвонен {{ r.mark.at|d }}{% if r.mark.by %} · {{ r.mark.by }}{% endif %}{% else %}Обзвонен{% endif %}</button>
+</div>{% endmacro %}
+{% macro list(t, items, kind) %}<div class="card"><div class="thead"><h2>{{ t.title }} <span class="muted" style="font-size:14px">· {{ items|length }}</span></h2>{{ m.export_btn(t) }}</div>
+  {% for r in items %}<div class="callrow {{ 'done' if r.mark }}">
+    <div class="who"><a class="link" href="{{ r.url }}">{{ r.name }}</a> <span class="muted">{{ r.phone }}</span><br>
+      <span class="muted">{% if kind == 'ending' %}{{ r.what }}{% if r.ends_on %} · до {{ r.ends_on|d }}{% endif %}{% if r.left is not none %} · осталось {{ r.left }}{% endif %}
+      {% elif kind == 'away' %}{% if r.last %}был {{ r.last|d }}{% else %}ещё не приходил{% endif %} · абонемент {{ 'действует' if r.live else 'кончился' }}
+      {% else %}заявка {{ r.created|dt }}{% if r.section %} · {{ r.section }}{% endif %}{% if r.comment %} · {{ r.comment }}{% endif %}{% endif %}</span></div>
+    {{ actions(r) }}</div>
+  {% else %}<p class="muted">Никого — отлично!</p>{% endfor %}</div>{% endmacro %}
+{% block extra_filters %}<div><label>Не ходит</label><select name="away">{% for n in away_choices %}<option value="{{ n }}" {{ 'selected' if n == d.away_days }}>{{ n }}+ дней</option>{% endfor %}</select></div>{% endblock %}
+{% block tab %}
+<p class="muted note">Абонементы и «не ходит» — на сегодня; заявки на пробное — за выбранный период. Отметка «обзвонен» в списках абонементов держится 7 дней, обзвоненные — внизу списка.</p>
+<div class="grid g2">{{ list(d.tables[0], d.ending, 'ending') }}{{ list(d.tables[1], d.away, 'away') }}</div>
+{{ list(d.tables[2], d.trial, 'trial') }}
+{% endblock %}
+{% block tab_scripts %}<script>
+document.querySelectorAll('button.mark').forEach(b => b.addEventListener('click', async () => {
+  const undo = b.dataset.on === '1';
+  if (undo && !confirm('Снять отметку «обзвонен»?')) return;
+  const r = await fetch('/admin/analytics/calls/mark', {method: 'POST', headers: {'content-type': 'application/json',
+    'x-csrf-token': '{{ csrf }}', 'x-requested-with': 'fetch'}, body: JSON.stringify({kind: b.dataset.kind, ref_id: +b.dataset.ref, undo})});
+  if (!r.ok) { alert('Не получилось, обновите страницу'); return; }
+  const j = await r.json();
+  b.dataset.on = j.marked ? '1' : '0';
+  b.textContent = j.marked ? '✓ обзвонен ' + j.at + ' · ' + j.by : 'Обзвонен';
+  b.classList.toggle('ghost', !j.marked); b.classList.toggle('grey', j.marked);
+  b.closest('.callrow').classList.toggle('done', j.marked);
+}));
+</script>{% endblock %}
