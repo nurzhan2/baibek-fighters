@@ -179,7 +179,12 @@ GoRouter buildStaffRouter(StaffSession session) {
       GoRoute(path: '/checkin/:id', pageBuilder: (_, s) => _page(s, ManualCheckinScreen(key: ValueKey('checkin-${s.pathParameters['id']}'), profileId: int.parse(s.pathParameters['id']!)))),
       GoRoute(path: '/group/:slot', pageBuilder: (_, s) => _page(s, RosterScreen(key: ValueKey('group-${s.pathParameters['slot']}'), slotId: int.parse(s.pathParameters['slot']!)))),
       GoRoute(path: '/sell', pageBuilder: (_, s) => _page(s, SaleScreen(client: s.extra as StaffClient?))),
-      GoRoute(path: '/receipt', pageBuilder: (_, s) => _page(s, ReceiptScreen(receipt: s.extra! as Receipt))),
+      // чек открывается только после продажи (данные в extra); прямой переход или восстановление вкладки — на «Сегодня»
+      GoRoute(
+        path: '/receipt',
+        redirect: (_, s) => s.extra is Receipt ? null : '/today',
+        pageBuilder: (_, s) => _page(s, ReceiptScreen(receipt: s.extra! as Receipt)),
+      ),
     ],
   );
 }

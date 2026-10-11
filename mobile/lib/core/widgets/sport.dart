@@ -698,11 +698,28 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // у ссылки тап-зона 44×44; строка от этого выше примерно на 20 — забираем их из полей, чтобы отступы остались прежними
+    final pad = action == null
+        ? padding
+        : padding.copyWith(top: (padding.top - 10).clamp(0, double.infinity), bottom: (padding.bottom - 10).clamp(0, double.infinity));
     return Padding(
-      padding: padding,
+      padding: pad,
       child: Row(children: [
         Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18))),
-        if (action != null) GestureDetector(onTap: onAction, child: Text(action!, style: AppTheme.title(14, color: AppColors.lime))),
+        if (action != null)
+          Semantics(
+            button: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onAction,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                padding: const EdgeInsets.only(left: 12),
+                alignment: Alignment.centerRight,
+                child: Text(action!, style: AppTheme.title(14, color: AppColors.lime)),
+              ),
+            ),
+          ),
       ]),
     );
   }
