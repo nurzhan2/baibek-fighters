@@ -5,14 +5,17 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import func, select
+from datetime import timedelta
+
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Payment, Plan, PromoCode
 from app.services.memberships import DomainError
-from app.timeutil import local_today
+from app.timeutil import local_today, now_utc
 
 IAP_METHODS = ("apple_iap", "google_iap")  # подписка ИИ — не покупка абонемента
+PENDING_HOLD = timedelta(hours=2)
 CODE_RE = re.compile(r"^[A-Z0-9_-]{3,32}$")
 
 MESSAGES = {
@@ -49,8 +52,11 @@ def applies_to(promo: PromoCode, plan: Plan) -> bool:
 
 
 async def uses(session: AsyncSession, promo_id: int, user_id: int | None = None) -> int:
-    q = select(func.count()).select_from(Payment).where(Payment.promo_id == promo_id,
-                                                        Payment.status.in_(("paid", "pending")))
+    # ожидающая оплата держит место только PENDING_HOLD: брошенная оплата не должна навсегда сжигать промокод (s19)
+    held = now_utc() - PENDING_HOLD
+    q = select(func.count()).select_from(Payment).where(
+        Payment.promo_id == promo_id,
+        or_(Payment.status == "paid", (Payment.status == "pending") & (Payment.created_at >= held)))
     if user_id is not None:
         q = q.where(Payment.user_id == user_id)
     return (await session.execute(q)).scalar_one()

@@ -175,7 +175,10 @@ async def client_edit(pid: int, name: str = Form(""), birth_date: str = Form("")
                       staff: Staff = Depends(require("admin")), session: AsyncSession = Depends(get_session)):
     p = await _profile_or_404(session, pid)
     p.name = name.strip() or p.name
-    p.birth_date = date.fromisoformat(birth_date) if birth_date else None
+    try:
+        p.birth_date = date.fromisoformat(birth_date) if birth_date else None
+    except ValueError:
+        return _back(pid)
     audit(session, staff.id, "client_edit", f"profile:{pid}")
     await session.commit()
     return _back(pid)
@@ -187,7 +190,7 @@ async def sell(pid: int, request: Request, plan_id: int = Form(...), method: str
                session: AsyncSession = Depends(get_session)):
     p = await _profile_or_404(session, pid)
     plan = await session.get(Plan, plan_id)
-    if plan is None or method not in MANUAL_METHODS or (amount is not None and amount < 0):
+    if plan is None or method not in MANUAL_METHODS or (amount is not None and not 0 <= amount <= 10_000_000):
         flash(request, "Неверный тариф, сумма или способ оплаты", "err")
         return _back(pid)
     payment, m = await record_sale(session, p, plan, method=method, amount=amount, staff_id=staff.id)

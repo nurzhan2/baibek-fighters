@@ -64,8 +64,9 @@ async def tournament_detail(tid: int, user: User = Depends(current_user), sessio
     going = await svc.going_names(session, t.id)
     results = (await session.execute(select(TournamentResult).where(TournamentResult.tournament_id == t.id)
                                      .order_by(TournamentResult.place == 0, TournamentResult.place, TournamentResult.id))).scalars().all()
+    hidden = await svc.hidden_profiles(session) - set(pids)
     return {**await _item(session, t, mine, len(going)), "going": going,
-            "results": [svc.result_dict(r, mine=r.profile_id in pids) for r in results]}
+            "results": [svc.result_dict(r, mine=r.profile_id in pids) for r in results if r.profile_id not in hidden]}
 
 
 class ApplyBody(BaseModel):

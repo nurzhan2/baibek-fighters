@@ -3,15 +3,16 @@ from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
-from sqlalchemy import delete, func, select, update
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.db import get_session
 from app.deps import api_error, current_user, own_profile
 from app.models import (AiChatMessage, AiPlan, Attendance, Booking, ClassRating, DeviceToken, FoodEntry, Gift, News,
-                        Notification, Profile, StreakState, TrainerNote, TrialRequest, User, WeightLog)
+                        Notification, Profile, StreakState, TournamentEntry, TournamentResult, TrainerNote, TrialRequest, User,
+                        WeightLog)
 from app.routers.schedule import booked_counts, slot_item
 from app.security import QR_TTL_SECONDS, make_qr_token
 from app.services import account_export, achievements, app_settings, birthdays, legal, ratings
@@ -54,6 +55,16 @@ class UserPatch(BaseModel):
     hide_from_leaderboard: bool | None = None
 
 
+MAX_CHILDREN = 10
+
+
+def _check_birth(v: date | None) -> date | None:
+    """Дата рождения из будущего или из позапрошлого века ломает возраст и поздравления (s19)."""
+    if v is not None and not (date(1920, 1, 1) <= v <= local_today()):
+        raise ValueError("Проверьте дату рождения")
+    return v
+
+
 class ProfilePatch(BaseModel):
     name: str | None = Field(None, max_length=120)
     birth_date: date | None = None
@@ -63,6 +74,8 @@ class ProfilePatch(BaseModel):
     experience: str | None = Field(None, pattern="^(newbie|1_3|3_plus|pro)$")
     goal: str | None = Field(None, pattern="^(lose_weight|get_fit|learn|compete)$")
     section_ids: list[int] | None = None
+
+    _birth = field_validator("birth_date")(_check_birth)
 
 
 class OnboardingBody(ProfilePatch):
@@ -75,6 +88,8 @@ class ChildBody(BaseModel):
     gender: str | None = Field(None, pattern="^(m|f)$")
     section_ids: list[int] = []
     parent_consent: bool = False  # «я родитель/законный представитель и даю согласие» — обязательно в проде
+
+    _birth = field_validator("birth_date")(_check_birth)
 
 
 def _apply(p: Profile, body: BaseModel) -> None:
@@ -138,6 +153,10 @@ async def add_child(body: ChildBody, user: User = Depends(current_user),
                     session: AsyncSession = Depends(get_session)):
     if settings.consent_required and not body.parent_consent:
         raise api_error(422, "parent_consent_required", "Нужно согласие родителя или законного представителя")
+    kids = (await session.execute(select(func.count()).select_from(Profile).where(
+        Profile.user_id == user.id, Profile.is_child.is_(True), Profile.deleted_at.is_(None)))).scalar_one()
+    if kids >= MAX_CHILDREN:
+        raise api_error(409, "too_many_children", f"Можно добавить не больше {MAX_CHILDREN} детей")
     p = Profile(user_id=user.id, is_child=True, name=body.name, birth_date=body.birth_date,
                 gender=body.gender, section_ids=body.section_ids,
                 parent_consent_at=now_utc() if body.parent_consent else None)
@@ -324,6 +343,15 @@ async def delete_account(user: User = Depends(current_user), session: AsyncSessi
         for model in (WeightLog, FoodEntry, AiPlan, AiChatMessage, TrainerNote):
             await session.execute(delete(model).where(model.profile_id.in_(pids)))
         await session.execute(update(ClassRating).where(ClassRating.profile_id.in_(pids)).values(comment=""))
+    if pids:  # s19: имя и фото бойца в результатах турниров, заметки к заявкам
+        await session.execute(update(TournamentResult).where(TournamentResult.profile_id.in_(pids)).values(
+            fighter_name="Удалён", photo_url=None))
+        await session.execute(update(TournamentEntry).where(TournamentEntry.profile_id.in_(pids)).values(note="", weight_class=""))
+    # подарки: полученные — без имени и телефона; купленные и ещё не оплаченные — отменяем, оплаченные остаются получателю
+    await session.execute(update(Gift).where(or_(Gift.recipient_phone == user.phone, Gift.redeemed_profile_id.in_(pids or [0])),
+                                            Gift.status != "active").values(recipient_name="Удалён", recipient_phone=""))
+    await session.execute(update(Gift).where(Gift.buyer_user_id == user.id).values(message=""))
+    await session.execute(update(Gift).where(Gift.buyer_user_id == user.id, Gift.status == "pending").values(status="cancelled"))
     await session.execute(delete(Notification).where(Notification.user_id == user.id))
     await session.execute(update(TrialRequest).where(TrialRequest.user_id == user.id).values(
         name="Удалён", phone="", comment=""))

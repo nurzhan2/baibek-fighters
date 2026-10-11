@@ -2,7 +2,8 @@
 Медали бойца зала становятся ачивками профиля (золото / серебро / бронза / первый турнир)."""
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (Achievement, Profile, Tournament, TournamentEntry, TournamentResult, User,
@@ -37,11 +38,18 @@ def can_apply(t: Tournament, today: date | None = None) -> bool:
     return t.active and today <= last and today <= t.date
 
 
+async def hidden_profiles(session: AsyncSession) -> set[int]:
+    """Профили, скрытые из рейтингов (opt-out в профиле): их результаты видит только сам владелец профиля (s19)."""
+    rows = (await session.execute(select(Profile.id).join(User, User.id == Profile.user_id).where(
+        or_(User.hide_from_leaderboard.is_(True), Profile.deleted_at.is_not(None))))).all()
+    return {i for (i,) in rows}
+
+
 def result_dict(r: TournamentResult, *, mine: bool = False) -> dict:
     t = r.tournament
     return {"id": r.id, "tournament_id": r.tournament_id, "tournament": t.name, "tournament_kk": t.name_kk,
             "date": t.date.isoformat(), "city": t.city, "fighter": short_name(r.fighter_name),
-            "profile_id": r.profile_id, "place": r.place, "category": r.category, "photo_url": r.photo_url,
+            "profile_id": r.profile_id if mine else None, "place": r.place, "category": r.category, "photo_url": r.photo_url,
             "me": mine}
 
 
@@ -114,9 +122,16 @@ async def apply(session: AsyncSession, t: Tournament, profile: Profile, weight_c
         TournamentEntry.tournament_id == t.id, TournamentEntry.profile_id == profile.id))).scalar_one_or_none()
     if e is None:
         e = TournamentEntry(tournament_id=t.id, profile_id=profile.id, status="applied")
-        session.add(e)
-        from app.services.tg_events import on_tournament_apply  # Telegram-бот: заявка тренеру
-        await on_tournament_apply(session, t, profile, weight_class)
+        try:
+            async with session.begin_nested():  # двойной тап: вторая вставка упирается в unique — не 500, а повтор заявки
+                session.add(e)
+                await session.flush()
+        except IntegrityError:
+            e = (await session.execute(select(TournamentEntry).where(
+                TournamentEntry.tournament_id == t.id, TournamentEntry.profile_id == profile.id))).scalar_one()
+        else:
+            from app.services.tg_events import on_tournament_apply  # Telegram-бот: заявка тренеру
+            await on_tournament_apply(session, t, profile, weight_class)
     e.weight_class, e.note = weight_class.strip()[:40], note.strip()[:300]
     await session.flush()
     return e
@@ -128,12 +143,17 @@ async def board(session: AsyncSession, me_ids: set[int], *, limit: int = 60) -> 
                                   .where(Tournament.active.is_(True))
                                   .order_by(Tournament.date.desc(), TournamentResult.place == 0, TournamentResult.place,
                                             TournamentResult.id).limit(limit))).scalars().all()
+    hidden = await hidden_profiles(session) - me_ids
+    rows = [r for r in rows if r.profile_id not in hidden]
     tally: dict[str, dict] = {}
     all_rows = (await session.execute(select(TournamentResult).join(Tournament, Tournament.id == TournamentResult.tournament_id)
                                       .where(Tournament.active.is_(True), TournamentResult.place.in_((1, 2, 3))))).scalars().all()
     for r in all_rows:
+        if r.profile_id in hidden:
+            continue
         key = f"p{r.profile_id}" if r.profile_id else f"n{r.fighter_name}"
-        row = tally.setdefault(key, {"fighter": short_name(r.fighter_name), "profile_id": r.profile_id,
+        row = tally.setdefault(key, {"fighter": short_name(r.fighter_name),
+                                     "profile_id": r.profile_id if r.profile_id in me_ids else None,
                                      "gold": 0, "silver": 0, "bronze": 0, "me": r.profile_id in me_ids})
         row[{1: "gold", 2: "silver", 3: "bronze"}[r.place]] += 1
     medal_table = sorted(tally.values(), key=lambda x: (-x["gold"], -x["silver"], -x["bronze"], x["fighter"]))

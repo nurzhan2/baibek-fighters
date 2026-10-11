@@ -7,9 +7,10 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.admin.common import flash, render, require
+from app.admin.common import allowed_section_ids, flash, render, require
 from app.db import get_session
-from app.models import Profile, Section, Staff, Tournament, TournamentEntry, TournamentResult, User
+from app.models import (Attendance, Membership, Profile, Section, Staff, Tournament, TournamentEntry, TournamentResult,
+                        User)
 from app.services import tournaments as svc
 from app.services.audit import audit
 from app.services.notifications import notify
@@ -110,11 +111,23 @@ async def tournament_page(tid: int, request: Request, q: str = "", staff: Staff 
         if len(digits) >= 4:
             cond.append(User.phone.like(f"%{digits[-10:]}%"))
         found = (await session.execute(select(Profile, User.phone).join(User, User.id == Profile.user_id).where(
-            or_(*cond), Profile.deleted_at.is_(None), User.deleted_at.is_(None)).order_by(Profile.name).limit(20))).all()
+            or_(*cond), Profile.deleted_at.is_(None), User.deleted_at.is_(None)).order_by(Profile.name)
+            .limit(20 if staff.role != "trainer" else 300))).all()
+        if staff.role == "trainer":  # тренер ищет только среди клиентов своих секций (как в приложении Staff)
+            found = [row for row in found if await _trainer_sees(session, staff, row[0].id)][:20]
     sections = (await session.execute(select(Section).where(Section.active.is_(True)).order_by(Section.sort))).scalars().all()
     return await render(request, "tournament.html", staff, session, active="tournaments", t=t, entries=entries,
                         phones=phones, results=results, found=found, q=q, sections=sections,
                         entry_ru=svc.ENTRY_RU, place_ru=svc.PLACE_RU)
+
+
+async def _trainer_sees(session: AsyncSession, staff: Staff, pid: int) -> bool:
+    allowed = await allowed_section_ids(session, staff)
+    if allowed is None:
+        return True
+    mems = (await session.execute(select(Membership.section_ids).where(Membership.profile_id == pid))).scalars().all()
+    atts = (await session.execute(select(Attendance.section_id).where(Attendance.profile_id == pid))).scalars().all()
+    return bool(set(allowed) & ({s for ids in mems for s in ids} | set(atts)))
 
 
 async def _notify_entry(session: AsyncSession, t: Tournament, e: TournamentEntry) -> None:
@@ -135,7 +148,7 @@ async def entry_add(tid: int, request: Request, profile_id: int = Form(...), sta
                     session: AsyncSession = Depends(get_session)):
     t = await session.get(Tournament, tid)
     p = await session.get(Profile, profile_id)
-    if t is None or p is None:
+    if t is None or p is None or p.deleted_at is not None or not await _trainer_sees(session, staff, profile_id):
         return _redir("/admin/tournaments")
     e = (await session.execute(select(TournamentEntry).where(
         TournamentEntry.tournament_id == tid, TournamentEntry.profile_id == profile_id))).scalar_one_or_none()

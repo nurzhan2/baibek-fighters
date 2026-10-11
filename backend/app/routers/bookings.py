@@ -97,6 +97,11 @@ async def cancel_booking(booking_id: int, user: User = Depends(current_user),
         Booking.id == booking_id, Profile.user_id == user.id))).scalar_one_or_none()
     if b is None or b.status == "cancelled":
         raise api_error(404, "booking_not_found", "Запись не найдена")
+    # та же блокировка слота, что при записи: две отмены подряд не продвинут одного и того же человека из листа ожидания
+    await session.execute(select(ScheduleSlot.id).where(ScheduleSlot.id == b.slot_id).with_for_update(of=ScheduleSlot))
+    await session.refresh(b)
+    if b.status == "cancelled":
+        raise api_error(404, "booking_not_found", "Запись не найдена")
     hours = float(await app_settings.get(session, "booking_cancel_hours"))
     occ, _ = await occurrence(session, b.slot, b.date)
     if b.status == "booked" and (slot_start(occ, b.date) - local_now()).total_seconds() < hours * 3600:
@@ -116,7 +121,7 @@ async def promote_waitlist(session: AsyncSession, slot: ScheduleSlot, d: date) -
     while await _capacity_used(session, slot.id, d) < cap:
         nxt = (await session.execute(select(Booking).where(
             Booking.slot_id == slot.id, Booking.date == d, Booking.status == "waitlist")
-            .order_by(Booking.id).limit(1))).scalars().first()
+            .order_by(Booking.id).limit(1).with_for_update(skip_locked=True))).scalars().first()
         if nxt is None:
             return
         nxt.status = "booked"

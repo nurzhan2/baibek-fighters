@@ -214,14 +214,16 @@ async def staff_clients(q: str = Query("", max_length=64), staff: Staff = Depend
     if len(digits) >= 3:  # «8 777 12…», «+7 (777)…» — ищем по цифрам без 8/7 в начале
         tail = digits[1:] if len(digits) == 11 and digits[0] in "78" else digits
         cond = or_(cond, User.phone.like(f"%{tail}%"))
+    allowed = await trainer_sections(session, staff)
+    # тренеру лишних отсекаем уже после выборки (по группам), поэтому берём больше строк — иначе «Айдар» из чужих групп съедал лимит
     rows = (await session.execute(select(Profile, User.phone).join(User, User.id == Profile.user_id).where(
-        Profile.deleted_at.is_(None), User.deleted_at.is_(None), cond).order_by(Profile.name, Profile.id).limit(60))).all()
+        Profile.deleted_at.is_(None), User.deleted_at.is_(None), cond).order_by(Profile.name, Profile.id)
+        .limit(60 if allowed is None else 600))).all()
     ids = [p.id for p, _ in rows]
     mems: dict[int, list[Membership]] = {}
     for m in (await session.execute(select(Membership).where(Membership.profile_id.in_(ids or [0]))
                                     .order_by(Membership.id.desc()))).scalars():
         mems.setdefault(m.profile_id, []).append(m)
-    allowed = await trainer_sections(session, staff)
     seen_secs: dict[int, set[int]] = {}
     if allowed is not None:
         for pid, sid in (await session.execute(select(Attendance.profile_id, Attendance.section_id).where(

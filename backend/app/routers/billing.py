@@ -16,7 +16,7 @@ from app.models import Membership, Payment, Plan, Profile, User
 IAP_METHODS = ("apple_iap", "google_iap")
 from app.services.memberships import membership_dict, membership_query, profile_memberships, record_sale
 from app.services import promos
-from app.services.payments import ProviderUnavailable, get_provider
+from app.services.payments import ProviderResult, ProviderUnavailable, get_provider
 from app.timeutil import local_today
 
 router = APIRouter(tags=["billing"])
@@ -96,7 +96,7 @@ async def price_for(session: AsyncSession, user: User, plan: Plan, promo_code: s
     if promo_code and promos.normalize(promo_code):
         q = await promos.quote(session, promo_code, plan, user.id, lock=lock)
         res["promo"] = q.as_dict()
-        if q.amount <= ref_amount:
+        if q.amount < ref_amount:  # при равенстве промокод ничего не даёт — не тратим его использование
             res.update(amount=q.amount, discount=q.discount, applied="promo", promo_id=q.promo.id)
     return res
 
@@ -134,11 +134,14 @@ async def purchase(body: PurchaseBody, user: User = Depends(current_user),
     price = await price_for(session, user, plan, body.promo_code, lock=True)
     payment, _ = await record_sale(session, profile, plan, method=provider.name, amount=price["amount"],
                                    status="pending", promo_id=price["promo_id"], discount=price["discount"])
-    try:
-        result = await provider.create(payment)
-    except ProviderUnavailable as e:
-        await session.rollback()
-        raise api_error(501, "provider_unavailable", str(e))
+    if price["amount"] == 0:  # промокод 100 % — платить нечего, провайдеру нулевую сумму не отправляем
+        result = ProviderResult(status="paid", external_id=f"free-{payment.id}", redirect_url=None)
+    else:
+        try:
+            result = await provider.create(payment)
+        except ProviderUnavailable as e:
+            await session.rollback()
+            raise api_error(501, "provider_unavailable", str(e))
     payment.external_id = result.external_id
     if result.status == "paid":
         from app.services.memberships import fulfil_payment
@@ -194,7 +197,11 @@ async def payment_webhook(provider: str, request: Request, session: AsyncSession
         return {"ok": True, "result": "already_paid"}
     if status in ("paid", "success", "ok"):
         amount = data.get("amount")
-        if amount is not None and int(amount) != payment.amount:
+        try:
+            amount_ok = amount is None or int(amount) == payment.amount
+        except (TypeError, ValueError):
+            amount_ok = False
+        if not amount_ok:
             raise api_error(400, "amount_mismatch", "Сумма не совпадает с платежом")
         profile = await session.get(Profile, payment.profile_id) if payment.profile_id else None
         plan = await session.get(Plan, payment.plan_id) if payment.plan_id else None

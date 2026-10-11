@@ -19,7 +19,7 @@ router = APIRouter(tags=["activity"])
 
 
 @router.get("/attendances")
-async def my_attendances(profile_id: int | None = None, limit: int = Query(50, le=200), offset: int = 0,
+async def my_attendances(profile_id: int | None = None, limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0, le=100_000),
                          user: User = Depends(current_user), session: AsyncSession = Depends(get_session)):
     p = await own_profile(session, user, profile_id)
     rows = (await session.execute(select(Attendance, ClassRating.stars).outerjoin(
@@ -108,6 +108,8 @@ async def leaderboard(section_id: int | None = None, month: str | None = Query(N
     но видят своё место."""
     today = local_today()
     y, m = (int(month[:4]), int(month[5:])) if month else (today.year, today.month)
+    if not (2000 <= y <= 2100 and 1 <= m <= 12):
+        raise api_error(422, "bad_month", "Неверный месяц")
     start = date(y, m, 1)
     end = date(y + (m == 12), m % 12 + 1, 1)
     q = select(Attendance.profile_id, func.count().label("n")).where(
