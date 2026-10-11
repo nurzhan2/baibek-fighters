@@ -1,4 +1,8 @@
+import 'dart:convert';
 import 'dart:typed_data';
+
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/calorie_norm.dart';
 import '../core/format.dart';
@@ -6,14 +10,28 @@ import '../models/ai_models.dart';
 import 'ai_repository.dart';
 import 'api_client.dart';
 import 'demo_repositories.dart';
+import 'demo_workout_planner.dart';
+import 'iap_service.dart';
 
 /// Демо ИИ-помощника: правдоподобные ответы без сети. Норма считается тем же кодом, что и в боевом режиме
 /// (серверная формула зеркалится в `calcNorm`), поэтому числа в демо совпадают с реальными.
 class DemoAiRepository implements AiRepository {
   final DemoStore s;
-  DemoAiRepository(this.s);
 
+  /// Источник списка тренажёров: по умолчанию — asset `assets/demo/equipment.json`; в тестах подменяется.
+  final Future<List<Equipment>> Function() equipmentLoader;
+  DemoAiRepository(this.s, {Future<List<Equipment>> Function()? equipmentLoader}) : equipmentLoader = equipmentLoader ?? _loadEquipmentAsset;
+
+  static Future<List<Equipment>> _loadEquipmentAsset() async {
+    final j = jsonDecode(await rootBundle.loadString('assets/demo/equipment.json')) as Map<String, dynamic>;
+    return ((j['items'] as List?) ?? const []).whereType<Map<String, dynamic>>().map(Equipment.fromJson).toList();
+  }
+
+  static const _freeKey = 'demo_ai_free_left';
+  static const _freeTotal = 3;
   static const _limit = 20;
+  final _params = <int, PlanParams>{};
+  final _planStart = <int, DateTime>{};
   int _used = 0;
   int _nextId = 1000;
   int _recognized = 0;
@@ -57,21 +75,80 @@ class DemoAiRepository implements AiRepository {
     _used++;
   }
 
+  /// Подписка хранится как «product|expires_iso» в shared_preferences — переживает перезапуск демо.
+  Future<AiSubscription> _sub() async {
+    final raw = (await SharedPreferences.getInstance()).getString(kDemoSubPrefKey);
+    if (raw == null || !raw.contains('|')) return const AiSubscription();
+    final parts = raw.split('|');
+    final exp = DateTime.tryParse(parts[1]);
+    final active = exp != null && exp.isAfter(DateTime.now());
+    return AiSubscription(active: active, status: active ? 'active' : 'expired', productId: parts[0], platform: 'mock', expiresAt: exp, autoRenew: true);
+  }
+
+  Future<int> _freeLeft() async => (await SharedPreferences.getInstance()).getInt(_freeKey) ?? _freeTotal;
+
+  Future<bool> _hasAccess() async => (await _sub()).active;
+
+  /// Платное действие без подписки — как `402` на сервере.
+  Future<void> _requireAccess() async {
+    if (!await _hasAccess()) throw const ApiException(402, 'ai_subscription_required', 'Нужна подписка на ИИ');
+  }
+
   @override
-  Future<AiStatus> status() => s.run(() => AiStatus(
-        enabled: true,
-        dailyLimit: _limit,
-        usedToday: _used,
-        remaining: _limit - _used,
-        disclaimer: 'Советы ИИ носят справочный характер и не заменяют врача или тренера. При травмах, болях и хронических заболеваниях сначала обратитесь к врачу.',
-      ));
+  Future<AiStatus> status() async {
+    final sub = await _sub();
+    final free = await _freeLeft();
+    return s.run(() => AiStatus(
+          enabled: true,
+          dailyLimit: _limit,
+          usedToday: _used,
+          remaining: _limit - _used,
+          disclaimer: 'Советы ИИ носят справочный характер и не заменяют врача или тренера. При травмах, болях и хронических заболеваниях сначала обратитесь к врачу.',
+          access: sub.active,
+          subscription: sub,
+          free: AiFree(foodPhotosTotal: _freeTotal, foodPhotosLeft: free),
+          products: const [
+            AiProduct(id: kIapMonthly, period: 'month', price: 2490),
+            AiProduct(id: kIapYearly, period: 'year', price: 19900, savePercent: 33),
+          ],
+        ));
+  }
+
+  @override
+  Future<SubscriptionResult> verifySubscription(IapPurchase p) async {
+    await Future<void>.delayed(s.latency);
+    if (!kIapProducts.contains(p.productId)) throw const ApiException(400, 'iap_invalid', 'Покупка не найдена');
+    final exp = DateTime.now().add(Duration(days: p.productId == kIapYearly ? 365 : 30));
+    await (await SharedPreferences.getInstance()).setString(kDemoSubPrefKey, '${p.productId}|${exp.toIso8601String()}');
+    final sub = await _sub();
+    return SubscriptionResult(subscription: sub, access: sub.active);
+  }
+
+  @override
+  Future<SubscriptionResult> restoreSubscription(List<IapPurchase> purchases) async {
+    await Future<void>.delayed(s.latency);
+    if (purchases.isEmpty) throw const ApiException(404, 'iap_nothing_to_restore', 'Нечего восстанавливать');
+    // лучшая — годовая, если есть
+    final best = purchases.firstWhere((p) => p.productId == kIapYearly, orElse: () => purchases.first);
+    return verifySubscription(best);
+  }
+
+  @override
+  Future<List<Equipment>> equipment() => equipmentLoader();
 
   @override
   Future<CalorieNorm> norm(int profileId) => s.run(() => _norm(profileId));
 
   @override
   Future<RecognitionResult> recognize(int profileId, Uint8List bytes, String filename) async {
-    _spend();
+    // без подписки — пробные фото (3), потом 402; с подпиской — дневной лимит
+    if (await _hasAccess()) {
+      _spend();
+    } else {
+      final left = await _freeLeft();
+      if (left <= 0) throw const ApiException(402, 'ai_subscription_required', 'Пробные анализы фото закончились — нужна подписка');
+      await (await SharedPreferences.getInstance()).setInt(_freeKey, left - 1);
+    }
     await Future<void>.delayed(s.latency == Duration.zero ? Duration.zero : const Duration(milliseconds: 1900));
     final items = _dishes[_recognized++ % _dishes.length];
     return RecognitionResult(items: items, comment: items.length > 1 ? 'Похоже на обед с гарниром — проверьте порции.' : 'Порция оценена по размеру тарелки.');
@@ -122,55 +199,85 @@ class DemoAiRepository implements AiRepository {
   @override
   Future<List<AiPlan>> plans(int profileId, {String? kind}) => s.run(() => (_plans[profileId] ?? const []).where((p) => kind == null || p.kind == kind).toList().reversed.take(1).toList());
 
-  static const _homeWork = <List<String>>[
-    ['Скакалка: 5 × 2 мин', 'Отжимания: 4 × 15', 'Приседания с прыжком: 4 × 12', 'Планка: 3 × 45 с', 'Растяжка: 10 мин'],
-    ['Бег лёгкий: 30 мин', 'Бёрпи: 4 × 10', 'Подтягивания или тяга резины: 4 × 8', 'Скручивания: 3 × 20'],
-    ['Бой с тенью: 6 × 2 мин', 'Выпады: 3 × 12 на ногу', 'Отжимания на кулаках: 3 × 10', 'Шея и мобильность: 10 мин'],
-  ];
-
-  @override
-  Future<AiPlan> generateWorkout(int profileId, {int? perWeek, String notes = ''}) async {
-    _spend();
-    await Future<void>.delayed(s.latency == Duration.zero ? Duration.zero : const Duration(milliseconds: 2200));
-    final today = almatyToday();
+  GymSlotInfo? _gymFor(int profileId, DateTime d) {
     final main = s.mainMembership(profileId);
     final secIds = (main?.sectionIds.isNotEmpty ?? false) ? main!.sectionIds : s.profile(profileId).sectionIds;
-    var home = 0;
-    final days = <WorkoutDay>[];
-    for (var i = 0; i < 7; i++) {
-      final d = today.add(Duration(days: i));
-      final slots = DemoStore.slots.where((x) => x.wd == d.weekday - 1 && secIds.contains(x.section)).toList();
-      if (slots.isNotEmpty) {
-        final x = slots.first;
-        final sec = DemoStore.sections.firstWhere((e) => e.id == x.section);
-        final tr = DemoStore.trainers.firstWhere((e) => e.id == x.trainer);
-        days.add(WorkoutDay(
-          date: isoDate(d), weekday: d.weekday - 1, type: 'gym', title: sec.name, time: x.from, end: x.to, section: sec.name, trainer: tr.name, durationMin: 90,
-          exercises: const ['Разминка и суставная гимнастика: 10 мин', 'Техника и работа в парах по заданию тренера', 'Заминка и растяжка: 10 мин'],
-        ));
-      } else if (i > 0 && home < 2 && (perWeek ?? 4) > days.where((e) => e.type == 'gym').length + home) {
-        days.add(WorkoutDay(date: isoDate(d), weekday: d.weekday - 1, type: 'home', title: 'ОФП дома', durationMin: 35, exercises: _homeWork[home % _homeWork.length]));
-        home++;
-      } else {
-        days.add(WorkoutDay(date: isoDate(d), weekday: d.weekday - 1, type: 'rest', title: 'Отдых и восстановление'));
-      }
-    }
+    final slots = DemoStore.slots.where((x) => x.wd == d.weekday - 1 && secIds.contains(x.section)).toList();
+    if (slots.isEmpty) return null;
+    final x = slots.first;
+    final sec = DemoStore.sections.firstWhere((e) => e.id == x.section);
+    final tr = DemoStore.trainers.firstWhere((e) => e.id == x.trainer);
+    return GymSlotInfo(time: x.from, end: x.to, section: sec.name, trainer: tr.name);
+  }
+
+  Future<AiPlan> _buildWorkout(int profileId, PlanParams params, {required DateTime start, int week = 1, AiPlan? prev}) async {
+    final eq = await equipmentLoader();
+    if (eq.isEmpty) throw const ApiException(422, 'no_equipment', 'В зале нет тренажёров — тренер должен добавить их в админке');
+    final built = DemoWorkoutPlanner(eq).build(
+      start: start,
+      params: params,
+      gymFor: (d) => _gymFor(profileId, d),
+      week: week,
+      prev: prev,
+      prevPercent: prev?.donePercent ?? 0,
+    );
     final plan = AiPlan(
       id: _nextId++,
       kind: 'workout',
       createdAt: DateTime.now().toUtc().toIso8601String(),
-      summary: 'Неделя построена вокруг ваших занятий в зале: между ними — лёгкая домашняя работа и обязательные дни отдыха, чтобы тело успевало восстанавливаться.',
-      tips: const ['Пейте воду в течение дня, а не только на тренировке.', 'Сон 7–9 часов — лучшее восстановление.', 'Если чувствуете боль в суставе — пропустите нагрузку и покажитесь врачу.'],
-      workoutDays: days,
+      summary: built.summary,
+      tips: built.tips,
+      workoutDays: built.days,
+      week: week,
     );
+    _params[plan.id] = params;
+    _planStart[plan.id] = start;
     (_plans[profileId] ??= []).add(plan);
     return plan;
   }
 
   @override
+  Future<AiPlan> generateWorkout(int profileId, {int? perWeek, String notes = '', String limitations = ''}) async {
+    await _requireAccess();
+    _spend();
+    await Future<void>.delayed(s.latency == Duration.zero ? Duration.zero : const Duration(milliseconds: 2200));
+    final p = s.profile(profileId);
+    return _buildWorkout(
+      profileId,
+      PlanParams(perWeek: perWeek ?? 4, limitations: limitations, goal: p.goal ?? '', experience: p.experience ?? ''),
+      start: almatyToday(),
+    );
+  }
+
+  @override
+  Future<AiPlan> nextWeek(int planId, {String notes = ''}) async {
+    await _requireAccess();
+    _spend();
+    await Future<void>.delayed(s.latency == Duration.zero ? Duration.zero : const Duration(milliseconds: 1800));
+    for (final e in _plans.entries) {
+      final prev = e.value.where((x) => x.id == planId).firstOrNull;
+      if (prev == null) continue;
+      final today = almatyToday();
+      final nextStart = (_planStart[planId] ?? today).add(const Duration(days: 7));
+      return _buildWorkout(e.key, _params[planId] ?? const PlanParams(perWeek: 4), start: nextStart.isBefore(today) ? today : nextStart, week: prev.week + 1, prev: prev);
+    }
+    throw const ApiException(404, 'plan_not_found', 'План не найден');
+  }
+
+  @override
+  Future<AiPlan> setProgress(int planId, {required String date, required int exercise, required bool done}) => s.run(() {
+        for (final list in _plans.values) {
+          final i = list.indexWhere((x) => x.id == planId);
+          if (i >= 0) return list[i] = list[i].withMark(date, exercise, done);
+        }
+        throw const ApiException(404, 'plan_not_found', 'План не найден');
+      });
+
+  @override
   Future<AiPlan> generateNutrition(int profileId, {int days = 1, String preferences = ''}) async {
     final norm = _norm(profileId);
     if (!norm.ready) throw const ApiException(422, 'profile_incomplete', 'Для плана питания укажите пол, рост, вес и дату рождения в профиле');
+    await _requireAccess();
     _spend();
     await Future<void>.delayed(s.latency == Duration.zero ? Duration.zero : const Duration(milliseconds: 2200));
     final k = norm.kcal;
@@ -232,6 +339,7 @@ class DemoAiRepository implements AiRepository {
 
   @override
   Future<ChatReply> sendChat(int profileId, String message) async {
+    await _requireAccess();
     _spend();
     await Future<void>.delayed(s.latency == Duration.zero ? Duration.zero : const Duration(milliseconds: 1400));
     final list = _chat[profileId] ??= [];

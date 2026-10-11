@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +9,7 @@ import '../../controllers/ai_controller.dart';
 import '../../core/config.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
+import '../../data/api_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
@@ -81,7 +83,14 @@ class _CaptureFlowState extends State<_CaptureFlow> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _step = _Step.pick);
-      showError(context, e);
+      if (e is ApiException && e.code == 'ai_subscription_required') {
+        // пробные кончились: закрываем шит и ведём на пейволл
+        final router = GoRouter.of(context);
+        Navigator.pop(context);
+        router.push('/ai/paywall');
+      } else {
+        showError(context, e);
+      }
     }
   }
 

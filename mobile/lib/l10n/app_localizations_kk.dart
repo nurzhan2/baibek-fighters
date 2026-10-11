@@ -1222,7 +1222,7 @@ class SKk extends S {
 
   @override
   String get aiWorkoutIntro =>
-      'ЖИ залдағы кестеңізді ескеріп апта жоспарын жасайды: секция сабақтары өз орнында қалады, бос күндерге ЖДД мен демалыс қосылады.';
+      'ЖИ аптаны тек залыңыздағы жаттықтырғыштардан құрады: секция сабақтары өз орнында қалады, бос күндерге күш жаттығулары мен демалыс қосылады.';
 
   @override
   String get aiNutritionIntro =>
@@ -1257,7 +1257,7 @@ class SKk extends S {
   String get aiPlanGym => 'Зал';
 
   @override
-  String get aiPlanHome => 'Үйде';
+  String get aiPlanHome => 'Өз бетімен';
 
   @override
   String get aiPlanRest => 'Демалыс';
@@ -1853,4 +1853,261 @@ class SKk extends S {
 
   @override
   String get stOpenCard => 'Клиент карточкасы';
+
+  @override
+  String get aiPayTitle => 'ЖИ-көмекші';
+
+  @override
+  String get aiPaySub => 'Жазылым ЖИ-дің барлық мүмкіндігін ашады';
+
+  @override
+  String get aiBenefitPhoto => 'Фото бойынша калория';
+
+  @override
+  String get aiBenefitPhotoSub =>
+      'Тағамды суретке түсіріңіз — ЖИ ккал мен АМК-ны есептейді';
+
+  @override
+  String get aiBenefitWorkout => 'Жаттығу жоспары';
+
+  @override
+  String get aiBenefitWorkoutSub =>
+      'Тек залыңыздағы жаттықтырғыштардан, мақсат пен тәжірибеге сай';
+
+  @override
+  String get aiBenefitNutrition => 'Тамақтану жоспары';
+
+  @override
+  String get aiBenefitNutritionSub => 'Калория нормаңызға сай мәзір';
+
+  @override
+  String get aiBenefitChat => 'Чаттағы ЖИ-жаттықтырушы';
+
+  @override
+  String get aiBenefitChatSub =>
+      'Тамақтану, техника және қалпына келу туралы жауаптар';
+
+  @override
+  String get aiPayMonthly => 'Ай';
+
+  @override
+  String get aiPayYearly => 'Жыл';
+
+  @override
+  String get aiPayPerMonth => 'айына';
+
+  @override
+  String get aiPayPerYear => 'жылына';
+
+  @override
+  String get aiPeriodMonth => 'ай';
+
+  @override
+  String get aiPeriodYear => 'жыл';
+
+  @override
+  String aiSaveBadge(String n) {
+    return 'Тиімділік $n %';
+  }
+
+  @override
+  String get aiPayCta => 'Жазылымды рәсімдеу';
+
+  @override
+  String get aiPayRestore => 'Сатып алуларды қалпына келтіру';
+
+  @override
+  String get aiPayTerms => 'Шарттар';
+
+  @override
+  String get aiPayPrivacy => 'Құпиялылық саясаты';
+
+  @override
+  String aiPayDisclosure(String price, String period) {
+    return 'ЖИ жазылымы: $price / $period. Төлем сатып алуды растаған кезде App Store немесе Google Play аккаунтыңыздан алынады. Кезең аяқталуына кемінде 24 сағат қалғанда автоұзартуды өшірмесеңіз, жазылым сол мерзімге және сол бағамен өздігінен ұзарады. Жазылымды басқару және бас тарту — қолданбалар дүкеніндегі аккаунт баптауларында.';
+  }
+
+  @override
+  String aiPayFreeLeft(int n) {
+    return 'Тегін: тамақ фотосын талдау $n қалды';
+  }
+
+  @override
+  String get aiPayFreeOver => 'Фото талдаудың сынақ саны бітті';
+
+  @override
+  String get aiPayActive => 'Жазылым белсенді';
+
+  @override
+  String get aiPayStoreUnavailable =>
+      'Қолданбалар дүкені қолжетімсіз. Байланысты тексеріп, кейінірек қайталаңыз';
+
+  @override
+  String get aiPaySuccess => 'Жазылым рәсімделді. Сәтті жаттығулар!';
+
+  @override
+  String get aiPayRestored => 'Сатып алулар қалпына келтірілді';
+
+  @override
+  String get aiPayNothing =>
+      'Қалпына келтіруге белсенді сатып алулар табылмады';
+
+  @override
+  String get aiPayCanceled => 'Сатып алу тоқтатылды';
+
+  @override
+  String get aiPayPending =>
+      'Төлем расталуын күтуде. Дүкен растаған бойда жазылым қосылады';
+
+  @override
+  String get aiPayFailed =>
+      'Сатып алуды аяқтау мүмкін болмады. Қайталап көріңіз';
+
+  @override
+  String get aiPayServerError =>
+      'Төлем өтті, бірақ сервер жазылымды әлі растаған жоқ. «Сатып алуларды қалпына келтіру» батырмасын басыңыз немесе кейінірек кіріңіз';
+
+  @override
+  String get aiLockedTitle => 'ЖИ жазылымы';
+
+  @override
+  String get aiLockedSub =>
+      'Тамақ фотосы, жаттығу және тамақтану жоспарлары, чат-жаттықтырушы';
+
+  @override
+  String aiSubLineRenews(String date) {
+    return 'ЖИ-жазылым $date дейін · ұзарады';
+  }
+
+  @override
+  String aiSubLineCanceled(String date) {
+    return 'ЖИ-жазылым $date дейін · бас тартылған';
+  }
+
+  @override
+  String get aiSubManage => 'Жазылымды басқару';
+
+  @override
+  String aiFreeChip(String n) {
+    return 'Фото тегін: $n';
+  }
+
+  @override
+  String get aiSnapLockedHint =>
+      'Сынақ талдаулар бітті — жалғастыру үшін жазылым рәсімдеңіз';
+
+  @override
+  String get aiPlansLocked =>
+      'Жаттығу және тамақтану жоспарлары жазылыммен қолжетімді';
+
+  @override
+  String get aiChatLocked => 'ЖИ-жаттықтырушымен чат жазылыммен қолжетімді';
+
+  @override
+  String get aiUnlock => 'ЖИ қосу';
+
+  @override
+  String get errAiSubscriptionRequired => 'Бұл үшін ЖИ жазылымы қажет';
+
+  @override
+  String get errAiPlanLimit =>
+      'Осы аптада жоспарлардың ең көп саны жасалды. Кейінірек қайталаңыз';
+
+  @override
+  String get errNoEquipment =>
+      'Залда жаттықтырғыштар тізімі әлі жоқ — жоспар құру мүмкін емес. Жаттықтырушыға хабарласыңыз';
+
+  @override
+  String get errIapInvalid => 'Дүкен сатып алуды растамады';
+
+  @override
+  String get errIapTaken => 'Бұл сатып алу басқа аккаунтқа байланған';
+
+  @override
+  String get errIapStore => 'Дүкен уақытша қолжетімсіз, кейінірек қайталаңыз';
+
+  @override
+  String get errIapNotConfigured => 'Жазылым төлемі әлі бапталмаған';
+
+  @override
+  String get aiLimitations => 'Шектеулер мен жарақаттар';
+
+  @override
+  String get aiLimitationsHint => 'Мысалы: тізе ауырады';
+
+  @override
+  String get aiWorkoutNotes => 'Қалаулар (міндетті емес)';
+
+  @override
+  String get aiWorkoutNotesHint => 'Мысалы: арқаға көбірек көңіл бөлу';
+
+  @override
+  String aiEquipmentCount(int n) {
+    return 'Жоспар залдағы $n жаттықтырғыштан құрылады';
+  }
+
+  @override
+  String aiWeekN(String n) {
+    return '$n-апта';
+  }
+
+  @override
+  String aiDonePercent(String n) {
+    return 'Орындалды $n %';
+  }
+
+  @override
+  String aiDoneOf(String done, String total) {
+    return '$done / $total';
+  }
+
+  @override
+  String get aiTrainerEdited => 'Жаттықтырушы түзеткен';
+
+  @override
+  String get aiPlanWorkout => 'Өз бетімен';
+
+  @override
+  String get aiBodyweight => 'Өз салмағымен';
+
+  @override
+  String aiRestSec(String n) {
+    return 'демалыс $n с';
+  }
+
+  @override
+  String get aiSwapBusy => 'Жаттықтырғыш бос емес пе? Ауыстыру';
+
+  @override
+  String get aiSwapTitle => 'Жаттықтырғышты ауыстыру';
+
+  @override
+  String get aiSwapHint =>
+      'Сол бұлшықет тобына арналған залыңыздағы баламалар. Ауыстыру тек осы сеанста әрекет етеді';
+
+  @override
+  String get aiSwapRestore => 'Бастапқысын қайтару';
+
+  @override
+  String get aiSwapped => 'ауыстырылған';
+
+  @override
+  String get aiNextWeek => 'Келесі апта';
+
+  @override
+  String get aiNextWeekHint =>
+      'Жоспарды орындадыңыз — келесі аптаны өсіммен құрамыз';
+
+  @override
+  String get aiNewPlan => 'Жаңа жоспар';
+
+  @override
+  String get aiMarkDone => 'Орындалды деп белгілеу';
+
+  @override
+  String get aiWorkoutDisclaimer =>
+      'Техниканы сақтайтындай салмақ таңдаңыз. Ауырсынғанда жаттығуды тоқтатыңыз; жарақат пен аурулар кезінде алдымен дәрігермен кеңесіңіз.';
+
+  @override
+  String get aiPlanSettings => 'Жоспар параметрлері';
 }

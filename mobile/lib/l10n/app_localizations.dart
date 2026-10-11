@@ -2320,7 +2320,7 @@ abstract class S {
   /// No description provided for @aiWorkoutIntro.
   ///
   /// In ru, this message translates to:
-  /// **'ИИ составит неделю с учётом вашего расписания в зале: занятия секций останутся на своих местах, в свободные дни добавим ОФП и отдых.'**
+  /// **'ИИ составит неделю только из тренажёров вашего зала: занятия секций останутся на своих местах, в свободные дни добавим силовые тренировки и отдых.'**
   String get aiWorkoutIntro;
 
   /// No description provided for @aiNutritionIntro.
@@ -2386,7 +2386,7 @@ abstract class S {
   /// No description provided for @aiPlanHome.
   ///
   /// In ru, this message translates to:
-  /// **'Дома'**
+  /// **'Самостоятельно'**
   String get aiPlanHome;
 
   /// No description provided for @aiPlanRest.
@@ -3468,6 +3468,444 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'Карточка клиента'**
   String get stOpenCard;
+
+  /// No description provided for @aiPayTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'ИИ-помощник'**
+  String get aiPayTitle;
+
+  /// No description provided for @aiPaySub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписка открывает все возможности ИИ'**
+  String get aiPaySub;
+
+  /// No description provided for @aiBenefitPhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Калории по фото'**
+  String get aiBenefitPhoto;
+
+  /// No description provided for @aiBenefitPhotoSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сфотографируйте блюдо — ИИ посчитает ккал и БЖУ'**
+  String get aiBenefitPhotoSub;
+
+  /// No description provided for @aiBenefitWorkout.
+  ///
+  /// In ru, this message translates to:
+  /// **'План тренировок'**
+  String get aiBenefitWorkout;
+
+  /// No description provided for @aiBenefitWorkoutSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Только из тренажёров вашего зала, под цель и опыт'**
+  String get aiBenefitWorkoutSub;
+
+  /// No description provided for @aiBenefitNutrition.
+  ///
+  /// In ru, this message translates to:
+  /// **'План питания'**
+  String get aiBenefitNutrition;
+
+  /// No description provided for @aiBenefitNutritionSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Меню под вашу норму калорий'**
+  String get aiBenefitNutritionSub;
+
+  /// No description provided for @aiBenefitChat.
+  ///
+  /// In ru, this message translates to:
+  /// **'ИИ-тренер в чате'**
+  String get aiBenefitChat;
+
+  /// No description provided for @aiBenefitChatSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ответы о питании, технике и восстановлении'**
+  String get aiBenefitChatSub;
+
+  /// No description provided for @aiPayMonthly.
+  ///
+  /// In ru, this message translates to:
+  /// **'Месяц'**
+  String get aiPayMonthly;
+
+  /// No description provided for @aiPayYearly.
+  ///
+  /// In ru, this message translates to:
+  /// **'Год'**
+  String get aiPayYearly;
+
+  /// No description provided for @aiPayPerMonth.
+  ///
+  /// In ru, this message translates to:
+  /// **'в месяц'**
+  String get aiPayPerMonth;
+
+  /// No description provided for @aiPayPerYear.
+  ///
+  /// In ru, this message translates to:
+  /// **'в год'**
+  String get aiPayPerYear;
+
+  /// No description provided for @aiPeriodMonth.
+  ///
+  /// In ru, this message translates to:
+  /// **'месяц'**
+  String get aiPeriodMonth;
+
+  /// No description provided for @aiPeriodYear.
+  ///
+  /// In ru, this message translates to:
+  /// **'год'**
+  String get aiPeriodYear;
+
+  /// No description provided for @aiSaveBadge.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выгода {n} %'**
+  String aiSaveBadge(String n);
+
+  /// No description provided for @aiPayCta.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оформить подписку'**
+  String get aiPayCta;
+
+  /// No description provided for @aiPayRestore.
+  ///
+  /// In ru, this message translates to:
+  /// **'Восстановить покупки'**
+  String get aiPayRestore;
+
+  /// No description provided for @aiPayTerms.
+  ///
+  /// In ru, this message translates to:
+  /// **'Условия'**
+  String get aiPayTerms;
+
+  /// No description provided for @aiPayPrivacy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Политика конфиденциальности'**
+  String get aiPayPrivacy;
+
+  /// No description provided for @aiPayDisclosure.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписка на ИИ: {price} / {period}. Оплата списывается с вашего аккаунта App Store или Google Play при подтверждении покупки. Подписка продлевается автоматически на тот же срок и по той же цене, если не отключить автопродление минимум за 24 часа до конца периода. Управлять подпиской и отменить её можно в настройках аккаунта в магазине приложений.'**
+  String aiPayDisclosure(String price, String period);
+
+  /// No description provided for @aiPayFreeLeft.
+  ///
+  /// In ru, this message translates to:
+  /// **'{n, plural, one{Бесплатно: остался {n} анализ фото еды} few{Бесплатно: осталось {n} анализа фото еды} many{Бесплатно: осталось {n} анализов фото еды} other{Бесплатно: осталось {n} анализов фото еды}}'**
+  String aiPayFreeLeft(int n);
+
+  /// No description provided for @aiPayFreeOver.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пробные анализы фото закончились'**
+  String get aiPayFreeOver;
+
+  /// No description provided for @aiPayActive.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписка активна'**
+  String get aiPayActive;
+
+  /// No description provided for @aiPayStoreUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Магазин приложений недоступен. Проверьте соединение и попробуйте позже'**
+  String get aiPayStoreUnavailable;
+
+  /// No description provided for @aiPaySuccess.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписка оформлена. Приятных тренировок!'**
+  String get aiPaySuccess;
+
+  /// No description provided for @aiPayRestored.
+  ///
+  /// In ru, this message translates to:
+  /// **'Покупки восстановлены'**
+  String get aiPayRestored;
+
+  /// No description provided for @aiPayNothing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Активных покупок для восстановления не нашлось'**
+  String get aiPayNothing;
+
+  /// No description provided for @aiPayCanceled.
+  ///
+  /// In ru, this message translates to:
+  /// **'Покупка отменена'**
+  String get aiPayCanceled;
+
+  /// No description provided for @aiPayPending.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата ожидает подтверждения. Подписка включится, как только магазин её подтвердит'**
+  String get aiPayPending;
+
+  /// No description provided for @aiPayFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось завершить покупку. Попробуйте ещё раз'**
+  String get aiPayFailed;
+
+  /// No description provided for @aiPayServerError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата прошла, но сервер пока не подтвердил подписку. Нажмите «Восстановить покупки» или зайдите позже'**
+  String get aiPayServerError;
+
+  /// No description provided for @aiLockedTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подписка ИИ'**
+  String get aiLockedTitle;
+
+  /// No description provided for @aiLockedSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото еды, планы тренировок и питания, чат-тренер'**
+  String get aiLockedSub;
+
+  /// No description provided for @aiSubLineRenews.
+  ///
+  /// In ru, this message translates to:
+  /// **'ИИ-подписка до {date} · продлевается'**
+  String aiSubLineRenews(String date);
+
+  /// No description provided for @aiSubLineCanceled.
+  ///
+  /// In ru, this message translates to:
+  /// **'ИИ-подписка до {date} · отменена'**
+  String aiSubLineCanceled(String date);
+
+  /// No description provided for @aiSubManage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Управление подпиской'**
+  String get aiSubManage;
+
+  /// No description provided for @aiFreeChip.
+  ///
+  /// In ru, this message translates to:
+  /// **'Фото бесплатно: {n}'**
+  String aiFreeChip(String n);
+
+  /// No description provided for @aiSnapLockedHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пробные анализы закончились — оформите подписку, чтобы продолжить'**
+  String get aiSnapLockedHint;
+
+  /// No description provided for @aiPlansLocked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Планы тренировок и питания доступны по подписке'**
+  String get aiPlansLocked;
+
+  /// No description provided for @aiChatLocked.
+  ///
+  /// In ru, this message translates to:
+  /// **'Чат с ИИ-тренером доступен по подписке'**
+  String get aiChatLocked;
+
+  /// No description provided for @aiUnlock.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подключить ИИ'**
+  String get aiUnlock;
+
+  /// No description provided for @errAiSubscriptionRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Для этого нужна подписка на ИИ'**
+  String get errAiSubscriptionRequired;
+
+  /// No description provided for @errAiPlanLimit.
+  ///
+  /// In ru, this message translates to:
+  /// **'На этой неделе вы уже создали максимум планов. Попробуйте позже'**
+  String get errAiPlanLimit;
+
+  /// No description provided for @errNoEquipment.
+  ///
+  /// In ru, this message translates to:
+  /// **'В зале пока нет списка тренажёров — план составить нельзя. Обратитесь к тренеру'**
+  String get errNoEquipment;
+
+  /// No description provided for @errIapInvalid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Магазин не подтвердил покупку'**
+  String get errIapInvalid;
+
+  /// No description provided for @errIapTaken.
+  ///
+  /// In ru, this message translates to:
+  /// **'Эта покупка уже привязана к другому аккаунту'**
+  String get errIapTaken;
+
+  /// No description provided for @errIapStore.
+  ///
+  /// In ru, this message translates to:
+  /// **'Магазин временно недоступен, повторите позже'**
+  String get errIapStore;
+
+  /// No description provided for @errIapNotConfigured.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата подписки пока не настроена'**
+  String get errIapNotConfigured;
+
+  /// No description provided for @aiLimitations.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ограничения и травмы'**
+  String get aiLimitations;
+
+  /// No description provided for @aiLimitationsHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Например: болит колено'**
+  String get aiLimitationsHint;
+
+  /// No description provided for @aiWorkoutNotes.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пожелания (необязательно)'**
+  String get aiWorkoutNotes;
+
+  /// No description provided for @aiWorkoutNotesHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Например: больше упора на спину'**
+  String get aiWorkoutNotesHint;
+
+  /// No description provided for @aiEquipmentCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'{n, plural, one{План строится из {n} тренажёра зала} few{План строится из {n} тренажёров зала} many{План строится из {n} тренажёров зала} other{План строится из {n} тренажёров зала}}'**
+  String aiEquipmentCount(int n);
+
+  /// No description provided for @aiWeekN.
+  ///
+  /// In ru, this message translates to:
+  /// **'Неделя {n}'**
+  String aiWeekN(String n);
+
+  /// No description provided for @aiDonePercent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выполнено {n} %'**
+  String aiDonePercent(String n);
+
+  /// No description provided for @aiDoneOf.
+  ///
+  /// In ru, this message translates to:
+  /// **'{done} из {total}'**
+  String aiDoneOf(String done, String total);
+
+  /// No description provided for @aiTrainerEdited.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скорректировано тренером'**
+  String get aiTrainerEdited;
+
+  /// No description provided for @aiPlanWorkout.
+  ///
+  /// In ru, this message translates to:
+  /// **'Самостоятельно'**
+  String get aiPlanWorkout;
+
+  /// No description provided for @aiBodyweight.
+  ///
+  /// In ru, this message translates to:
+  /// **'Свой вес'**
+  String get aiBodyweight;
+
+  /// No description provided for @aiRestSec.
+  ///
+  /// In ru, this message translates to:
+  /// **'отдых {n} с'**
+  String aiRestSec(String n);
+
+  /// No description provided for @aiSwapBusy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тренажёр занят? Заменить'**
+  String get aiSwapBusy;
+
+  /// No description provided for @aiSwapTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Замена тренажёра'**
+  String get aiSwapTitle;
+
+  /// No description provided for @aiSwapHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Аналоги на ту же группу мышц из вашего зала. Замена действует только в этом сеансе'**
+  String get aiSwapHint;
+
+  /// No description provided for @aiSwapRestore.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вернуть исходный'**
+  String get aiSwapRestore;
+
+  /// No description provided for @aiSwapped.
+  ///
+  /// In ru, this message translates to:
+  /// **'заменено'**
+  String get aiSwapped;
+
+  /// No description provided for @aiNextWeek.
+  ///
+  /// In ru, this message translates to:
+  /// **'Следующая неделя'**
+  String get aiNextWeek;
+
+  /// No description provided for @aiNextWeekHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вы выполнили план — составим следующую неделю с прогрессией'**
+  String get aiNextWeekHint;
+
+  /// No description provided for @aiNewPlan.
+  ///
+  /// In ru, this message translates to:
+  /// **'Новый план'**
+  String get aiNewPlan;
+
+  /// No description provided for @aiMarkDone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отметить выполненным'**
+  String get aiMarkDone;
+
+  /// No description provided for @aiWorkoutDisclaimer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Подбирайте вес так, чтобы сохранять технику. При боли прекратите упражнение; при травмах и заболеваниях сначала проконсультируйтесь с врачом.'**
+  String get aiWorkoutDisclaimer;
+
+  /// No description provided for @aiPlanSettings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Параметры плана'**
+  String get aiPlanSettings;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

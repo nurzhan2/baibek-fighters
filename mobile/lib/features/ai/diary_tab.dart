@@ -23,6 +23,12 @@ class DiaryTab extends StatelessWidget {
   const DiaryTab({super.key});
 
   Future<void> _snap(BuildContext context) async {
+    final c = context.read<AiController>();
+    // без подписки и без пробных — сразу пейволл; пока пробные есть, фото работает как обычно
+    if (!c.canSnap) {
+      openPaywall(context);
+      return;
+    }
     final res = await showFoodCapture(context);
     if (res == 'manual' && context.mounted) await showManualFood(context);
   }
@@ -86,11 +92,18 @@ class DiaryTab extends StatelessWidget {
             AiDisclaimer(text: s.aiNormInfo),
           ],
           const SizedBox(height: 20),
-          PrimaryButton(label: s.aiSnap, icon: Iconsax.camera_copy, onTap: c.limitReached ? null : () => _snap(context)),
+          PrimaryButton(label: s.aiSnap, icon: c.canSnap ? Iconsax.camera_copy : Iconsax.lock_copy, onTap: c.limitReached ? null : () => _snap(context)),
           if (c.limitReached)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(s.aiLimitReached, textAlign: TextAlign.center, style: AppTheme.title(13, color: AppColors.warm, w: FontWeight.w400)),
+            ),
+          if (!c.hasAccess)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: c.freePhotosLeft > 0
+                  ? Center(child: _FreeChip(text: s.aiFreeChip('${c.freePhotosLeft}')))
+                  : Text(s.aiSnapLockedHint, textAlign: TextAlign.center, style: AppTheme.title(13, color: AppColors.warm, w: FontWeight.w400)),
             ),
           const SizedBox(height: 10),
           SecondaryButton(label: s.aiAddManual, icon: Iconsax.edit_2_copy, height: 48, onTap: () => showManualFood(context)),
@@ -236,4 +249,17 @@ class _MealSection extends StatelessWidget {
           ),
     ]);
   }
+}
+
+/// Счётчик пробных анализов фото без подписки.
+class _FreeChip extends StatelessWidget {
+  final String text;
+  const _FreeChip({required this.text});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(color: AppColors.surface3, borderRadius: BorderRadius.circular(8)),
+        child: Text(text, textAlign: TextAlign.center, style: AppTheme.title(13, color: AppColors.lime, w: FontWeight.w400)),
+      );
 }

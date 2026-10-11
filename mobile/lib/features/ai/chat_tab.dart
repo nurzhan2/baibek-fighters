@@ -3,7 +3,6 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/ai_controller.dart';
-import '../../core/errors.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
@@ -11,6 +10,7 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/sport.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/ai_models.dart';
+import 'ai_widgets.dart';
 
 /// Чат-тренер: вопросы о питании, восстановлении, технике (ТЗ 4.10).
 class ChatTab extends StatefulWidget {
@@ -51,7 +51,7 @@ class _ChatTabState extends State<ChatTab> {
     } catch (e) {
       if (!mounted) return;
       _input.text = text; // вернуть текст, чтобы не набирать заново
-      showError(context, e);
+      showAiError(context, e);
     }
   }
 
@@ -61,12 +61,14 @@ class _ChatTabState extends State<ChatTab> {
     final s = S.of(context);
     final msgs = c.messages;
     final empty = msgs.isEmpty && !c.sending;
+    // без подписки чат закрыт: история (если была) видна, писать нельзя — вместо поля ввода плашка с пейволлом
+    final locked = !c.hasAccess;
     // Таб-бар-остров плавает над контентом: поле ввода стоит над ним (tabBarInset уже включает safe-area и воздух).
     final navInset = tabBarInset(context);
     return Column(children: [
       Expanded(
         child: empty
-            ? _Empty(text: s.aiChatEmpty)
+            ? _Empty(text: locked ? s.aiChatLocked : s.aiChatEmpty)
             : ListView.builder(
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(AppSizes.pad, 12, AppSizes.pad, 12),
@@ -75,11 +77,17 @@ class _ChatTabState extends State<ChatTab> {
               ),
       ),
       // Чипы-подсказки: пока диалог пуст, один тап = готовый вопрос.
-      if (empty)
+      if (empty && !locked)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: FilterChips<String>(items: [for (final q in [s.aiSuggest1, s.aiSuggest2, s.aiSuggest3]) (q, q)], selected: '', onChanged: _send),
         ),
+      if (locked)
+        Padding(
+          padding: EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, navInset - 6),
+          child: PrimaryButton(label: s.aiUnlock, icon: Iconsax.lock_copy, onTap: () => openPaywall(context)),
+        )
+      else
       Padding(
         padding: EdgeInsets.fromLTRB(AppSizes.pad, 4, AppSizes.pad, navInset - 6),
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [

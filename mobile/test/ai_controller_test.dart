@@ -6,6 +6,7 @@ import 'package:baibek_fighters/core/format.dart';
 import 'package:baibek_fighters/data/api_client.dart';
 import 'package:baibek_fighters/data/demo_ai_repository.dart';
 import 'package:baibek_fighters/data/demo_repositories.dart';
+import 'package:baibek_fighters/data/iap_service.dart';
 import 'package:baibek_fighters/models/ai_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,17 +15,22 @@ import 'helpers/demo_client.dart';
 
 late DemoStore store;
 
-Future<(SessionController, AiController)> setup() async {
-  SharedPreferences.setMockInitialValues({});
+/// По умолчанию клиент с подпиской: платные действия ИИ закрыты без неё (docs/API.md §9b).
+Future<(SessionController, AiController)> setup({bool subscribed = true, DemoAiRepository? repo}) async {
+  SharedPreferences.setMockInitialValues({
+    if (subscribed) kDemoSubPrefKey: '$kIapMonthly|${DateTime.now().add(const Duration(days: 30)).toIso8601String()}',
+  });
   store = DemoStore(latency: Duration.zero);
   final session = SessionController(DemoAuthRepository(store), DemoGymRepository(store));
   await session.boot();
   await session.verify('+77011000001', '0000');
   await onboardClient(DemoGymRepository(store), session: session);
-  return (session, AiController(session, DemoAiRepository(store)));
+  return (session, AiController(session, repo ?? DemoAiRepository(store)));
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized(); // демо-список тренажёров читается из assets
+
   test('в демо ИИ включён в конфиге, дневник за сегодня с нормой и суммой', () async {
     final (session, ai) = await setup();
     expect(session.config.aiEnabled, isTrue);

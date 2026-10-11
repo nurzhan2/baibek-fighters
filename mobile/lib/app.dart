@@ -10,6 +10,7 @@ import 'controllers/extras_controller.dart';
 import 'controllers/membership_controller.dart';
 import 'controllers/notifications_controller.dart';
 import 'controllers/progress_controller.dart';
+import 'controllers/subscription_controller.dart';
 import 'controllers/schedule_controller.dart';
 import 'controllers/session_controller.dart';
 import 'core/config.dart';
@@ -18,6 +19,8 @@ import 'data/ai_repository.dart';
 import 'data/api_client.dart';
 import 'data/api_repositories.dart';
 import 'data/demo_ai_repository.dart';
+import 'data/iap_service.dart';
+import 'data/store_iap_service.dart';
 import 'data/demo_repositories.dart';
 import 'data/push_service.dart';
 import 'data/repositories.dart';
@@ -32,12 +35,17 @@ class AppDeps {
   final ApiClient? api;
   final PushService push;
 
-  AppDeps({required this.auth, required this.repo, required this.ai, this.api, PushService? push}) : push = push ?? PushService();
+  /// Магазин подписок: боевой — `in_app_purchase`, демо — локальная имитация покупки.
+  final IapService iap;
+
+  AppDeps({required this.auth, required this.repo, required this.ai, this.api, PushService? push, IapService? iap})
+      : push = push ?? PushService(),
+        iap = iap ?? DemoIapService();
 
   factory AppDeps.create() {
     if (kDemoMode) return AppDeps.demo();
     final api = ApiClient(SecureTokenStore());
-    return AppDeps(auth: ApiAuthRepository(api), repo: ApiGymRepository(api), ai: ApiAiRepository(api), api: api);
+    return AppDeps(auth: ApiAuthRepository(api), repo: ApiGymRepository(api), ai: ApiAiRepository(api), api: api, iap: StoreIapService());
   }
 
   factory AppDeps.demo({Duration latency = const Duration(milliseconds: 150)}) {
@@ -94,6 +102,7 @@ class _BaibekAppState extends State<BaibekApp> with WidgetsBindingObserver {
     _session.removeListener(_onSession);
     _router.dispose();
     widget.deps.push.dispose();
+    widget.deps.iap.dispose();
     _session.dispose();
     super.dispose();
   }
@@ -117,6 +126,8 @@ class _BaibekAppState extends State<BaibekApp> with WidgetsBindingObserver {
         }),
         ChangeNotifierProvider(create: (c) => ExtrasController(c.read<SessionController>(), repo)),
         ChangeNotifierProvider(create: (c) => AiController(c.read<SessionController>(), widget.deps.ai)),
+        // lazy: false — слушать поток покупок надо с запуска: незавершённая покупка прошлого сеанса приходит сразу
+        ChangeNotifierProvider(lazy: false, create: (c) => SubscriptionController(c.read<AiController>(), widget.deps.ai, widget.deps.iap)),
       ],
       child: Consumer<SessionController>(
         builder: (context, session, _) => MaterialApp.router(

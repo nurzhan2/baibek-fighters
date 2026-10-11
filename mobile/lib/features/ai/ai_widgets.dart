@@ -1,13 +1,17 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
+import '../../core/errors.dart';
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pressable.dart';
+import '../../data/api_client.dart';
 import '../../l10n/app_localizations.dart';
 
 String mealLabel(S s, String meal) => switch (meal) {
@@ -180,4 +184,20 @@ class PickChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Страница управления подписками в магазине: отмена и смена тарифа делаются только там.
+String manageSubscriptionUrl() => defaultTargetPlatform == TargetPlatform.iOS
+    ? 'https://apps.apple.com/account/subscriptions'
+    : 'https://play.google.com/store/account/subscriptions';
+
+void openPaywall(BuildContext context) => context.push('/ai/paywall');
+
+/// Ошибка платного действия ИИ: нет подписки (402) — ведём на пейволл, остальное — понятный тост.
+void showAiError(BuildContext context, Object e) {
+  if (e is ApiException && e.code == 'ai_subscription_required') {
+    openPaywall(context);
+    return;
+  }
+  showError(context, e);
 }

@@ -678,7 +678,7 @@
   "aiFoodKcal": "Калории, ккал",
   "aiWorkoutPlan": "План тренировок",
   "aiNutritionPlan": "План питания",
-  "aiWorkoutIntro": "ИИ составит неделю с учётом вашего расписания в зале: занятия секций останутся на своих местах, в свободные дни добавим ОФП и отдых.",
+  "aiWorkoutIntro": "ИИ составит неделю только из тренажёров вашего зала: занятия секций останутся на своих местах, в свободные дни добавим силовые тренировки и отдых.",
   "aiNutritionIntro": "Меню под вашу норму калорий с привычными продуктами: плов, гречка, творог, айран.",
   "aiPerWeek": "Тренировок в неделю",
   "aiGenerate": "Составить план",
@@ -689,7 +689,7 @@
   "aiPrefs": "Пожелания (необязательно)",
   "aiPrefsHint": "Например: без молочного",
   "aiPlanGym": "Зал",
-  "aiPlanHome": "Дома",
+  "aiPlanHome": "Самостоятельно",
   "aiPlanRest": "Отдых",
   "aiDayN": "День {n}",
   "@aiDayN": {
@@ -1021,5 +1021,161 @@
   },
   "stSaleNo": "Без продаж",
   "stTotal": "Итого",
-  "stOpenCard": "Карточка клиента"
+  "stOpenCard": "Карточка клиента",
+  "aiPayTitle": "ИИ-помощник",
+  "aiPaySub": "Подписка открывает все возможности ИИ",
+  "aiBenefitPhoto": "Калории по фото",
+  "aiBenefitPhotoSub": "Сфотографируйте блюдо — ИИ посчитает ккал и БЖУ",
+  "aiBenefitWorkout": "План тренировок",
+  "aiBenefitWorkoutSub": "Только из тренажёров вашего зала, под цель и опыт",
+  "aiBenefitNutrition": "План питания",
+  "aiBenefitNutritionSub": "Меню под вашу норму калорий",
+  "aiBenefitChat": "ИИ-тренер в чате",
+  "aiBenefitChatSub": "Ответы о питании, технике и восстановлении",
+  "aiPayMonthly": "Месяц",
+  "aiPayYearly": "Год",
+  "aiPayPerMonth": "в месяц",
+  "aiPayPerYear": "в год",
+  "aiPeriodMonth": "месяц",
+  "aiPeriodYear": "год",
+  "aiSaveBadge": "Выгода {n} %",
+  "@aiSaveBadge": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "aiPayCta": "Оформить подписку",
+  "aiPayRestore": "Восстановить покупки",
+  "aiPayTerms": "Условия",
+  "aiPayPrivacy": "Политика конфиденциальности",
+  "aiPayDisclosure": "Подписка на ИИ: {price} / {period}. Оплата списывается с вашего аккаунта App Store или Google Play при подтверждении покупки. Подписка продлевается автоматически на тот же срок и по той же цене, если не отключить автопродление минимум за 24 часа до конца периода. Управлять подпиской и отменить её можно в настройках аккаунта в магазине приложений.",
+  "@aiPayDisclosure": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "aiPayFreeLeft": "{n, plural, one{Бесплатно: остался {n} анализ фото еды} few{Бесплатно: осталось {n} анализа фото еды} many{Бесплатно: осталось {n} анализов фото еды} other{Бесплатно: осталось {n} анализов фото еды}}",
+  "@aiPayFreeLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "aiPayFreeOver": "Пробные анализы фото закончились",
+  "aiPayActive": "Подписка активна",
+  "aiPayStoreUnavailable": "Магазин приложений недоступен. Проверьте соединение и попробуйте позже",
+  "aiPaySuccess": "Подписка оформлена. Приятных тренировок!",
+  "aiPayRestored": "Покупки восстановлены",
+  "aiPayNothing": "Активных покупок для восстановления не нашлось",
+  "aiPayCanceled": "Покупка отменена",
+  "aiPayPending": "Оплата ожидает подтверждения. Подписка включится, как только магазин её подтвердит",
+  "aiPayFailed": "Не удалось завершить покупку. Попробуйте ещё раз",
+  "aiPayServerError": "Оплата прошла, но сервер пока не подтвердил подписку. Нажмите «Восстановить покупки» или зайдите позже",
+  "aiLockedTitle": "Подписка ИИ",
+  "aiLockedSub": "Фото еды, планы тренировок и питания, чат-тренер",
+  "aiSubLineRenews": "ИИ-подписка до {date} · продлевается",
+  "@aiSubLineRenews": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aiSubLineCanceled": "ИИ-подписка до {date} · отменена",
+  "@aiSubLineCanceled": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "aiSubManage": "Управление подпиской",
+  "aiFreeChip": "Фото бесплатно: {n}",
+  "@aiFreeChip": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "aiSnapLockedHint": "Пробные анализы закончились — оформите подписку, чтобы продолжить",
+  "aiPlansLocked": "Планы тренировок и питания доступны по подписке",
+  "aiChatLocked": "Чат с ИИ-тренером доступен по подписке",
+  "aiUnlock": "Подключить ИИ",
+  "errAiSubscriptionRequired": "Для этого нужна подписка на ИИ",
+  "errAiPlanLimit": "На этой неделе вы уже создали максимум планов. Попробуйте позже",
+  "errNoEquipment": "В зале пока нет списка тренажёров — план составить нельзя. Обратитесь к тренеру",
+  "errIapInvalid": "Магазин не подтвердил покупку",
+  "errIapTaken": "Эта покупка уже привязана к другому аккаунту",
+  "errIapStore": "Магазин временно недоступен, повторите позже",
+  "errIapNotConfigured": "Оплата подписки пока не настроена",
+  "aiLimitations": "Ограничения и травмы",
+  "aiLimitationsHint": "Например: болит колено",
+  "aiWorkoutNotes": "Пожелания (необязательно)",
+  "aiWorkoutNotesHint": "Например: больше упора на спину",
+  "aiEquipmentCount": "{n, plural, one{План строится из {n} тренажёра зала} few{План строится из {n} тренажёров зала} many{План строится из {n} тренажёров зала} other{План строится из {n} тренажёров зала}}",
+  "@aiEquipmentCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "aiWeekN": "Неделя {n}",
+  "@aiWeekN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDonePercent": "Выполнено {n} %",
+  "@aiDonePercent": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDoneOf": "{done} из {total}",
+  "@aiDoneOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "aiTrainerEdited": "Скорректировано тренером",
+  "aiPlanWorkout": "Самостоятельно",
+  "aiBodyweight": "Свой вес",
+  "aiRestSec": "отдых {n} с",
+  "@aiRestSec": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "aiSwapBusy": "Тренажёр занят? Заменить",
+  "aiSwapTitle": "Замена тренажёра",
+  "aiSwapHint": "Аналоги на ту же группу мышц из вашего зала. Замена действует только в этом сеансе",
+  "aiSwapRestore": "Вернуть исходный",
+  "aiSwapped": "заменено",
+  "aiNextWeek": "Следующая неделя",
+  "aiNextWeekHint": "Вы выполнили план — составим следующую неделю с прогрессией",
+  "aiNewPlan": "Новый план",
+  "aiMarkDone": "Отметить выполненным",
+  "aiWorkoutDisclaimer": "Подбирайте вес так, чтобы сохранять технику. При боли прекратите упражнение; при травмах и заболеваниях сначала проконсультируйтесь с врачом.",
+  "aiPlanSettings": "Параметры плана"
 }

@@ -1259,7 +1259,7 @@ class SRu extends S {
 
   @override
   String get aiWorkoutIntro =>
-      'ИИ составит неделю с учётом вашего расписания в зале: занятия секций останутся на своих местах, в свободные дни добавим ОФП и отдых.';
+      'ИИ составит неделю только из тренажёров вашего зала: занятия секций останутся на своих местах, в свободные дни добавим силовые тренировки и отдых.';
 
   @override
   String get aiNutritionIntro =>
@@ -1293,7 +1293,7 @@ class SRu extends S {
   String get aiPlanGym => 'Зал';
 
   @override
-  String get aiPlanHome => 'Дома';
+  String get aiPlanHome => 'Самостоятельно';
 
   @override
   String get aiPlanRest => 'Отдых';
@@ -1911,4 +1911,272 @@ class SRu extends S {
 
   @override
   String get stOpenCard => 'Карточка клиента';
+
+  @override
+  String get aiPayTitle => 'ИИ-помощник';
+
+  @override
+  String get aiPaySub => 'Подписка открывает все возможности ИИ';
+
+  @override
+  String get aiBenefitPhoto => 'Калории по фото';
+
+  @override
+  String get aiBenefitPhotoSub =>
+      'Сфотографируйте блюдо — ИИ посчитает ккал и БЖУ';
+
+  @override
+  String get aiBenefitWorkout => 'План тренировок';
+
+  @override
+  String get aiBenefitWorkoutSub =>
+      'Только из тренажёров вашего зала, под цель и опыт';
+
+  @override
+  String get aiBenefitNutrition => 'План питания';
+
+  @override
+  String get aiBenefitNutritionSub => 'Меню под вашу норму калорий';
+
+  @override
+  String get aiBenefitChat => 'ИИ-тренер в чате';
+
+  @override
+  String get aiBenefitChatSub => 'Ответы о питании, технике и восстановлении';
+
+  @override
+  String get aiPayMonthly => 'Месяц';
+
+  @override
+  String get aiPayYearly => 'Год';
+
+  @override
+  String get aiPayPerMonth => 'в месяц';
+
+  @override
+  String get aiPayPerYear => 'в год';
+
+  @override
+  String get aiPeriodMonth => 'месяц';
+
+  @override
+  String get aiPeriodYear => 'год';
+
+  @override
+  String aiSaveBadge(String n) {
+    return 'Выгода $n %';
+  }
+
+  @override
+  String get aiPayCta => 'Оформить подписку';
+
+  @override
+  String get aiPayRestore => 'Восстановить покупки';
+
+  @override
+  String get aiPayTerms => 'Условия';
+
+  @override
+  String get aiPayPrivacy => 'Политика конфиденциальности';
+
+  @override
+  String aiPayDisclosure(String price, String period) {
+    return 'Подписка на ИИ: $price / $period. Оплата списывается с вашего аккаунта App Store или Google Play при подтверждении покупки. Подписка продлевается автоматически на тот же срок и по той же цене, если не отключить автопродление минимум за 24 часа до конца периода. Управлять подпиской и отменить её можно в настройках аккаунта в магазине приложений.';
+  }
+
+  @override
+  String aiPayFreeLeft(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Бесплатно: осталось $n анализов фото еды',
+      many: 'Бесплатно: осталось $n анализов фото еды',
+      few: 'Бесплатно: осталось $n анализа фото еды',
+      one: 'Бесплатно: остался $n анализ фото еды',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get aiPayFreeOver => 'Пробные анализы фото закончились';
+
+  @override
+  String get aiPayActive => 'Подписка активна';
+
+  @override
+  String get aiPayStoreUnavailable =>
+      'Магазин приложений недоступен. Проверьте соединение и попробуйте позже';
+
+  @override
+  String get aiPaySuccess => 'Подписка оформлена. Приятных тренировок!';
+
+  @override
+  String get aiPayRestored => 'Покупки восстановлены';
+
+  @override
+  String get aiPayNothing => 'Активных покупок для восстановления не нашлось';
+
+  @override
+  String get aiPayCanceled => 'Покупка отменена';
+
+  @override
+  String get aiPayPending =>
+      'Оплата ожидает подтверждения. Подписка включится, как только магазин её подтвердит';
+
+  @override
+  String get aiPayFailed => 'Не удалось завершить покупку. Попробуйте ещё раз';
+
+  @override
+  String get aiPayServerError =>
+      'Оплата прошла, но сервер пока не подтвердил подписку. Нажмите «Восстановить покупки» или зайдите позже';
+
+  @override
+  String get aiLockedTitle => 'Подписка ИИ';
+
+  @override
+  String get aiLockedSub => 'Фото еды, планы тренировок и питания, чат-тренер';
+
+  @override
+  String aiSubLineRenews(String date) {
+    return 'ИИ-подписка до $date · продлевается';
+  }
+
+  @override
+  String aiSubLineCanceled(String date) {
+    return 'ИИ-подписка до $date · отменена';
+  }
+
+  @override
+  String get aiSubManage => 'Управление подпиской';
+
+  @override
+  String aiFreeChip(String n) {
+    return 'Фото бесплатно: $n';
+  }
+
+  @override
+  String get aiSnapLockedHint =>
+      'Пробные анализы закончились — оформите подписку, чтобы продолжить';
+
+  @override
+  String get aiPlansLocked => 'Планы тренировок и питания доступны по подписке';
+
+  @override
+  String get aiChatLocked => 'Чат с ИИ-тренером доступен по подписке';
+
+  @override
+  String get aiUnlock => 'Подключить ИИ';
+
+  @override
+  String get errAiSubscriptionRequired => 'Для этого нужна подписка на ИИ';
+
+  @override
+  String get errAiPlanLimit =>
+      'На этой неделе вы уже создали максимум планов. Попробуйте позже';
+
+  @override
+  String get errNoEquipment =>
+      'В зале пока нет списка тренажёров — план составить нельзя. Обратитесь к тренеру';
+
+  @override
+  String get errIapInvalid => 'Магазин не подтвердил покупку';
+
+  @override
+  String get errIapTaken => 'Эта покупка уже привязана к другому аккаунту';
+
+  @override
+  String get errIapStore => 'Магазин временно недоступен, повторите позже';
+
+  @override
+  String get errIapNotConfigured => 'Оплата подписки пока не настроена';
+
+  @override
+  String get aiLimitations => 'Ограничения и травмы';
+
+  @override
+  String get aiLimitationsHint => 'Например: болит колено';
+
+  @override
+  String get aiWorkoutNotes => 'Пожелания (необязательно)';
+
+  @override
+  String get aiWorkoutNotesHint => 'Например: больше упора на спину';
+
+  @override
+  String aiEquipmentCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'План строится из $n тренажёров зала',
+      many: 'План строится из $n тренажёров зала',
+      few: 'План строится из $n тренажёров зала',
+      one: 'План строится из $n тренажёра зала',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String aiWeekN(String n) {
+    return 'Неделя $n';
+  }
+
+  @override
+  String aiDonePercent(String n) {
+    return 'Выполнено $n %';
+  }
+
+  @override
+  String aiDoneOf(String done, String total) {
+    return '$done из $total';
+  }
+
+  @override
+  String get aiTrainerEdited => 'Скорректировано тренером';
+
+  @override
+  String get aiPlanWorkout => 'Самостоятельно';
+
+  @override
+  String get aiBodyweight => 'Свой вес';
+
+  @override
+  String aiRestSec(String n) {
+    return 'отдых $n с';
+  }
+
+  @override
+  String get aiSwapBusy => 'Тренажёр занят? Заменить';
+
+  @override
+  String get aiSwapTitle => 'Замена тренажёра';
+
+  @override
+  String get aiSwapHint =>
+      'Аналоги на ту же группу мышц из вашего зала. Замена действует только в этом сеансе';
+
+  @override
+  String get aiSwapRestore => 'Вернуть исходный';
+
+  @override
+  String get aiSwapped => 'заменено';
+
+  @override
+  String get aiNextWeek => 'Следующая неделя';
+
+  @override
+  String get aiNextWeekHint =>
+      'Вы выполнили план — составим следующую неделю с прогрессией';
+
+  @override
+  String get aiNewPlan => 'Новый план';
+
+  @override
+  String get aiMarkDone => 'Отметить выполненным';
+
+  @override
+  String get aiWorkoutDisclaimer =>
+      'Подбирайте вес так, чтобы сохранять технику. При боли прекратите упражнение; при травмах и заболеваниях сначала проконсультируйтесь с врачом.';
+
+  @override
+  String get aiPlanSettings => 'Параметры плана';
 }

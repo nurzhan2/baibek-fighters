@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/ai_controller.dart';
 import '../../controllers/session_controller.dart';
+import '../../core/links.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_theme.dart';
@@ -74,10 +76,14 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   onChanged: (v) => setState(() => _tab = v),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSizes.pad, 6, AppSizes.pad, 2),
+                  padding: const EdgeInsets.fromLTRB(AppSizes.pad, 10, AppSizes.pad, 0),
+                  child: c.hasAccess ? _SubscriptionLine(c: c) : _LockedBanner(onTap: () => openPaywall(context)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSizes.pad, 8, AppSizes.pad, 2),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(child: AiDisclaimer(text: s.aiDisclaimerShort)),
-                    if (c.status.dailyLimit > 0)
+                    if (c.hasAccess && c.status.dailyLimit > 0)
                       Padding(
                         padding: const EdgeInsets.only(left: 10),
                         child: Container(
@@ -93,5 +99,67 @@ class _AssistantScreenState extends State<AssistantScreen> {
               ]),
       ),
     );
+  }
+}
+
+/// Без подписки: заметная, но спокойная плашка со входом на пейволл.
+class _LockedBanner extends StatelessWidget {
+  final VoidCallback onTap;
+  const _LockedBanner({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Pressable(
+      onTap: onTap,
+      scale: 0.98,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(color: AppColors.surface2, borderRadius: BorderRadius.circular(AppSizes.rCard), border: Border.all(color: AppColors.lime.withValues(alpha: 0.6), width: 1.2)),
+        child: Row(children: [
+          IconBadge(Iconsax.lock_copy, size: 40, color: AppColors.lime),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s.aiLockedTitle, style: AppTheme.title(16, w: FontWeight.w500)),
+              Text(s.aiLockedSub, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.caption.copyWith(fontSize: 12, height: 1.3)),
+            ]),
+          ),
+          const SizedBox(width: 6),
+          const Icon(Iconsax.arrow_right_3_copy, size: 18, color: AppColors.text2),
+        ]),
+      ),
+    );
+  }
+}
+
+/// С подпиской: «ИИ-подписка до 11.11.2026 · продлевается / отменена» и ссылка в настройки магазина.
+class _SubscriptionLine extends StatelessWidget {
+  final AiController c;
+  const _SubscriptionLine({required this.c});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final sub = c.status.subscription;
+    final until = sub.expiresAt;
+    final date = until == null ? '' : DateFormat('dd.MM.yyyy').format(until);
+    final text = until == null ? s.aiPayActive : (sub.canceled ? s.aiSubLineCanceled(date) : s.aiSubLineRenews(date));
+    return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      Icon(Iconsax.verify_copy, size: 16, color: AppColors.lime),
+      const SizedBox(width: 8),
+      Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.caption.copyWith(fontSize: 12, color: AppColors.text2))),
+      const SizedBox(width: 8),
+      Pressable(
+        onTap: () => openExternal(context, manageSubscriptionUrl()),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 150, minHeight: 36),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Text(s.aiSubManage, textAlign: TextAlign.end, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTheme.title(12, color: AppColors.lime, w: FontWeight.w400).copyWith(decoration: TextDecoration.underline, decorationColor: AppColors.lime)),
+          ),
+        ),
+      ),
+    ]);
   }
 }

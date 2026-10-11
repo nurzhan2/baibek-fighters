@@ -24,11 +24,25 @@ class AiController extends ProfileScoped {
   bool sending = false;
   bool _loaded = false;
   int _dayRequest = 0;
+
+  /// Тренажёры зала (для подписи «план строится из N тренажёров»); пусто, если список не загрузился.
+  List<Equipment> equipment = [];
+
+  /// Локальные замены тренажёра на время сессии: ключ `планID|дата|индекс` → выбранная альтернатива.
+  final Map<String, ExerciseAlt> _swaps = {};
+  bool advancing = false;
   int _tempId = 0;
 
   bool get loaded => _loaded;
   bool get isToday => date == isoDate(almatyToday());
-  bool get limitReached => status.enabled && status.remaining <= 0;
+  /// Дневной лимит имеет смысл только у подписчика; без подписки платное закрывает пейволл, а не лимит.
+  bool get limitReached => status.enabled && status.access && status.remaining <= 0;
+
+  bool get hasAccess => status.access;
+  int get freePhotosLeft => status.free.foodPhotosLeft;
+
+  /// Фото еды доступно: по подписке либо пока не кончились пробные.
+  bool get canSnap => hasAccess || freePhotosLeft > 0;
 
   /// Для карточки на главной: грузим один раз, дальше — по `reload`.
   Future<void> ensureLoaded() async {
@@ -47,12 +61,14 @@ class AiController extends ProfileScoped {
         repo.plans(pid, kind: 'workout'),
         repo.plans(pid, kind: 'nutrition'),
         repo.chat(pid),
+        repo.equipment().catchError((_) => <Equipment>[]),
       ]);
       status = results[0] as AiStatus;
       day = results[1] as FoodDay;
       workoutPlan = (results[2] as List<AiPlan>).firstOrNull;
       nutritionPlan = (results[3] as List<AiPlan>).firstOrNull;
       messages = results[4] as List<ChatMessage>;
+      equipment = results[5] as List<Equipment>;
       _loaded = true;
       markLoaded();
     }, silent: silent && _loaded);
@@ -91,6 +107,12 @@ class AiController extends ProfileScoped {
     } catch (_) {
       // счётчик лимита — не критично
     }
+  }
+
+  /// Обновить статус подписки (после покупки/восстановления) и сообщить экранам.
+  Future<void> refreshStatus() async {
+    await _refreshStatus();
+    notifyListeners();
   }
 
   // ---------- еда ----------
@@ -135,17 +157,72 @@ class AiController extends ProfileScoped {
   }
 
   // ---------- планы ----------
-  Future<void> generateWorkout({int? perWeek, String notes = ''}) async {
+  Future<void> generateWorkout({int? perWeek, String notes = '', String limitations = ''}) async {
     if (generatingWorkout) return;
     generatingWorkout = true;
     notifyListeners();
     try {
-      workoutPlan = await repo.generateWorkout(profileId, perWeek: perWeek, notes: notes);
+      workoutPlan = await repo.generateWorkout(profileId, perWeek: perWeek, notes: notes, limitations: limitations);
+      _swaps.clear();
     } finally {
       generatingWorkout = false;
       await _refreshStatus();
       notifyListeners();
     }
+  }
+
+  /// Следующая неделя: прогрессия на основе выполнения прошлой.
+  Future<void> nextWeek({String notes = ''}) async {
+    final plan = workoutPlan;
+    if (plan == null || advancing) return;
+    advancing = true;
+    notifyListeners();
+    try {
+      workoutPlan = await repo.nextWeek(plan.id, notes: notes);
+      _swaps.clear();
+    } finally {
+      advancing = false;
+      await _refreshStatus();
+      notifyListeners();
+    }
+  }
+
+  bool canAdvance() => workoutPlan?.canAdvance(almatyToday()) ?? false;
+
+  /// Отметка упражнения: сначала меняем локально (мгновенный отклик), потом сервер; ошибка — откат.
+  Future<void> toggleExercise(String date, int index) async {
+    final plan = workoutPlan;
+    if (plan == null) return;
+    final done = !plan.isDone(date, index);
+    workoutPlan = plan.withMark(date, index, done);
+    notifyListeners();
+    try {
+      final fresh = await repo.setProgress(plan.id, date: date, exercise: index, done: done);
+      if (workoutPlan?.id == plan.id) workoutPlan = fresh;
+    } catch (_) {
+      if (workoutPlan?.id == plan.id) workoutPlan = workoutPlan!.withMark(date, index, !done);
+      rethrow;
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  String _swapKey(AiPlan plan, String date, int index) => '${plan.id}|$date|$index';
+
+  /// Упражнение так, как его показываем: с учётом локальной замены тренажёра.
+  Exercise exerciseView(AiPlan plan, WorkoutDay day, int index) {
+    final e = day.exercises[index];
+    final alt = _swaps[_swapKey(plan, day.date, index)];
+    return alt == null ? e : e.swapped(alt);
+  }
+
+  bool isSwapped(AiPlan plan, String date, int index) => _swaps.containsKey(_swapKey(plan, date, index));
+
+  /// Замена только для текущей сессии: на сервер не уходит (тренажёр занят сегодня, а не навсегда).
+  void swapExercise(AiPlan plan, String date, int index, ExerciseAlt? alt) {
+    final k = _swapKey(plan, date, index);
+    alt == null ? _swaps.remove(k) : _swaps[k] = alt;
+    notifyListeners();
   }
 
   Future<void> generateNutrition({int days = 1, String preferences = ''}) async {
@@ -194,6 +271,8 @@ class AiController extends ProfileScoped {
     workoutPlan = null;
     nutritionPlan = null;
     messages = [];
+    equipment = [];
+    _swaps.clear();
     status = const AiStatus();
     notifyListeners();
   }

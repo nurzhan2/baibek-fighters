@@ -15,13 +15,88 @@ String mealByHour(int hour) {
   return 'snack';
 }
 
+/// Продукт подписки (docs/API.md §9b). `price` — тенге, запасной вариант, если стор цену не отдал.
+class AiProduct {
+  final String id; // ai_monthly | ai_yearly
+  final String period; // month | year
+  final int price;
+  final int savePercent;
+  const AiProduct({required this.id, required this.period, this.price = 0, this.savePercent = 0});
+
+  bool get isYear => period == 'year';
+
+  factory AiProduct.fromJson(Map<String, dynamic> j) =>
+      AiProduct(id: _s(j['id']), period: _s(j['period'], 'month'), price: _i(j['price']), savePercent: _i(j['save_percent']));
+}
+
+/// Подписка на ИИ. Статус считает сервер — приложение только показывает.
+class AiSubscription {
+  final bool active;
+  final String status; // none | active | grace | canceled | expired | refunded
+  final String? productId;
+  final String? platform;
+  final DateTime? expiresAt;
+  final bool autoRenew;
+  const AiSubscription({this.active = false, this.status = 'none', this.productId, this.platform, this.expiresAt, this.autoRenew = false});
+
+  /// Отменена (автопродления нет), но оплаченный срок ещё идёт.
+  bool get canceled => status == 'canceled' || (active && !autoRenew);
+
+  factory AiSubscription.fromJson(Map<String, dynamic>? j) => j == null
+      ? const AiSubscription()
+      : AiSubscription(
+          active: j['active'] == true,
+          status: _s(j['status'], 'none'),
+          productId: j['product_id'] as String?,
+          platform: j['platform'] as String?,
+          expiresAt: DateTime.tryParse(_s(j['expires_at']))?.toLocal(),
+          autoRenew: j['auto_renew'] == true,
+        );
+}
+
+/// Пробный лимит без подписки (сейчас — фото еды).
+class AiFree {
+  final int foodPhotosTotal;
+  final int foodPhotosLeft;
+  const AiFree({this.foodPhotosTotal = 0, this.foodPhotosLeft = 0});
+
+  factory AiFree.fromJson(Map<String, dynamic>? j) =>
+      j == null ? const AiFree() : AiFree(foodPhotosTotal: _i(j['food_photos_total']), foodPhotosLeft: _i(j['food_photos_left']));
+}
+
+class AiLegal {
+  final String termsUrl;
+  final String privacyUrl;
+  const AiLegal({this.termsUrl = '', this.privacyUrl = ''});
+
+  factory AiLegal.fromJson(Map<String, dynamic>? j) => j == null ? const AiLegal() : AiLegal(termsUrl: _s(j['terms_url']), privacyUrl: _s(j['privacy_url']));
+}
+
 class AiStatus {
   final bool enabled;
   final int dailyLimit;
   final int usedToday;
   final int remaining;
   final String disclaimer;
-  const AiStatus({this.enabled = false, this.dailyLimit = 0, this.usedToday = 0, this.remaining = 0, this.disclaimer = ''});
+
+  /// Есть ли платный доступ. Старый сервер (до s12) поля не отдаёт — тогда доступ открыт, ограничений не было.
+  final bool access;
+  final AiSubscription subscription;
+  final AiFree free;
+  final List<AiProduct> products;
+  final AiLegal legal;
+  const AiStatus({
+    this.enabled = false,
+    this.dailyLimit = 0,
+    this.usedToday = 0,
+    this.remaining = 0,
+    this.disclaimer = '',
+    this.access = true,
+    this.subscription = const AiSubscription(),
+    this.free = const AiFree(),
+    this.products = const [],
+    this.legal = const AiLegal(),
+  });
 
   factory AiStatus.fromJson(Map<String, dynamic> j) => AiStatus(
         enabled: j['enabled'] == true,
@@ -29,15 +104,39 @@ class AiStatus {
         usedToday: _i(j['used_today']),
         remaining: _i(j['remaining']),
         disclaimer: _s(j['disclaimer']),
+        access: j.containsKey('access') ? j['access'] == true : true,
+        subscription: AiSubscription.fromJson(j['subscription'] as Map<String, dynamic>?),
+        free: AiFree.fromJson(j['free'] as Map<String, dynamic>?),
+        products: _list(j['products']).map(AiProduct.fromJson).toList(),
+        legal: AiLegal.fromJson(j['legal'] as Map<String, dynamic>?),
       );
 
-  AiStatus withRemaining(int remaining) => AiStatus(
+  AiProduct? product(String id) => products.where((p) => p.id == id).firstOrNull;
+
+  AiStatus copyWith({int? remaining, AiFree? free}) => AiStatus(
         enabled: enabled,
         dailyLimit: dailyLimit,
-        usedToday: dailyLimit - remaining,
-        remaining: remaining,
+        usedToday: remaining == null ? usedToday : dailyLimit - remaining,
+        remaining: remaining ?? this.remaining,
         disclaimer: disclaimer,
+        access: access,
+        subscription: subscription,
+        free: free ?? this.free,
+        products: products,
+        legal: legal,
       );
+
+  AiStatus withRemaining(int remaining) => copyWith(remaining: remaining);
+}
+
+/// Ответ verify/restore: актуальная подписка и признак доступа.
+class SubscriptionResult {
+  final AiSubscription subscription;
+  final bool access;
+  const SubscriptionResult({required this.subscription, required this.access});
+
+  factory SubscriptionResult.fromJson(Map<String, dynamic> j) =>
+      SubscriptionResult(subscription: AiSubscription.fromJson(j['subscription'] as Map<String, dynamic>?), access: j['access'] == true);
 }
 
 class CalorieNorm {
@@ -179,31 +278,85 @@ class FoodDay {
   List<FoodEntry> meal(String m) => items.where((e) => e.meal == m).toList();
 }
 
+/// Замена упражнения, если тренажёр занят (тоже из списка зала).
+class ExerciseAlt {
+  final int? equipmentId;
+  final String name;
+  const ExerciseAlt({this.equipmentId, required this.name});
+
+  factory ExerciseAlt.fromJson(Map<String, dynamic> j) => ExerciseAlt(equipmentId: (j['equipment_id'] as num?)?.toInt(), name: _s(j['name']));
+}
+
+/// Упражнение плана v2. Старые планы (до s12) приходят строками — разбираем их в [Exercise.legacy].
+class Exercise {
+  final String name;
+  final int? equipmentId; // null — собственный вес
+  final String equipmentName;
+  final int? sets;
+  final String reps; // «10-12», «30 сек»
+  final int? restSec;
+  final String note;
+  final List<ExerciseAlt> alternatives;
+  const Exercise({required this.name, this.equipmentId, this.equipmentName = '', this.sets, this.reps = '', this.restSec, this.note = '', this.alternatives = const []});
+
+  factory Exercise.legacy(String text) => Exercise(name: text);
+
+  /// Принимает и строку (legacy), и объект (v2) — клиент не должен падать на старом плане.
+  factory Exercise.parse(dynamic v) {
+    if (v is Map<String, dynamic>) {
+      return Exercise(
+        name: _s(v['name']),
+        equipmentId: (v['equipment_id'] as num?)?.toInt(),
+        equipmentName: _s(v['equipment_name']),
+        sets: (v['sets'] as num?)?.toInt(),
+        reps: _s(v['reps']),
+        restSec: (v['rest_sec'] as num?)?.toInt(),
+        note: _s(v['note']),
+        alternatives: _list(v['alternatives']).map(ExerciseAlt.fromJson).toList(),
+      );
+    }
+    return Exercise.legacy(_s(v));
+  }
+
+  /// Подходы × повторы: «3 × 10-12»; пусто, если сервер не дал ни того ни другого (legacy).
+  String get scheme {
+    if (sets != null && reps.isNotEmpty) return '$sets × $reps';
+    if (sets != null) return '$sets';
+    return reps;
+  }
+
+  /// Упражнение, показанное вместо исходного при замене тренажёра (локально, на время сессии).
+  Exercise swapped(ExerciseAlt alt) => Exercise(name: name, equipmentId: alt.equipmentId, equipmentName: alt.name, sets: sets, reps: reps, restSec: restSec, note: note, alternatives: alternatives);
+}
+
 class WorkoutDay {
   final String date;
   final int weekday;
-  final String type; // gym | home | rest
+  final String type; // gym | workout | rest (legacy «home» читаем как workout)
   final String title;
   final String? time;
   final String? end;
   final String? section;
   final String? trainer;
   final int durationMin;
-  final List<String> exercises;
+  final List<Exercise> exercises;
   const WorkoutDay({required this.date, required this.weekday, required this.type, required this.title, this.time, this.end, this.section, this.trainer, this.durationMin = 0, this.exercises = const []});
 
-  factory WorkoutDay.fromJson(Map<String, dynamic> j) => WorkoutDay(
-        date: _s(j['date']),
-        weekday: _i(j['weekday']),
-        type: _s(j['type'], 'rest'),
-        title: _s(j['title']),
-        time: j['time'] as String?,
-        end: j['end'] as String?,
-        section: j['section'] as String?,
-        trainer: j['trainer'] as String?,
-        durationMin: _i(j['duration_min']),
-        exercises: _strs(j['exercises']),
-      );
+  factory WorkoutDay.fromJson(Map<String, dynamic> j) {
+    final type = _s(j['type'], 'rest');
+    return WorkoutDay(
+      date: _s(j['date']),
+      weekday: _i(j['weekday']),
+      type: type == 'home' ? 'workout' : type,
+      title: _s(j['title']),
+      time: j['time'] as String?,
+      end: j['end'] as String?,
+      section: j['section'] as String?,
+      trainer: j['trainer'] as String?,
+      durationMin: _i(j['duration_min']),
+      exercises: ((j['exercises'] as List?) ?? const []).map(Exercise.parse).toList(),
+    );
+  }
 }
 
 class PlannedMeal {
@@ -245,13 +398,36 @@ class AiPlan {
   final List<String> tips;
   final List<WorkoutDay> workoutDays;
   final List<NutritionDay> nutritionDays;
-  const AiPlan({required this.id, required this.kind, required this.createdAt, this.summary = '', this.tips = const [], this.workoutDays = const [], this.nutritionDays = const []});
+  final int week;
+
+  /// Дата → индексы выполненных упражнений.
+  final Map<String, Set<int>> progress;
+  final int? _donePercent;
+  final bool trainerEdited;
+  const AiPlan({
+    required this.id,
+    required this.kind,
+    required this.createdAt,
+    this.summary = '',
+    this.tips = const [],
+    this.workoutDays = const [],
+    this.nutritionDays = const [],
+    this.week = 1,
+    this.progress = const {},
+    int? donePercent,
+    this.trainerEdited = false,
+  }) : _donePercent = donePercent; // ignore: prefer_initializing_formals
 
   bool get isWorkout => kind == 'workout';
 
   factory AiPlan.fromJson(Map<String, dynamic> j) {
     final c = (j['content'] as Map<String, dynamic>?) ?? const {};
     final kind = _s(j['kind']);
+    final prog = <String, Set<int>>{};
+    final rawProg = j['progress'];
+    if (rawProg is Map) {
+      rawProg.forEach((k, v) => prog[k.toString()] = ((v as List?) ?? const []).whereType<num>().map((e) => e.toInt()).toSet());
+    }
     return AiPlan(
       id: _i(j['id']),
       kind: kind,
@@ -260,8 +436,65 @@ class AiPlan {
       tips: _strs(c['tips']),
       workoutDays: kind == 'workout' ? _list(c['days']).map(WorkoutDay.fromJson).toList() : const [],
       nutritionDays: kind == 'nutrition' ? _list(c['days']).map(NutritionDay.fromJson).toList() : const [],
+      week: _i(j['week'] ?? c['week'], 1).clamp(1, 1000),
+      progress: prog,
+      donePercent: (j['done_percent'] as num?)?.toInt(),
+      trainerEdited: j['trainer_edited'] == true,
     );
   }
+
+  int get totalExercises => workoutDays.fold(0, (a, d) => a + d.exercises.length);
+  int get doneCount => workoutDays.fold(0, (a, d) => a + doneInDay(d.date, d.exercises.length));
+
+  int doneInDay(String date, int exerciseCount) => (progress[date] ?? const <int>{}).where((i) => i >= 0 && i < exerciseCount).length;
+  bool isDone(String date, int index) => progress[date]?.contains(index) ?? false;
+
+  /// Процент выполнения недели. Серверное значение приоритетно; при оптимистичной отметке пересчитываем локально.
+  int get donePercent => _donePercent ?? percentOf(doneCount, totalExercises);
+
+  static int percentOf(int done, int total) => total <= 0 ? 0 : (done * 100 / total).round();
+
+  /// Неделя закончилась: последний день плана уже в прошлом.
+  bool weekOver(DateTime today) {
+    if (workoutDays.isEmpty) return false;
+    final last = workoutDays.map((d) => d.date).reduce((a, b) => a.compareTo(b) > 0 ? a : b);
+    final d = DateTime.tryParse(last);
+    return d != null && DateTime(d.year, d.month, d.day).isBefore(DateTime(today.year, today.month, today.day));
+  }
+
+  /// «Следующая неделя» доступна при ≥ 80 % выполнения либо когда неделя прошла (docs/API.md §9b).
+  bool canAdvance(DateTime today) => isWorkout && totalExercises > 0 && (donePercent >= 80 || weekOver(today));
+
+  /// Копия с отметкой одного упражнения; процент пересчитывается локально.
+  AiPlan withMark(String date, int index, bool done) {
+    final next = {for (final e in progress.entries) e.key: {...e.value}};
+    final set = next.putIfAbsent(date, () => <int>{});
+    done ? set.add(index) : set.remove(index);
+    return AiPlan(
+      id: id, kind: kind, createdAt: createdAt, summary: summary, tips: tips, workoutDays: workoutDays, nutritionDays: nutritionDays,
+      week: week, progress: next, donePercent: null, trainerEdited: trainerEdited,
+    );
+  }
+}
+
+/// Тренажёр/инвентарь зала (GET /equipment, docs/API.md).
+class Equipment {
+  final int id;
+  final String name;
+  final String group; // muscle_group
+  final int quantity;
+
+  /// Название упражнения на этом тренажёре — только в демо-списке (сервер план строит сам).
+  final String exercise;
+  const Equipment({required this.id, required this.name, this.group = '', this.quantity = 1, this.exercise = ''});
+
+  factory Equipment.fromJson(Map<String, dynamic> j) => Equipment(
+        id: _i(j['id']),
+        name: _s(j['name']),
+        group: _s(j['muscle_group'] ?? j['group']),
+        quantity: _i(j['quantity'], 1),
+        exercise: _s(j['exercise']),
+      );
 }
 
 class ChatMessage {

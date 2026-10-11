@@ -6,6 +6,7 @@ import 'core/theme/app_colors.dart';
 import 'features/about/about_screen.dart';
 import 'features/achievements/achievements_screen.dart';
 import 'features/ai/assistant_screen.dart';
+import 'features/ai/paywall_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/extras/referral_screen.dart';
 import 'features/extras/trainers_screen.dart';
@@ -77,6 +78,7 @@ GoRouter buildRouter(SessionController session) {
           StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (c, s) => const ProfileScreen())]),
         ],
       ),
+      GoRoute(path: '/ai/paywall', pageBuilder: (c, s) => _page(s, const PaywallScreen(), fromBottom: true)),
       GoRoute(path: '/qr', pageBuilder: (c, s) => _page(s, const QrScreen(), fromBottom: true)),
       GoRoute(path: '/news', redirect: (c, s) => s.extra is NewsViewArgs ? null : '/home', pageBuilder: (c, s) => _page(s, NewsScreen(args: s.extra as NewsViewArgs), fromBottom: true)),
       GoRoute(path: '/plans', pageBuilder: (c, s) => _page(s, const PlansScreen())),

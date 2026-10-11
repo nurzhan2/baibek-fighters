@@ -46,6 +46,22 @@ String errorText(S s, Object e) {
         return s.errProfileIncomplete;
       case 'bad_image':
         return s.errBadImage;
+      case 'ai_subscription_required':
+        return s.errAiSubscriptionRequired;
+      case 'ai_plan_limit':
+        return s.errAiPlanLimit;
+      case 'no_equipment':
+        return s.errNoEquipment;
+      case 'iap_invalid':
+        return s.errIapInvalid;
+      case 'iap_taken':
+        return s.errIapTaken;
+      case 'iap_store_error':
+        return s.errIapStore;
+      case 'iap_not_configured':
+        return s.errIapNotConfigured;
+      case 'iap_nothing_to_restore':
+        return s.aiPayNothing;
     }
     return e.message.isNotEmpty ? e.message : s.errorGeneric;
   }
