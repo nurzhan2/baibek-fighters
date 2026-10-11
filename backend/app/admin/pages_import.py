@@ -28,11 +28,15 @@ def _draft_paths(token: str) -> tuple[Path, Path]:
     return folder / f"{token}.bin", folder / f"{token}.name"
 
 
-def _load_draft(token: str) -> tuple[ci.Parsed, str]:
-    data_p, name_p = _draft_paths(token)
+STALE = "Черновик импорта устарел или уже применён — проверьте список импортов ниже или загрузите файл заново"
+
+
+def _load_draft(token: str, data_p: Path | None = None) -> tuple[ci.Parsed, str]:
+    draft_p, name_p = _draft_paths(token)
+    data_p = data_p or draft_p
     if not data_p.exists():
-        raise HTTPException(404, detail={"code": "not_found",
-                                         "message": "Черновик импорта устарел — загрузите файл заново"})
+        # ImportFileError, а не 404: сотрудник видит плашку на странице импорта, а не JSON
+        raise ci.ImportFileError(STALE)
     name = name_p.read_text(encoding="utf-8") if name_p.exists() else "import"
     return ci.parse_file(data_p.read_bytes(), name), name
 
@@ -127,23 +131,39 @@ async def import_preview_post(request: Request, token: str, staff: Staff = Depen
 @router.post("/import/apply/{token}")
 async def import_apply(request: Request, token: str, staff: Staff = Depends(require("admin")),
                        session: AsyncSession = Depends(get_session)):
+    data_p, name_p = _draft_paths(token)
+    claim = data_p.with_suffix(".applying")
     try:
-        parsed, name = _load_draft(token)
-    except ci.ImportFileError as e:
-        flash(request, str(e), "err")
+        # двойной клик «Применить» / две вкладки: черновик забирает только первый запрос (rename атомарен),
+        # второй получает понятное сообщение, а не второй импорт того же файла
+        data_p.rename(claim)
+    except FileNotFoundError:
+        flash(request, STALE, "err")
         return RedirectResponse("/admin/import", status_code=303)
-    mapping = _mapping_from_form(await request.form(), parsed)
-    problem = _mapping_problem(mapping)
-    if problem:
-        flash(request, problem, "err")
-        return RedirectResponse(f"/admin/import/preview/{token}", status_code=303)
-    batch, result = await ci.apply_import(session, parsed, mapping, staff_id=staff.id, filename=name)
-    c = result.counts()
-    audit(session, staff.id, "import_clients", f"batch:{batch.id}",
-          f"{name}: создано {c['create']}, обновлено {c['update']}, пропущено {c['skip']}, ошибок {c['error']}")
-    await session.commit()
-    for p in _draft_paths(token):
-        p.unlink(missing_ok=True)
+    done = False
+    try:
+        try:
+            parsed, name = _load_draft(token, claim)
+        except ci.ImportFileError as e:
+            flash(request, str(e), "err")
+            return RedirectResponse("/admin/import", status_code=303)
+        mapping = _mapping_from_form(await request.form(), parsed)
+        problem = _mapping_problem(mapping)
+        if problem:
+            flash(request, problem, "err")
+            return RedirectResponse(f"/admin/import/preview/{token}", status_code=303)
+        batch, result = await ci.apply_import(session, parsed, mapping, staff_id=staff.id, filename=name)
+        c = result.counts()
+        audit(session, staff.id, "import_clients", f"batch:{batch.id}",
+              f"{name}: создано {c['create']}, обновлено {c['update']}, пропущено {c['skip']}, ошибок {c['error']}")
+        await session.commit()
+        done = True
+    finally:
+        if done:
+            claim.unlink(missing_ok=True)
+            name_p.unlink(missing_ok=True)
+        elif claim.exists():
+            claim.rename(data_p)  # не применили (ошибка сопоставления/сбой) — черновик остаётся для исправления
     flash(request, f"Импорт выполнен: создано {c['create']}, обновлено {c['update']}, "
                    f"пропущено {c['skip']}, с ошибками {c['error']}")
     return RedirectResponse(f"/admin/import/batch/{batch.id}", status_code=303)

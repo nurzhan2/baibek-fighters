@@ -22,6 +22,9 @@ from app.timeutil import local_today, now_utc
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_ROWS = 5000
+# допустимая «Абонемент до»: не старше 5 лет и не дальше 3 лет вперёд (самый длинный тариф — год)
+ENDS_PAST_DAYS = 5 * 366
+ENDS_FUTURE_DAYS = 3 * 366
 
 # поле → (заголовок в шаблоне, подсказка, синонимы заголовков в чужих файлах)
 FIELDS: dict[str, tuple[str, str, tuple[str, ...]]] = {
@@ -429,6 +432,9 @@ def _parse_row(r: RowResult, row: list, mapping: dict[str, int], by_section: dic
     try:
         d["ends"] = parse_date(g("ends_on"))
         r.ends = d["ends"].strftime("%d.%m.%Y") if d["ends"] else ""
+        # опечатка в годе (2205 вместо 2025) дала бы абонемент на 180 лет — такие даты не принимаем
+        if d["ends"] and not (today - timedelta(days=ENDS_PAST_DAYS) <= d["ends"] <= today + timedelta(days=ENDS_FUTURE_DAYS)):
+            r.errors.append(f"Дата окончания {r.ends} выглядит неверно (проверьте год)")
     except ValueError:
         r.errors.append(f"Кривая дата окончания «{g('ends_on')}»")
         r.ends = str(g("ends_on"))
@@ -487,9 +493,12 @@ async def _apply_row(session: AsyncSession, r: RowResult, d: dict, today: date, 
         undo["profiles"].append(adult.id)
 
     if d["parent_phone"]:
-        child = (await session.execute(select(Profile).where(
-            Profile.user_id == user.id, Profile.is_child.is_(True), Profile.deleted_at.is_(None),
-            func.lower(Profile.name) == d["name"].lower()))).scalars().first()
+        # имя сравниваем в Python (casefold): lower() в PostgreSQL зависит от локали базы — в локали C он не
+        # понимает кириллицу, а «İ»/«ß» и в en_US даёт не то же, что Python, и повторный импорт плодил детей
+        kids = (await session.execute(select(Profile).where(
+            Profile.user_id == user.id, Profile.is_child.is_(True), Profile.deleted_at.is_(None))
+            .order_by(Profile.id))).scalars().all()
+        child = next((k for k in kids if (k.name or "").casefold() == d["name"].casefold()), None)
         if child is None:
             child = Profile(user_id=user.id, is_child=True, name=d["name"], birth_date=d["birth"])
             session.add(child)

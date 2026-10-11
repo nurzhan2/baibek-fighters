@@ -95,13 +95,21 @@ async def apply_state(session: AsyncSession, user_id: int | None, st: StoreState
     if st.tx_id:
         sub.last_tx_id = st.tx_id
     sub.updated_at = _now()
-    await _record_payment(session, sub.user_id, st)
-    if st.status == "refunded":
-        await _refund_payments(session, st)
     try:
+        # запись в БД (в т.ч. автосброс перед запросами в _record_payment) — внутри try: при гонке
+        # IntegrityError прилетает уже на flush, а не только на commit (s14: раньше это был 400)
+        await _record_payment(session, sub.user_id if sub.user_id is not None else user_id, st)
+        if st.status == "refunded":
+            await _refund_payments(session, st)
         await session.commit()
     except IntegrityError:  # гонка: ту же покупку одновременно привязали двое
         await session.rollback()
+        # s14: или это тот же пользователь дважды (двойной тап / verify + restore) — тогда параллельный запрос
+        # уже всё записал (платёж уникален по external_id), отдаём его результат, а не «чужой аккаунт»
+        same = (await session.execute(select(AiSubscription).where(
+            AiSubscription.platform == st.platform, AiSubscription.store_ref == st.store_ref))).scalar_one_or_none()
+        if same is not None and (user_id is None or same.user_id == user_id):
+            return same
         raise IapError("iap_taken", "Эта подписка уже привязана к другому аккаунту", 409)
     return sub
 

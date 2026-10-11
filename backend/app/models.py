@@ -216,7 +216,9 @@ class Membership(Base):
 class Payment(Base):
     __tablename__ = "payments"
     # выручка за период — диапазон по paid_at только среди оплаченных (аналитика s11)
-    __table_args__ = (Index("ix_pay_status_paid", "status", "paid_at"),)
+    # external_id уникален (s14): повтор продажи Staff / покупки стора по тому же id не создаёт второй платёж даже в гонке
+    __table_args__ = (Index("ix_pay_status_paid", "status", "paid_at"),
+                      Index("ux_payments_external_id", "external_id", unique=True))
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     profile_id: Mapped[Optional[int]] = mapped_column(ForeignKey("profiles.id", ondelete="SET NULL"), index=True)

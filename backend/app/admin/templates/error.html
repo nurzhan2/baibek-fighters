@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block bare %}
+<main class="login" role="main">
+  <div class="brand" style="font-size:26px;padding-left:0">BAIBEK <span>FIGHTERS</span></div>
+  <div class="card errpage">
+    <div class="errcode" aria-hidden="true">{{ code }}</div>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ message }}</p>
+    <div class="row" style="margin-top:14px">
+      <a class="btn" href="/admin/">На главную</a>
+      {% if back %}<a class="btn ghost" href="{{ back }}">Назад</a>{% endif %}
+    </div>
+  </div>
+</main>
+{% endblock %}

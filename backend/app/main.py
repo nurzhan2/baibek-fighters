@@ -1,19 +1,21 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import DBAPIError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.admin.common import BASE as ADMIN_BASE
+from app.admin.common import BASE as ADMIN_BASE, templates as admin_templates
 from app.admin.routes import router as admin_router
 from app.config import settings
 from app.routers import activity, ai, auth, billing, bookings, content, me, schedule, staff, webhooks
 from app.scheduler import create_scheduler
+from app.services.app_config import brand_palette
 from app.services.memberships import DomainError
 from app.services.uploads import upload_root
 
@@ -68,12 +70,48 @@ def _err(status: int, code: str, message: str, extra: dict | None = None) -> JSO
     return JSONResponse(status_code=status, content={"error": {"code": code, "message": message, **(extra or {})}})
 
 
-@app.exception_handler(HTTPException)
-async def http_exc(request: Request, exc: HTTPException):
-    if isinstance(exc.detail, dict) and "code" in exc.detail:
-        return _err(exc.status_code, exc.detail["code"], exc.detail["message"])
+def _admin_page_request(request: Request) -> bool:
+    """Запрос страницы админки из браузера (а не fetch/JSON и не статика) — ему нужна страница, а не JSON."""
+    path = request.url.path
+    if not path.startswith("/admin") or path.startswith("/admin/static"):
+        return False
+    if request.headers.get("x-requested-with") == "fetch":
+        return False
+    if "application/json" in request.headers.get("content-type", ""):
+        return False
+    accept = request.headers.get("accept", "")
+    return not ("application/json" in accept and "text/html" not in accept)
+
+
+ERROR_TEXTS = {
+    400: ("Неверный адрес", "В адресе страницы неверные параметры. Вернитесь назад и попробуйте ещё раз."),
+    403: ("Нет доступа", "Этот раздел недоступен для вашей роли. Если доступ нужен — обратитесь к владельцу."),
+    404: ("Страница не найдена", "Такой страницы или записи нет: возможно, её удалили или ссылка устарела."),
+    405: ("Страница не найдена", "Такой страницы нет: возможно, ссылка устарела."),
+    500: ("Что-то пошло не так", "На сервере произошла ошибка. Мы уже записали её в журнал — "
+                                 "обновите страницу или вернитесь назад."),
+}
+
+
+def _admin_error_page(request: Request, status: int, message: str | None = None) -> HTMLResponse:
+    """Понятная страница ошибки в стиле админки вместо белого экрана / JSON (s14)."""
+    title, default = ERROR_TEXTS.get(status, ERROR_TEXTS[500 if status >= 500 else 400])
+    back = _admin_back(request) if request.headers.get("referer") else ""
+    return admin_templates.TemplateResponse(request, "error.html", {
+        "staff": None, "cfg": {}, "palette": brand_palette(""), "csrf": "", "messages": [], "active": "",
+        "code": status, "title": title, "message": message or default,
+        "back": back if back != request.url.path else ""}, status_code=status)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exc(request: Request, exc: StarletteHTTPException):
     if request.url.path.startswith("/admin") and exc.status_code in (302, 303, 307):
         return RedirectResponse(exc.headers["Location"], status_code=303)
+    detail = exc.detail if isinstance(exc.detail, dict) and "code" in exc.detail else None
+    if _admin_page_request(request) and exc.status_code != 401:
+        return _admin_error_page(request, exc.status_code, detail["message"] if detail and exc.status_code != 403 else None)
+    if detail:
+        return _err(exc.status_code, detail["code"], detail["message"])
     return _err(exc.status_code, "http_error", str(exc.detail))
 
 
@@ -100,6 +138,8 @@ async def validation_exc(request: Request, exc: RequestValidationError):
     if request.url.path.startswith("/admin") and request.method == "POST" and "application/json" not in request.headers.get("content-type", ""):
         bad = ", ".join(sorted({str(e["loc"][-1]) for e in exc.errors()}))
         return _admin_form_error(request, f"Проверьте поля формы: {bad}")
+    if _admin_page_request(request) and request.method == "GET":
+        return _admin_error_page(request, 404 if any(e["loc"][0] == "path" for e in exc.errors()) else 400)
     fields = [{"field": ".".join(str(x) for x in e["loc"][1:]), "message": e["msg"]} for e in exc.errors()]
     return _err(422, "validation_error", "Некорректные данные запроса", {"fields": fields})
 
@@ -110,9 +150,22 @@ async def validation_exc(request: Request, exc: RequestValidationError):
 async def bad_value_exc(request: Request, exc: Exception):
     """Невалидное значение, дошедшее до БД/парсера (слишком большое число, кривая дата и т.п.) — не 500."""
     logging.getLogger("app").warning("bad value on %s: %s", request.url.path, exc)
-    if request.url.path.startswith("/admin") and request.method == "POST":
-        return _admin_form_error(request, "Недопустимое значение в форме — проверьте числа и даты")
+    if _admin_page_request(request):
+        if request.method == "POST":
+            return _admin_form_error(request, "Недопустимое значение в форме — проверьте числа и даты")
+        return _admin_error_page(request, 400)
+    # fetch/JSON из админки (сканер, «обзвонен») и API получают JSON, а не редирект на HTML-страницу
     return _err(400, "bad_request", "Некорректные данные запроса")
+
+
+@app.exception_handler(Exception)
+async def server_error(request: Request, exc: Exception):
+    """Непредвиденная ошибка: в журнал — с трассировкой, пользователю — понятная страница/JSON, не белый «Internal
+    Server Error»."""
+    logging.getLogger("app").exception("unhandled error on %s %s", request.method, request.url.path, exc_info=exc)
+    if _admin_page_request(request):
+        return _admin_error_page(request, 500)
+    return _err(500, "server_error", "Ошибка на сервере, попробуйте ещё раз")
 
 
 API = "/api/v1"

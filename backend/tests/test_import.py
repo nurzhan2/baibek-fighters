@@ -282,7 +282,9 @@ async def test_bad_upload_files(client, db):
         r = await upload(client, csrf, data, name)
         assert r.status_code == 303 and r.headers["location"] == "/admin/import", name
     assert (await client.get("/admin/import/preview/nothex")).status_code == 404
-    assert (await client.get("/admin/import/preview/" + "a" * 32)).status_code == 404
+    # устаревший черновик (s14): плашка на странице импорта вместо JSON-ошибки
+    r = await client.get("/admin/import/preview/" + "a" * 32)
+    assert r.status_code == 303 and r.headers["location"] == "/admin/import"
 
 
 async def test_child_with_parent_not_in_file(client, db):

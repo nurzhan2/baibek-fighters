@@ -3,10 +3,12 @@
 (audit_log, source=staff_app) для аналитики s11."""
 import secrets
 from datetime import date, time, timedelta
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
@@ -42,6 +44,16 @@ async def current_staff_api(authorization: str | None = Header(default=None),
     if staff is None or not staff.active or (staff.token_version or 0) != data.get("ver"):
         raise api_error(401, "token_invalid", "Токен недействителен или просрочен")
     return staff
+
+
+def _day(day: date | None) -> date:
+    """День для «Сегодня»/«Группы»: не дальше года от сегодня (кривая дата не должна давать 400/пустой экран)."""
+    today = local_today()
+    if day is None:
+        return today
+    if abs((day - today).days) > 366:
+        raise api_error(422, "bad_day", "Дата должна быть в пределах года от сегодня")
+    return day
 
 
 def need(staff: Staff, perm: str) -> None:
@@ -230,9 +242,13 @@ async def staff_clients(q: str = Query("", max_length=64), staff: Staff = Depend
     return {"items": items}
 
 
+# имя/заметка из одних пробелов — не имя (s14: профиль без имени «терялся» в поиске и списках)
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+
+
 class ClientCreateBody(BaseModel):
     phone: str = Field(max_length=32)
-    name: str = Field(min_length=1, max_length=120)
+    name: Name
 
 
 @router.post("/clients", status_code=201)
@@ -256,14 +272,18 @@ async def staff_client_create(body: ClientCreateBody, staff: Staff = Depends(cur
         audit(session, staff.id, "client_create", f"user:{user.id}", phone, source=SRC)
     p = (await session.execute(select(Profile).where(Profile.user_id == user.id, Profile.is_child.is_(False),
                                                      Profile.deleted_at.is_(None)))).scalars().first()
-    if p is not None and not p.name:
-        p.name = body.name.strip()
+    if p is None:  # у номера остались только дети (взрослый профиль удалён) — карточке нужен взрослый профиль
+        p = Profile(user_id=user.id, name=body.name)
+        session.add(p)
+        await session.flush()
+    elif not p.name:
+        p.name = body.name
     await session.commit()
     return {**profile_brief(p, phone), "created": created}
 
 
 class ChildBody(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
+    name: Name
     birth_date: date | None = None
 
 
@@ -340,7 +360,7 @@ async def staff_client_card(pid: int, staff: Staff = Depends(current_staff_api),
 
 
 class NoteBody(BaseModel):
-    text: str = Field(min_length=1, max_length=1000)
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 
 
 @router.post("/clients/{pid}/notes", status_code=201)
@@ -390,10 +410,24 @@ def _receipt(pay: Payment, plan_name: str | None, p: Profile, phone: str | None,
     }
 
 
+async def _replay_sale(session: AsyncSession, prev: Payment, body: "SaleBody", staff_id: int, staff_name: str) -> dict:
+    """Повтор продажи с тем же request_id. Чек отдаём только если это та же продажа (тот же сотрудник,
+    клиент и тариф) — иначе по чужому request_id можно было получить чек другого клиента."""
+    if (prev.staff_id, prev.profile_id, prev.plan_id) != (staff_id, body.profile_id, body.plan_id):
+        raise api_error(409, "request_id_conflict", "Этот request_id уже использован для другой продажи")
+    p = await session.get(Profile, prev.profile_id)
+    user = await session.get(User, p.user_id) if p else None
+    m = await session.get(Membership, prev.membership_id) if prev.membership_id else None
+    plan = await session.get(Plan, prev.plan_id) if prev.plan_id else None
+    return {**_receipt(prev, plan.name if plan else None, p, user.phone if user else None, staff_name,
+                       membership_dict(m) if m else None), "replayed": True}
+
+
 @router.post("/sales", status_code=201)
 async def staff_sale(body: SaleBody, staff: Staff = Depends(current_staff_api),
                      session: AsyncSession = Depends(get_session)):
     need(staff, "sell")
+    staff_id, staff_name = staff.id, staff.name  # после rollback (гонка) ORM-объект staff уже не прочитать
     if body.method not in SALE_METHODS:
         raise api_error(422, "bad_method", "Способ оплаты: наличные, Kaspi перевод или Kaspi QR")
     ext = f"staff:{body.request_id}"
@@ -401,21 +435,28 @@ async def staff_sale(body: SaleBody, staff: Staff = Depends(current_staff_api),
     p = await _client_or_404(session, staff, body.profile_id)
     user = await session.get(User, p.user_id)
     if prev is not None:  # ответ на первую попытку потерялся — отдаём тот же чек
-        m = await session.get(Membership, prev.membership_id) if prev.membership_id else None
-        return {**_receipt(prev, prev.plan.name if prev.plan else None, p, user.phone if user else None, staff.name, membership_dict(m) if m else None),
-                "replayed": True}
+        return await _replay_sale(session, prev, body, staff_id, staff_name)
     plan = await session.get(Plan, body.plan_id)
     if plan is None or not plan.active:
         raise api_error(404, "plan_not_found", "Тариф не найден или выключен")
-    pay, m = await record_sale(session, p, plan, method=body.method, amount=body.amount, staff_id=staff.id,
-                              external_id=ext)
-    pay.comment = body.comment.strip()
-    audit(session, staff.id, "sale", f"profile:{p.id}",
-          f"{plan.name}, {pay.amount} ₸, {body.method}" + (f", {pay.comment}" if pay.comment else ""), source=SRC)
-    await notify(session, p.user_id, "membership", "Абонемент оформлен",
-                 f"«{plan.name}» — спасибо, что вы с нами!", profile_id=p.id,
-                 data={"membership_id": m.id} if m else None)
-    await session.commit()
+    try:
+        pay, m = await record_sale(session, p, plan, method=body.method, amount=body.amount, staff_id=staff.id,
+                                  external_id=ext)
+        pay.comment = body.comment.strip()
+        audit(session, staff.id, "sale", f"profile:{p.id}",
+              f"{plan.name}, {pay.amount} ₸, {body.method}" + (f", {pay.comment}" if pay.comment else ""), source=SRC)
+        await notify(session, p.user_id, "membership", "Абонемент оформлен",
+                     f"«{plan.name}» — спасибо, что вы с нами!", profile_id=p.id,
+                     data={"membership_id": m.id} if m else None)
+        await session.commit()
+    except IntegrityError:
+        # два одинаковых запроса пришли одновременно (двойной тап на плохой сети): второй упёрся
+        # в уникальный external_id — отдаём чек первого, а не ошибку
+        await session.rollback()
+        prev = (await session.execute(select(Payment).where(Payment.external_id == ext))).scalar_one_or_none()
+        if prev is None:
+            raise
+        return await _replay_sale(session, prev, body, staff_id, staff_name)
     await session.refresh(pay)
     return _receipt(pay, plan.name, p, user.phone if user else None, staff.name, membership_dict(m) if m else None)
 
@@ -424,7 +465,7 @@ async def staff_sale(body: SaleBody, staff: Staff = Depends(current_staff_api),
 @router.get("/today")
 async def staff_today(day: date | None = None, staff: Staff = Depends(current_staff_api),
                       session: AsyncSession = Depends(get_session)):
-    day = day or local_today()
+    day = _day(day)
     allowed = await trainer_sections(session, staff)
     q = select(Attendance).where(Attendance.date == day).order_by(Attendance.checked_at.desc())
     if allowed is not None:
@@ -456,7 +497,7 @@ async def staff_today(day: date | None = None, staff: Staff = Depends(current_st
 @router.get("/classes")
 async def staff_classes_day(day: date | None = None, staff: Staff = Depends(current_staff_api),
                             session: AsyncSession = Depends(get_session)):
-    day = day or local_today()
+    day = _day(day)
     items = await staff_classes(session, staff, day, local_now())
     return {"date": day.isoformat(), "items": items, "focus_slot_id": focus_slot(items) if day == local_today() else None}
 
@@ -474,7 +515,7 @@ async def _slot_for(session: AsyncSession, staff: Staff, slot_id: int, day: date
 @router.get("/classes/{slot_id}")
 async def staff_class_roster(slot_id: int, day: date | None = None, staff: Staff = Depends(current_staff_api),
                              session: AsyncSession = Depends(get_session)):
-    day = day or local_today()
+    day = _day(day)
     occ, cancelled = await _slot_for(session, staff, slot_id, day)
     items = await roster(session, occ, day)
     sec = occ.section

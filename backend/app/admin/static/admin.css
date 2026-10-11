@@ -165,3 +165,8 @@ table.an td.num,table.an th.num{text-align:right;font-variant-numeric:tabular-nu
 .kpis.six{grid-template-columns:repeat(3,minmax(0,1fr))}
 .kpis .kpi b{font-size:clamp(26px,2.6vw,36px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:860px){.kpis.six{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis .kpi b{font-size:clamp(20px,6.4vw,28px)}}
+
+/* s14: страница ошибки */
+.errpage{text-align:left}
+.errpage .errcode{font-family:var(--display);font-weight:700;font-size:64px;line-height:1;color:var(--lime);margin-bottom:6px}
+.errpage h1{font-size:26px}

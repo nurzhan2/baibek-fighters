@@ -4,7 +4,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,11 +25,16 @@ TAB_KEYS = {k for k, _ in TABS}
 AWAY_CHOICES = (7, 14, 30)
 
 
+INT32 = 2**31 - 1
+
+
 def _int(v: str | None) -> int | None:
+    """Число из адреса; мусор и числа вне int32 (их не примет БД) — как «не задано», а не ошибка 400."""
     try:
-        return int(v) if v not in (None, "") else None
+        n = int(v) if v not in (None, "") else None
     except ValueError:
         return None
+    return n if n is None or -INT32 <= n <= INT32 else None
 
 
 def _date(v: str | None) -> date | None:
@@ -48,12 +53,12 @@ async def _filters(request: Request, session: AsyncSession) -> an.Filters:
 async def _tab(session: AsyncSession, tab: str, f: an.Filters, qp, *, export: bool = False, only: str = "all") -> dict:
     """Данные вкладки. export=True — постраничные таблицы целиком; only — какую таблицу выгружают
     (на «Контроле» журнал и проверки считаются отдельно, чтобы не делать лишнюю работу)."""
-    page = max(_int(qp.get("page")) or 1, 1)
+    page = min(max(_int(qp.get("page")) or 1, 1), 100_000)
     limit = None if export else an.PAGE
     if tab == "money":
         return await an.money(session, f)
     if tab == "clients":
-        away = _int(qp.get("away")) or 30
+        away = min(max(_int(qp.get("away")) or 30, 1), 3650)  # «не ходит N дней»: 1 день … 10 лет
         opts = {"q": qp.get("q", ""), "kind": qp.get("kind", ""), "state": qp.get("state", ""),
                 "sort": qp.get("sort", "name"), "away_days": away}
         t = await an.clients_table(session, f, **opts, page=page, limit=limit)
@@ -138,8 +143,8 @@ async def analytics_export(tab: str, request: Request, table: str = "all", staff
 
 
 class MarkBody(BaseModel):
-    kind: str
-    ref_id: int
+    kind: str = Field(max_length=10)
+    ref_id: int = Field(ge=1, le=INT32)  # id профиля/заявки; огромное число раньше роняло INSERT
     undo: bool = False
 
 
