@@ -16,7 +16,8 @@ from openpyxl.utils import get_column_letter
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import (Attendance, ImportBatch, Membership, Payment, Plan, Profile, Section, TrainerNote, User)
+from app.models import (AiPlan, Attendance, Booking, FoodEntry, ImportBatch, Membership, Payment, Plan, Profile,
+                        Section, TrainerNote, User)
 from app.services.memberships import effective_status
 from app.timeutil import local_today, now_utc
 
@@ -667,17 +668,19 @@ async def rollback_batch(session: AsyncSession, batch: ImportBatch) -> dict:
     profile_ids = list(u.get("profiles", []))
     busy: set[int] = set()
     for pid in profile_ids:
-        has_att = (await session.execute(select(Attendance.id).where(Attendance.profile_id == pid).limit(1))).first()
-        has_pay = (await session.execute(select(Payment.id).where(Payment.profile_id == pid).limit(1))).first()
-        if has_att or has_pay:
-            busy.add(pid)
+        # «активность» — всё, что клиент/родитель/тренер успели сделать после импорта: удалить профиль с этим
+        # значит молча стереть чужие данные (s14: раньше откат удалял ребёнка вместе с записями на занятия)
+        for model in (Attendance, Payment, Booking, TrainerNote, AiPlan, FoodEntry):
+            if (await session.execute(select(model.id).where(model.profile_id == pid).limit(1))).first():
+                busy.add(pid)
+                break
     for mid in u.get("memberships", []):
         m = await session.get(Membership, mid)
         if m is None:
             continue
         if m.profile_id in busy:
             m.source_batch_id = None  # остаётся обычным абонементом клиента
-            kept.append(f"абонемент «{m.name}» оставлен: у клиента уже есть посещения или платежи")
+            kept.append(f"абонемент «{m.name}» оставлен: у клиента уже есть посещения, платежи или записи")
             continue
         await session.delete(m)
         out["memberships_removed"] += 1

@@ -205,3 +205,28 @@ async def test_parallel_iap_verify_same_purchase_one_payment(client, db, play):
     rs = await asyncio.gather(*[verify_google(client, h, "T-par") for _ in range(3)])
     assert all(r.status_code == 200 and r.json()["access"] for r in rs), [r.text for r in rs]
     assert (await db.execute(select(func.count()).select_from(Payment))).scalar_one() == 1
+
+
+# ---------- P9: откат импорта не стирает чужую активность ----------
+async def test_rollback_keeps_child_with_bookings_and_notes(client, db):
+    from datetime import timedelta
+
+    from app.models import Booking, Section
+    from app.timeutil import local_today
+    from tests.helpers import make_slot
+    box, _, _, csrf = await setup(client, db)
+    await do_import(client, csrf, xlsx([["Ребёнок Записан", None, None, "Бокс", None, 5, future(), "8 777 123 45 67", None],
+                                        ["Ребёнок Пустой", None, None, "Бокс", None, 5, future(), "8 777 123 45 68", None]]))
+    kid = (await db.execute(select(Profile).where(Profile.name == "Ребёнок Записан"))).scalar_one()
+    slot = await make_slot(db, await db.get(Section, box.id), local_today().weekday())
+    db.add(Booking(profile_id=kid.id, slot_id=slot.id, date=local_today() + timedelta(days=7), status="booked"))
+    db.add(TrainerNote(profile_id=kid.id, text="заметка тренера после импорта"))
+    await db.commit()
+    batch = (await db.execute(select(ImportBatch))).scalar_one()
+    r = await client.post(f"/admin/import/batch/{batch.id}/rollback", data={"csrf": csrf}, follow_redirects=True)
+    assert r.status_code == 200 and "оставлен" in r.text
+    db.expire_all()
+    names = set((await db.execute(select(Profile.name).where(Profile.is_child.is_(True)))).scalars())
+    assert names == {"Ребёнок Записан"}  # раньше удалялся вместе с записью на занятие и заметкой тренера
+    assert (await db.execute(select(func.count()).select_from(Booking))).scalar_one() == 1
+    assert (await db.execute(select(func.count()).select_from(TrainerNote))).scalar_one() == 1
