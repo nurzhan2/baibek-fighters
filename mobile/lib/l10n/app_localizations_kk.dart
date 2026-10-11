@@ -2110,4 +2110,96 @@ class SKk extends S {
 
   @override
   String get aiPlanSettings => 'Жоспар параметрлері';
+
+  @override
+  String get netOffline => 'Интернет жоқ — сақталған деректер көрсетілуде';
+
+  @override
+  String get netServerDown =>
+      'Зал сервері қолжетімсіз — қайта тырысып жатырмыз';
+
+  @override
+  String get netRestored => 'Байланыс қалпына келді';
+
+  @override
+  String get s14RefreshFailed =>
+      'Жаңарту мүмкін болмады — бұрынғы деректер көрсетілуде';
+
+  @override
+  String get s14NoPlans => 'Әзірге тарифтер жоқ';
+
+  @override
+  String get s14NoPlansSub => 'Зал жақында қосады — кейінірек қараңыз';
+
+  @override
+  String get s14NoPlansSection => 'Бұл секцияда әзірге тарифтер жоқ';
+
+  @override
+  String get s14NoTrainers => 'Әзірге жаттықтырушылар жоқ';
+
+  @override
+  String get s14NoTrainersSub => 'Зал жақында жаттықтырушылары туралы айтады';
+
+  @override
+  String get s14NoChildren => 'Әзірге балалар жоқ';
+
+  @override
+  String get s14NoChildrenSub =>
+      'Баланы сабаққа жазу және оған абонемент алу үшін оны қосыңыз';
+
+  @override
+  String get s14NoAchievements => 'Әзірге жетістіктер жоқ';
+
+  @override
+  String get s14NoAchievementsSub =>
+      'Зал жақында жаттығулар үшін марапаттар қосады';
+
+  @override
+  String get s14SectionsFailed => 'Секциялар жүктелмеді';
+
+  @override
+  String get s14NoSalePlans => 'Сатуға тарифтер жоқ — оларды админкада қосыңыз';
+
+  @override
+  String get s14MembershipNotFound => 'Абонемент табылмады';
+
+  @override
+  String get s14PlanNotFound => 'Тариф табылмады немесе енді сатылмайды';
+
+  @override
+  String get s14Share => 'Бөлісу';
+
+  @override
+  String get s14ChangePhoto => 'Фотоны ауыстыру';
+
+  @override
+  String get s14PrevDay => 'Алдыңғы күн';
+
+  @override
+  String get s14NextDay => 'Келесі күн';
+
+  @override
+  String get s14RateVisit => 'Жаттығуды бағалау';
+
+  @override
+  String s14StarsN(String n) {
+    return 'Баға: 5-тен $n';
+  }
+
+  @override
+  String get s14ProfileMenu => 'Профиль және профильді таңдау';
+
+  @override
+  String s14NotificationsN(String n) {
+    return 'Хабарландырулар, оқылмағаны: $n';
+  }
+
+  @override
+  String get s14ReplacePhoto => 'Фотоны ауыстыру';
+
+  @override
+  String get s14RemoveFood => 'Тағамды алып тастау';
+
+  @override
+  String get s14Selected => 'Таңдалды';
 }

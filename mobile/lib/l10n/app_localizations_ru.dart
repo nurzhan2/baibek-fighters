@@ -2179,4 +2179,95 @@ class SRu extends S {
 
   @override
   String get aiPlanSettings => 'Параметры плана';
+
+  @override
+  String get netOffline => 'Нет интернета — показываем сохранённые данные';
+
+  @override
+  String get netServerDown => 'Сервер зала недоступен — пробуем снова';
+
+  @override
+  String get netRestored => 'Связь восстановлена';
+
+  @override
+  String get s14RefreshFailed =>
+      'Не удалось обновить — показываем прежние данные';
+
+  @override
+  String get s14NoPlans => 'Тарифов пока нет';
+
+  @override
+  String get s14NoPlansSub => 'Зал скоро их добавит — загляни позже';
+
+  @override
+  String get s14NoPlansSection => 'В этой секции пока нет тарифов';
+
+  @override
+  String get s14NoTrainers => 'Тренеров пока нет';
+
+  @override
+  String get s14NoTrainersSub => 'Зал скоро расскажет о своих тренерах';
+
+  @override
+  String get s14NoChildren => 'Детей пока нет';
+
+  @override
+  String get s14NoChildrenSub =>
+      'Добавь ребёнка, чтобы записывать его на занятия и покупать ему абонементы';
+
+  @override
+  String get s14NoAchievements => 'Ачивок пока нет';
+
+  @override
+  String get s14NoAchievementsSub => 'Зал скоро добавит награды за тренировки';
+
+  @override
+  String get s14SectionsFailed => 'Секции не загрузились';
+
+  @override
+  String get s14NoSalePlans =>
+      'Нет тарифов для продажи — добавьте их в админке';
+
+  @override
+  String get s14MembershipNotFound => 'Абонемент не найден';
+
+  @override
+  String get s14PlanNotFound => 'Тариф не найден или больше не продаётся';
+
+  @override
+  String get s14Share => 'Поделиться';
+
+  @override
+  String get s14ChangePhoto => 'Сменить фото';
+
+  @override
+  String get s14PrevDay => 'Предыдущий день';
+
+  @override
+  String get s14NextDay => 'Следующий день';
+
+  @override
+  String get s14RateVisit => 'Оценить тренировку';
+
+  @override
+  String s14StarsN(String n) {
+    return 'Оценка $n из 5';
+  }
+
+  @override
+  String get s14ProfileMenu => 'Профиль и выбор профиля';
+
+  @override
+  String s14NotificationsN(String n) {
+    return 'Уведомления, непрочитанных: $n';
+  }
+
+  @override
+  String get s14ReplacePhoto => 'Заменить фото';
+
+  @override
+  String get s14RemoveFood => 'Убрать блюдо';
+
+  @override
+  String get s14Selected => 'Выбран';
 }

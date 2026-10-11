@@ -454,3 +454,10 @@ from strings_staff import S_STAFF  # noqa: E402
 from strings_ai_paid import S_AI_PAID  # noqa: E402
 
 S = S + S_STAFF + S_AI_PAID
+
+# s14: офлайн/сервер недоступен, доступность, состояния экранов
+from strings_s14_net import S_S14_NET  # noqa: E402
+from strings_s14_a11y import S_S14_A11Y  # noqa: E402
+from strings_s14_states import S_S14_STATES  # noqa: E402
+
+S = S + S_S14_NET + S_S14_A11Y + S_S14_STATES

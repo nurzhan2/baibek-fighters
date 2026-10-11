@@ -24,6 +24,7 @@ class ApiAuthRepository implements AuthRepository {
         body: {'phone': phone, 'code': code, if (referralCode != null && referralCode.isNotEmpty) 'referral_code': referralCode},
         auth: false);
     await api.tokens.save(res['access_token'] as String, res['refresh_token'] as String);
+    await api.clearCache(); // вошли (возможно, другим номером) — офлайн-кэш прошлого пользователя не показываем
     return AuthSession(res['is_new'] == true, UserInfo.fromJson(res['user'] as Map<String, dynamic>));
   }
 
@@ -35,12 +36,14 @@ class ApiAuthRepository implements AuthRepository {
       // токен мог уже протухнуть — всё равно выходим локально
     }
     await api.tokens.clear();
+    await api.clearCache();
   }
 
   @override
   Future<void> deleteAccount() async {
     await api.delete('/me');
     await api.tokens.clear();
+    await api.clearCache();
   }
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../motion.dart';
 
 /// Огонёк стрика: пульсирует, когда стрик живой. Палитра warm → hot (без лайма: лайм — акцент интерфейса, не огня).
 /// В наборе Iconsax нет «огня», поэтому рисуем силуэт сами — так он ещё и не зависит от шрифта иконок.
@@ -16,7 +17,30 @@ class StreakFlame extends StatefulWidget {
 }
 
 class _StreakFlameState extends State<StreakFlame> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat(reverse: true);
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(StreakFlame old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  /// Пульсирует только живой огонёк и только без «уменьшить движение»: погасший стрик не тратит кадры.
+  void _sync() {
+    final animate = widget.active && widget.value > 0 && !reduceMotion(context);
+    if (animate && !_c.isAnimating) {
+      _c.repeat(reverse: true);
+    } else if (!animate && _c.isAnimating) {
+      _c.stop();
+      _c.value = 0;
+    }
+  }
 
   @override
   void dispose() {
@@ -30,7 +54,7 @@ class _StreakFlameState extends State<StreakFlame> with SingleTickerProviderStat
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AnimatedBuilder(
+        RepaintBoundary(child: AnimatedBuilder(
           animation: _c,
           builder: (_, _) {
             final t = alive ? Curves.easeInOut.transform(_c.value) : 0.0;
@@ -45,10 +69,10 @@ class _StreakFlameState extends State<StreakFlame> with SingleTickerProviderStat
               ),
             );
           },
-        ),
+        )),
         const SizedBox(width: 6),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 400),
+          duration: motionDuration(context, const Duration(milliseconds: 400)),
           transitionBuilder: (c, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: c)),
           child: Text('${widget.value}', key: ValueKey(widget.value), style: AppTheme.display(widget.size * 0.85)),
         ),

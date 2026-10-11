@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../motion.dart';
 
 /// Кольцо абонемента: сегменты по числу посещений, заливается с анимацией (ТЗ 4.2).
 class MembershipRing extends StatelessWidget {
@@ -30,7 +31,7 @@ class MembershipRing extends StatelessWidget {
     final target = total == null ? 1.0 : (total == 0 ? 0.0 : (used / total!).clamp(0.0, 1.0));
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: target),
-      duration: duration,
+      duration: motionDuration(context, duration),
       curve: Curves.easeOutCubic,
       builder: (context, v, _) => SizedBox(
         width: size,
@@ -114,7 +115,7 @@ class ThinProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: value.clamp(0, 1)),
-      duration: const Duration(milliseconds: 900),
+      duration: motionDuration(context, const Duration(milliseconds: 900)),
       curve: Curves.easeOutCubic,
       builder: (_, v, _) => ClipRRect(
         borderRadius: BorderRadius.circular(height),

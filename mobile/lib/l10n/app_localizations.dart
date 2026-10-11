@@ -3906,6 +3906,174 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'Параметры плана'**
   String get aiPlanSettings;
+
+  /// No description provided for @netOffline.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет интернета — показываем сохранённые данные'**
+  String get netOffline;
+
+  /// No description provided for @netServerDown.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сервер зала недоступен — пробуем снова'**
+  String get netServerDown;
+
+  /// No description provided for @netRestored.
+  ///
+  /// In ru, this message translates to:
+  /// **'Связь восстановлена'**
+  String get netRestored;
+
+  /// No description provided for @s14RefreshFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось обновить — показываем прежние данные'**
+  String get s14RefreshFailed;
+
+  /// No description provided for @s14NoPlans.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тарифов пока нет'**
+  String get s14NoPlans;
+
+  /// No description provided for @s14NoPlansSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зал скоро их добавит — загляни позже'**
+  String get s14NoPlansSub;
+
+  /// No description provided for @s14NoPlansSection.
+  ///
+  /// In ru, this message translates to:
+  /// **'В этой секции пока нет тарифов'**
+  String get s14NoPlansSection;
+
+  /// No description provided for @s14NoTrainers.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тренеров пока нет'**
+  String get s14NoTrainers;
+
+  /// No description provided for @s14NoTrainersSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зал скоро расскажет о своих тренерах'**
+  String get s14NoTrainersSub;
+
+  /// No description provided for @s14NoChildren.
+  ///
+  /// In ru, this message translates to:
+  /// **'Детей пока нет'**
+  String get s14NoChildren;
+
+  /// No description provided for @s14NoChildrenSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавь ребёнка, чтобы записывать его на занятия и покупать ему абонементы'**
+  String get s14NoChildrenSub;
+
+  /// No description provided for @s14NoAchievements.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ачивок пока нет'**
+  String get s14NoAchievements;
+
+  /// No description provided for @s14NoAchievementsSub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Зал скоро добавит награды за тренировки'**
+  String get s14NoAchievementsSub;
+
+  /// No description provided for @s14SectionsFailed.
+  ///
+  /// In ru, this message translates to:
+  /// **'Секции не загрузились'**
+  String get s14SectionsFailed;
+
+  /// No description provided for @s14NoSalePlans.
+  ///
+  /// In ru, this message translates to:
+  /// **'Нет тарифов для продажи — добавьте их в админке'**
+  String get s14NoSalePlans;
+
+  /// No description provided for @s14MembershipNotFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Абонемент не найден'**
+  String get s14MembershipNotFound;
+
+  /// No description provided for @s14PlanNotFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тариф не найден или больше не продаётся'**
+  String get s14PlanNotFound;
+
+  /// No description provided for @s14Share.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поделиться'**
+  String get s14Share;
+
+  /// No description provided for @s14ChangePhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Сменить фото'**
+  String get s14ChangePhoto;
+
+  /// No description provided for @s14PrevDay.
+  ///
+  /// In ru, this message translates to:
+  /// **'Предыдущий день'**
+  String get s14PrevDay;
+
+  /// No description provided for @s14NextDay.
+  ///
+  /// In ru, this message translates to:
+  /// **'Следующий день'**
+  String get s14NextDay;
+
+  /// No description provided for @s14RateVisit.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оценить тренировку'**
+  String get s14RateVisit;
+
+  /// No description provided for @s14StarsN.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оценка {n} из 5'**
+  String s14StarsN(String n);
+
+  /// No description provided for @s14ProfileMenu.
+  ///
+  /// In ru, this message translates to:
+  /// **'Профиль и выбор профиля'**
+  String get s14ProfileMenu;
+
+  /// No description provided for @s14NotificationsN.
+  ///
+  /// In ru, this message translates to:
+  /// **'Уведомления, непрочитанных: {n}'**
+  String s14NotificationsN(String n);
+
+  /// No description provided for @s14ReplacePhoto.
+  ///
+  /// In ru, this message translates to:
+  /// **'Заменить фото'**
+  String get s14ReplacePhoto;
+
+  /// No description provided for @s14RemoveFood.
+  ///
+  /// In ru, this message translates to:
+  /// **'Убрать блюдо'**
+  String get s14RemoveFood;
+
+  /// No description provided for @s14Selected.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выбран'**
+  String get s14Selected;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

@@ -10,6 +10,7 @@ import '../theme/app_sizes.dart';
 import '../theme/app_theme.dart';
 import 'photo.dart';
 import 'pressable.dart';
+import '../motion.dart';
 
 /// Иконки секций/ачивок приходят с сервера именем Material-иконки; рисуем их набором Iconsax (один набор на всё приложение).
 IconData iconByName(String? name, {IconData fallback = Iconsax.weight_1_copy}) {
@@ -57,7 +58,8 @@ class Avatar extends StatelessWidget {
     final img = SizedBox(
       width: size,
       height: size,
-      child: abs != null ? Image.network(abs, fit: BoxFit.cover, errorBuilder: (_, _, _) => _initials()) : _initials(),
+      // через кэш на диске и в размер аватара: фото тренера/клиента не качается заново на каждом экране
+      child: abs != null ? NetImage(abs, width: size, height: size, fallback: _initials) : _initials(),
     );
     final inner = square ? ClipRRect(borderRadius: BorderRadius.circular(12), child: img) : ClipOval(child: img);
     if (!ring) return inner;
@@ -84,14 +86,27 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSizes.pad, AppSizes.section, AppSizes.pad, 12),
+      // с кнопкой-действием строка 44 (тап-зона), без неё — по тексту; поля компенсируют, чтобы отступы между блоками не плясали
+      padding: action == null
+          ? const EdgeInsets.fromLTRB(AppSizes.pad, AppSizes.section, AppSizes.pad, 12)
+          : const EdgeInsets.fromLTRB(AppSizes.pad, AppSizes.section - 10, AppSizes.pad, 2),
       child: Row(
         children: [
           Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(18, w: FontWeight.w500))),
           if (action != null)
-            GestureDetector(
-              onTap: onAction,
-              child: Text(action!, style: AppTheme.title(14, color: AppColors.lime)),
+            // тап-зона 44×44; строка от этого выше на ~20, поля SectionHeader это компенсируют
+            Semantics(
+              button: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onAction,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                  padding: const EdgeInsets.only(left: 12),
+                  alignment: Alignment.centerRight,
+                  child: Text(action!, style: AppTheme.title(14, color: AppColors.lime)),
+                ),
+              ),
             ),
         ],
       ),
@@ -159,7 +174,19 @@ class Skeleton extends StatefulWidget {
 }
 
 class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat(reverse: true);
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // «уменьшить движение» — статичная заглушка без пульса
+    if (reduceMotion(context)) {
+      _c.stop();
+      _c.value = 0.5;
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -169,12 +196,15 @@ class _SkeletonState extends State<Skeleton> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (_, _) => Container(
-        height: widget.height,
-        width: widget.width,
-        decoration: BoxDecoration(color: Color.lerp(AppColors.surface2, AppColors.surface3, _c.value), borderRadius: BorderRadius.circular(widget.radius)),
+    // RepaintBoundary: пульс перерисовывает только заглушку, а не весь экран
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, _) => Container(
+          height: widget.height,
+          width: widget.width,
+          decoration: BoxDecoration(color: Color.lerp(AppColors.surface2, AppColors.surface3, _c.value), borderRadius: BorderRadius.circular(widget.radius)),
+        ),
       ),
     );
   }
@@ -226,6 +256,7 @@ class ConfettiBurst extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (reduceMotion(context)) return const SizedBox.shrink();
     return Align(
       alignment: Alignment.topCenter,
       child: ConfettiWidget(

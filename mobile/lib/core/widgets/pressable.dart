@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
 import '../theme/app_theme.dart';
+import '../motion.dart';
 
 /// «Живая» нажимаемая обёртка: лёгкое сжатие и haptic (ТЗ, раздел 2).
 class Pressable extends StatefulWidget {
@@ -14,7 +15,10 @@ class Pressable extends StatefulWidget {
   final bool haptic;
   final BorderRadius? radius;
 
-  const Pressable({super.key, required this.child, this.onTap, this.onLongPress, this.scale = 0.95, this.haptic = true, this.radius});
+  /// Подпись для скринридера у кнопок без текста (иконка-кнопка).
+  final String? semanticLabel;
+
+  const Pressable({super.key, required this.child, this.onTap, this.onLongPress, this.scale = 0.95, this.haptic = true, this.radius, this.semanticLabel});
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -30,7 +34,14 @@ class _PressableState extends State<Pressable> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null || widget.onLongPress != null;
-    return GestureDetector(
+    // роль «кнопка» для TalkBack/VoiceOver; у иконок-кнопок — ещё и подпись
+    return Semantics(
+      button: widget.onTap != null,
+      enabled: enabled,
+      label: widget.semanticLabel,
+      excludeSemantics: widget.semanticLabel != null,
+      onTap: widget.semanticLabel != null ? widget.onTap : null,
+      child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: enabled ? (_) => _set(true) : null,
       onTapUp: enabled ? (_) => _set(false) : null,
@@ -48,10 +59,12 @@ class _PressableState extends State<Pressable> {
               widget.onLongPress!();
             },
       child: AnimatedScale(
-        scale: _down ? widget.scale : 1,
+        // «уменьшить движение» — без сжатия, только хаптика
+        scale: _down && !reduceMotion(context) ? widget.scale : 1,
         duration: const Duration(milliseconds: 110),
         curve: Curves.easeOut,
         child: widget.child,
+      ),
       ),
     );
   }
@@ -78,6 +91,7 @@ class RoundButton extends StatelessWidget {
     final btn = Pressable(
       onTap: onTap,
       scale: 0.9,
+      semanticLabel: tooltip,
       child: Container(
         width: size,
         height: size,

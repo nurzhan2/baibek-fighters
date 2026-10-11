@@ -7,6 +7,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 import '../config.dart';
 import '../theme/app_colors.dart';
+import '../motion.dart';
 
 /// Фото-слоты из админки (s9 CMS): имя слота = имя встроенного файла. Есть загруженное — показываем его
 /// (с кэшем на диске), нет или не загрузилось — встроенное. Обновляется из конфига зала.
@@ -38,16 +39,22 @@ class NetImage extends StatelessWidget {
     if (url.toLowerCase().split('?').first.endsWith('.svg')) {
       return SvgPicture.network(url, fit: fit, alignment: alignment, width: width, height: height, placeholderBuilder: (_) => fallback());
     }
-    return CachedNetworkImage(
-      imageUrl: url,
-      fit: fit,
-      alignment: alignment,
-      width: width,
-      height: height,
-      fadeInDuration: const Duration(milliseconds: 200),
-      placeholder: (_, _) => fallback(),
-      errorWidget: (_, _, _) => fallback(),
-    );
+    // декодируем под размер на экране (×плотность), а не оригинал 1280 px: меньше памяти и рывков при прокрутке
+    return LayoutBuilder(builder: (context, c) {
+      final w = width ?? (c.hasBoundedWidth ? c.maxWidth : null);
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      return CachedNetworkImage(
+        imageUrl: url,
+        fit: fit,
+        alignment: alignment,
+        width: width,
+        height: height,
+        memCacheWidth: w == null || w <= 0 ? null : (w * dpr).round(),
+        fadeInDuration: motionDuration(context, const Duration(milliseconds: 200)),
+        placeholder: (_, _) => fallback(),
+        errorWidget: (_, _, _) => fallback(),
+      );
+    });
   }
 }
 

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 import '../core/config.dart';
+import 'net_status.dart';
 
 /// Ошибка API: `code` стабилен, `message` — русский текст сервера.
 class ApiException implements Exception {
@@ -101,9 +102,40 @@ class ApiClient {
 
   Future<bool>? _refreshing;
 
-  ApiClient(this.tokens, {http.Client? client, String? baseUrl, this.refreshPath = '/auth/refresh'})
+  /// Связь для баннера «нет интернета / сервер недоступен».
+  late final NetStatus net;
+
+  /// Кэш GET-ответов для офлайна; null — без кэша (Baibek Staff: сотруднику нужны только свежие данные).
+  final ResponseCache? cache;
+
+  ApiClient(this.tokens, {http.Client? client, String? baseUrl, this.refreshPath = '/auth/refresh', this.cache, NetStatus? net})
       : _http = client ?? http.Client(),
-        base = baseUrl ?? kApiBase;
+        base = baseUrl ?? kApiBase {
+    // фоновую перепроверку (пинг) включает приложение: в юнит-тестах таймеров быть не должно
+    this.net = net ?? NetStatus();
+  }
+
+  /// Что можно показать из кэша без сети: личные списки и каталог зала. QR, оплаты, статус подписки — только живьём.
+  static const _cacheable = [
+    '/me', '/home', '/sections', '/trainers', '/schedule', '/plans', '/memberships', '/payments', '/attendances', '/achievements',
+    '/leaderboard', '/bookings', '/news', '/notifications', '/referral', '/progress/weight', '/ai/norm', '/ai/food', '/ai/plans', '/equipment',
+  ];
+
+  bool _isCacheable(String path) => cache != null && path != '/me/qr' && _cacheable.any((p) => path == p || (p != '/me' && path.startsWith('$p/')));
+
+  /// `/health` лежит в корне сервера, а не под `/api/v1`.
+  Future<bool> ping() async {
+    try {
+      final root = base.replaceAll(RegExp(r'/api/v\d+/?$'), '');
+      final r = await _http.get(Uri.parse('$root/health')).timeout(const Duration(seconds: 6));
+      return r.statusCode < 500;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Выход/вход другим пользователем — чужие данные из кэша не показываем.
+  Future<void> clearCache() async => cache?.clear();
 
   Uri _uri(String path, [Map<String, dynamic>? query]) {
     final q = <String, String>{};
@@ -125,21 +157,45 @@ class ApiClient {
 
   Future<dynamic> request(String method, String path,
       {Map<String, dynamic>? query, Object? body, bool auth = true, bool retry = true, Duration timeout = const Duration(seconds: 20)}) async {
+    final uri = _uri(path, query);
+    final cacheKey = method == 'GET' && _isCacheable(path) ? uri.toString() : null;
     http.Response res;
     try {
-      final req = http.Request(method, _uri(path, query));
+      final req = http.Request(method, uri);
       req.headers.addAll(await _headers(auth: auth));
       if (body != null) req.body = jsonEncode(body);
       res = await http.Response.fromStream(await _http.send(req).timeout(timeout));
-    } on TimeoutException {
-      throw const ApiException(0, 'network', 'Нет соединения с сервером');
     } catch (_) {
+      // TimeoutException, SocketException, ClientException — для пользователя одно: «нет связи»
+      unawaited(net.reportNetworkError());
+      final cached = await _fromCache(cacheKey);
+      if (cached != null) return cached;
       throw const ApiException(0, 'network', 'Нет соединения с сервером');
+    }
+    if (res.statusCode == 502 || res.statusCode == 503 || res.statusCode == 504) {
+      net.reportServerDown();
+      final cached = await _fromCache(cacheKey);
+      if (cached != null) return cached;
+    } else {
+      net.reportOk();
     }
     if (res.statusCode == 401 && auth && retry && await _tryRefresh()) {
       return request(method, path, query: query, body: body, auth: auth, retry: false, timeout: timeout);
     }
-    return _decode(res);
+    final data = _decode(res);
+    if (cacheKey != null && res.statusCode < 300) unawaited(cache!.write(cacheKey, utf8.decode(res.bodyBytes)));
+    return data;
+  }
+
+  Future<dynamic> _fromCache(String? key) async {
+    if (key == null) return null;
+    final raw = await cache!.read(key);
+    if (raw == null) return null;
+    try {
+      return jsonDecode(raw);
+    } catch (_) {
+      return null;
+    }
   }
 
   dynamic _decode(http.Response res) {
@@ -192,6 +248,7 @@ class ApiClient {
       if (etag != null && etag.isNotEmpty) headers['If-None-Match'] = etag;
       res = await _http.get(_uri(path), headers: headers).timeout(const Duration(seconds: 15));
     } catch (_) {
+      unawaited(net.reportNetworkError());
       throw const ApiException(0, 'network', 'Нет соединения с сервером');
     }
     final tag = res.headers['etag'];
@@ -219,6 +276,7 @@ class ApiClient {
       req.files.add(http.MultipartFile.fromBytes(field, bytes, filename: filename, contentType: MediaType('image', sub)));
       res = await http.Response.fromStream(await _http.send(req).timeout(timeout));
     } catch (_) {
+      unawaited(net.reportNetworkError());
       throw const ApiException(0, 'network', 'Нет соединения с сервером');
     }
     if (res.statusCode == 401 && retry && await _tryRefresh()) {

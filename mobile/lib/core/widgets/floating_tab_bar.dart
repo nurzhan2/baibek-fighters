@@ -8,6 +8,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
 import '../theme/app_theme.dart';
 import 'pressable.dart';
+import '../motion.dart';
 
 /// Вкладка плавающего таб-бара. [badge] > 0 — число, [dot] — просто точка (badge #D15031).
 class FloatingTabItem {
@@ -83,7 +84,7 @@ class _Island extends StatelessWidget {
               return Stack(children: [
                 // подсветка активной вкладки переезжает между вкладками, а не перерисовывается на месте
                 AnimatedPositioned(
-                  duration: const Duration(milliseconds: 300),
+                  duration: motionDuration(context, const Duration(milliseconds: 300)),
                   curve: _spring,
                   left: (on ? current : 0) * w,
                   top: 0,

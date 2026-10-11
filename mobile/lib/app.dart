@@ -15,11 +15,13 @@ import 'controllers/schedule_controller.dart';
 import 'controllers/session_controller.dart';
 import 'core/config.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/net_banner.dart';
 import 'data/ai_repository.dart';
 import 'data/api_client.dart';
 import 'data/api_repositories.dart';
 import 'data/demo_ai_repository.dart';
 import 'data/iap_service.dart';
+import 'data/net_status.dart';
 import 'data/store_iap_service.dart';
 import 'data/demo_repositories.dart';
 import 'data/push_service.dart';
@@ -38,19 +40,26 @@ class AppDeps {
   /// Магазин подписок: боевой — `in_app_purchase`, демо — локальная имитация покупки.
   final IapService iap;
 
-  AppDeps({required this.auth, required this.repo, required this.ai, this.api, PushService? push, IapService? iap})
+  /// Связь с сервером для баннера «нет интернета». В демо — всегда «онлайн» (кроме показа баннера на скриншотах).
+  final NetStatus net;
+
+  AppDeps({required this.auth, required this.repo, required this.ai, this.api, PushService? push, IapService? iap, NetStatus? net})
       : push = push ?? PushService(),
-        iap = iap ?? DemoIapService();
+        iap = iap ?? DemoIapService(),
+        net = net ?? api?.net ?? NetStatus();
 
   factory AppDeps.create() {
-    if (kDemoMode) return AppDeps.demo();
-    final api = ApiClient(SecureTokenStore());
+    if (kDemoMode) return AppDeps.demo(net: demoNetStatus());
+    final net = NetStatus(internetProbe: defaultInternetProbe);
+    // кэш GET-ответов: без сети пользователь видит последние данные, а не пустой экран с ошибкой
+    final api = ApiClient(SecureTokenStore(), cache: PrefsResponseCache(), net: net);
+    net.ping = api.ping;
     return AppDeps(auth: ApiAuthRepository(api), repo: ApiGymRepository(api), ai: ApiAiRepository(api), api: api, iap: StoreIapService());
   }
 
-  factory AppDeps.demo({Duration latency = const Duration(milliseconds: 150)}) {
+  factory AppDeps.demo({Duration latency = const Duration(milliseconds: 150), NetStatus? net}) {
     final store = DemoStore(latency: latency);
-    return AppDeps(auth: DemoAuthRepository(store), repo: DemoGymRepository(store), ai: DemoAiRepository(store));
+    return AppDeps(auth: DemoAuthRepository(store), repo: DemoGymRepository(store), ai: DemoAiRepository(store), net: net);
   }
 }
 
@@ -103,6 +112,7 @@ class _BaibekAppState extends State<BaibekApp> with WidgetsBindingObserver {
     _router.dispose();
     widget.deps.push.dispose();
     widget.deps.iap.dispose();
+    widget.deps.net.dispose();
     _session.dispose();
     super.dispose();
   }
@@ -139,6 +149,7 @@ class _BaibekAppState extends State<BaibekApp> with WidgetsBindingObserver {
           supportedLocales: const [Locale('ru'), Locale('kk')],
           localizationsDelegates: const [S.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
           routerConfig: _router,
+          builder: (context, child) => NetBanner(status: widget.deps.net, child: child ?? const SizedBox.shrink()),
         ),
       ),
     );

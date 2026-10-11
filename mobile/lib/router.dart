@@ -28,6 +28,7 @@ import 'features/schedule/schedule_screen.dart';
 import 'features/shell/main_shell.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/timer/timer_screen.dart';
+import 'core/motion.dart';
 
 /// Плавный переход: fade + лёгкий подъём.
 CustomTransitionPage<void> _page(GoRouterState state, Widget child, {bool fromBottom = false}) {
@@ -38,6 +39,8 @@ CustomTransitionPage<void> _page(GoRouterState state, Widget child, {bool fromBo
     reverseTransitionDuration: const Duration(milliseconds: 240),
     transitionsBuilder: (context, animation, secondary, child) {
       final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      // «уменьшить движение» — только растворение, без сдвига экрана
+      if (reduceMotion(context)) return FadeTransition(opacity: curved, child: child);
       return FadeTransition(
         opacity: curved,
         child: SlideTransition(position: Tween(begin: Offset(0, fromBottom ? 0.08 : 0.03), end: Offset.zero).animate(curved), child: child),

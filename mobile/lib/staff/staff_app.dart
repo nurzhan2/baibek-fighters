@@ -7,12 +7,15 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../core/config.dart';
+import '../core/motion.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/floating_tab_bar.dart';
+import '../core/widgets/net_banner.dart';
 import '../core/widgets/photo.dart';
 import '../data/api_client.dart';
 import '../data/demo_app_config.dart';
+import '../data/net_status.dart';
 import '../l10n/app_localizations.dart';
 import '../models/models.dart';
 import 'controllers.dart';
@@ -37,16 +40,23 @@ class StaffDeps {
   /// false — без камеры (тесты): рамка-заглушка, отметка кнопками демо или вручную
   final bool camera;
 
-  StaffDeps({required this.repo, this.api, ScanFeedback Function()? feedback, this.demo = false, this.camera = true}) : feedback = feedback ?? DeviceScanFeedback.new;
+  /// Связь для баннера «нет интернета / сервер недоступен» (кэша у Staff нет: сотруднику нужны только свежие данные).
+  final NetStatus net;
+
+  StaffDeps({required this.repo, this.api, ScanFeedback Function()? feedback, this.demo = false, this.camera = true, NetStatus? net})
+      : feedback = feedback ?? DeviceScanFeedback.new,
+        net = net ?? api?.net ?? NetStatus();
 
   factory StaffDeps.create() {
-    if (kDemoMode) return StaffDeps.demo();
-    final api = ApiClient(SecureTokenStore(prefix: 'staff_'), refreshPath: '/staff/auth/refresh');
+    if (kDemoMode) return StaffDeps.demo(net: demoNetStatus());
+    final net = NetStatus(internetProbe: defaultInternetProbe);
+    final api = ApiClient(SecureTokenStore(prefix: 'staff_'), refreshPath: '/staff/auth/refresh', net: net);
+    net.ping = api.ping;
     return StaffDeps(repo: ApiStaffRepository(api), api: api);
   }
 
-  factory StaffDeps.demo({Duration latency = const Duration(milliseconds: 250), ScanFeedback Function()? feedback, bool camera = true}) =>
-      StaffDeps(repo: DemoStaffRepository(latency: latency), feedback: feedback, demo: true, camera: camera);
+  factory StaffDeps.demo({Duration latency = const Duration(milliseconds: 250), ScanFeedback Function()? feedback, bool camera = true, NetStatus? net}) =>
+      StaffDeps(repo: DemoStaffRepository(latency: latency), feedback: feedback, demo: true, camera: camera, net: net);
 }
 
 /// Цвета зала: тот же акцент, что у клиентского приложения (`/app/config` → brand.palette, s9).
@@ -92,6 +102,7 @@ class _StaffAppState extends State<StaffApp> {
   @override
   void dispose() {
     _router.dispose();
+    widget.deps.net.dispose();
     _session.dispose();
     super.dispose();
   }
@@ -114,6 +125,7 @@ class _StaffAppState extends State<StaffApp> {
           supportedLocales: const [Locale('ru'), Locale('kk')],
           localizationsDelegates: const [S.delegate, GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
           routerConfig: _router,
+          builder: (context, child) => NetBanner(status: widget.deps.net, child: child ?? const SizedBox.shrink()),
         ),
       ),
     );
@@ -128,6 +140,7 @@ CustomTransitionPage<void> _page(GoRouterState state, Widget child) => CustomTra
       reverseTransitionDuration: const Duration(milliseconds: 220),
       transitionsBuilder: (context, a, _, child) {
         final c = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+        if (reduceMotion(context)) return FadeTransition(opacity: c, child: child);
         return FadeTransition(opacity: c, child: SlideTransition(position: Tween(begin: const Offset(0, 0.03), end: Offset.zero).animate(c), child: child));
       },
     );
