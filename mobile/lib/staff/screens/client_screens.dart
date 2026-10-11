@@ -272,7 +272,7 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
                   child: Row(children: [
                     if (session.can(Perm.checkin)) Expanded(child: PrimaryButton(label: s.stCheckinDo, icon: Iconsax.user_tick_copy, height: 48, onTap: () => _checkin(card))),
                     if (session.can(Perm.checkin) && session.can(Perm.sell)) const SizedBox(width: AppSizes.gap),
-                    if (session.can(Perm.sell)) Expanded(child: SecondaryButton(label: s.stQuickSell, icon: Iconsax.card_add_copy, height: 48, onTap: () => _sell(card))),
+                    if (session.can(Perm.sell)) Expanded(child: SecondaryButton(label: s.stQuickSellShort, icon: Iconsax.card_add_copy, height: 48, onTap: () => _sell(card))),
                   ]),
                 ),
                 SectionTitle(s.stMemberships),
@@ -288,7 +288,7 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: AppSizes.pad),
                     child: Column(children: [
                       for (final f in [?card.parent, ...card.children])
-                        ClientRow(client: f, subtitle: f.isChild ? s.stChildren : s.stParent, onTap: () => context.push('/client/${f.id}')),
+                        ClientRow(client: f, subtitle: f.isChild ? null : s.stParent, onTap: () => context.push('/client/${f.id}')),
                       if (card.parent == null && card.children.isEmpty) AppCard(child: Text(s.stEmptyList, style: AppTheme.caption)),
                     ]),
                   ),
@@ -393,7 +393,7 @@ class _Stat extends StatelessWidget {
         Icon(icon, size: 18, color: AppColors.text2),
         const SizedBox(height: 4),
         Text(value, style: AppTheme.display(26)),
-        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.caption.copyWith(fontSize: 12)),
+        Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: AppTheme.caption.copyWith(fontSize: 12, height: 1.15)),
       ]);
 }
 

@@ -1512,6 +1512,12 @@ class SKk extends S {
   String get stQuickManual => 'Қолмен белгілеу';
 
   @override
+  String get stQuickSellShort => 'Сату';
+
+  @override
+  String get stQuickManualShort => 'Қолмен';
+
+  @override
   String get stScanTitle => 'Камераны клиенттің QR-ына бағыттаңыз';
 
   @override
@@ -1551,10 +1557,10 @@ class SKk extends S {
   String get stCameraUnavailable => 'Бұл құрылғыда камера қолжетімсіз';
 
   @override
-  String get stDemoScanOk => 'Демо: сәтті сканер';
+  String get stDemoScanOk => 'Демо: өту';
 
   @override
-  String get stDemoScanFail => 'Демо: бас тарту';
+  String get stDemoScanFail => 'Демо: тыйым';
 
   @override
   String get stVisitsLeft => 'Қалды';

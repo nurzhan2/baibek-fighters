@@ -338,7 +338,7 @@ class DemoStaffRepository implements StaffRepository {
         return ClientCard(
           profile: c,
           parent: parentId == null ? null : _client(parentId),
-          children: [for (final e in parentOf.entries) if (e.value == id) _client(e.key)],
+          children: [for (final e in parentOf.entries) if (e.value == id) _withMembership(_client(e.key))],
           memberships: List<Membership>.of(memberships[id] ?? const <Membership>[]),
           streak: streaks[id] ?? const Streak(),
           totalVisits: (attendances[id]?.length ?? 0) + (c.id <= 9 ? 40 - c.id * 3 : 0),

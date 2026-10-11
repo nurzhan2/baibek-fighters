@@ -192,12 +192,12 @@ class _Actions extends StatelessWidget {
     final s = S.of(context);
     return Row(children: [
       if (canSell) ...[
-        Expanded(child: PrimaryButton(label: s.stQuickSell, icon: Iconsax.card_add_copy, onTap: () => context.push('/sell'), height: 48)),
+        Expanded(child: PrimaryButton(label: s.stQuickSellShort, icon: Iconsax.card_add_copy, onTap: () => context.push('/sell'), height: 48)),
         const SizedBox(width: AppSizes.gap),
       ],
       Expanded(
         child: SecondaryButton(
-          label: s.stQuickManual,
+          label: s.stQuickManualShort,
           icon: Iconsax.user_tick_copy,
           height: 48,
           onTap: () => StatefulNavigationShell.maybeOf(context)?.goBranch(2),

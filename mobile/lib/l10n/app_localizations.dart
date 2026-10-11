@@ -2851,6 +2851,18 @@ abstract class S {
   /// **'Отметить вручную'**
   String get stQuickManual;
 
+  /// No description provided for @stQuickSellShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'Продать'**
+  String get stQuickSellShort;
+
+  /// No description provided for @stQuickManualShort.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вручную'**
+  String get stQuickManualShort;
+
   /// No description provided for @stScanTitle.
   ///
   /// In ru, this message translates to:
@@ -2926,7 +2938,7 @@ abstract class S {
   /// No description provided for @stDemoScanOk.
   ///
   /// In ru, this message translates to:
-  /// **'Демо: успешный скан'**
+  /// **'Демо: пропуск'**
   String get stDemoScanOk;
 
   /// No description provided for @stDemoScanFail.

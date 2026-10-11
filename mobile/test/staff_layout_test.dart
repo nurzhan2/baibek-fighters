@@ -55,7 +55,7 @@ Future<List<String>> _run(WidgetTester tester, {required Size size, required Str
     where = 'scan-result';
     GoRouter.of(tester.element(find.byType(Scaffold).first)).go('/scan');
     await _settle(tester);
-    for (final label in [lang == 'kk' ? 'Демо: сәтті сканер' : 'Демо: успешный скан', lang == 'kk' ? 'Демо: бас тарту' : 'Демо: отказ']) {
+    for (final label in [lang == 'kk' ? 'Демо: өту' : 'Демо: пропуск', lang == 'kk' ? 'Демо: тыйым' : 'Демо: отказ']) {
       final btn = find.text(label);
       if (btn.evaluate().isEmpty) continue;
       await tester.tap(btn);

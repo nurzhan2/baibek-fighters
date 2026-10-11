@@ -6,6 +6,7 @@ import 'package:baibek_fighters/staff/models.dart';
 import 'package:baibek_fighters/staff/staff_app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -179,8 +180,8 @@ void main() {
     testWidgets('администратор: касса за день, продажа до чека', (t) async {
       await boot(t, 'admin');
       expect(find.text('Касса за день'), findsOneWidget);
-      expect(find.text('Продать абонемент'), findsOneWidget);
-      await t.tap(find.text('Продать абонемент'));
+      expect(find.text('Продать'), findsOneWidget);
+      await t.tap(find.text('Продать'));
       await t.pumpAndSettle();
       expect(find.text('Продажа абонемента'), findsWidgets);
       // клиент
@@ -210,11 +211,11 @@ void main() {
     testWidgets('тренер: нет кассы и продажи; сканер — зелёный экран и возврат', (t) async {
       await boot(t, 'trainer');
       expect(find.text('Касса за день'), findsNothing);
-      expect(find.text('Продать абонемент'), findsNothing);
+      expect(find.text('Продать'), findsNothing);
       expect(find.text('Групп сегодня'), findsOneWidget);
       await t.tap(find.bySemanticsLabel('Сканер')); // круглая кнопка таб-бара
       await t.pumpAndSettle();
-      await t.tap(find.text('Демо: успешный скан'));
+      await t.tap(find.text('Демо: пропуск'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 300));
       expect(find.text('ОТМЕЧЕН'), findsOneWidget);
@@ -229,6 +230,20 @@ void main() {
       await t.tap(find.text('НЕ ПРОПУСКАТЬ')); // тап — сразу к сканеру
       await t.pumpAndSettle();
       expect(find.text('НЕ ПРОПУСКАТЬ'), findsNothing);
+    });
+
+    testWidgets('карточка: переход между клиентами открывает нужного (не старую карточку)', (t) async {
+      await boot(t, 'admin');
+      GoRouter r() => GoRouter.of(t.element(find.byType(Scaffold).first));
+      r().go('/client/3');
+      await t.pumpAndSettle();
+      expect(find.text('ДЕМО-КЛИЕНТ 3'), findsOneWidget);
+      expect(find.text('Демо-ребёнок 1'), findsOneWidget); // ребёнок с его абонементом
+      expect(find.textContaining('Детские группы'), findsOneWidget);
+      r().go('/client/6');
+      await t.pumpAndSettle();
+      expect(find.text('ДЕМО-КЛИЕНТ 6'), findsOneWidget);
+      expect(find.text('ДЕМО-КЛИЕНТ 3'), findsNothing);
     });
 
     testWidgets('группа: отметить выбранных', (t) async {

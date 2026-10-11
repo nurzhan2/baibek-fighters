@@ -121,7 +121,8 @@ class _StaffAppState extends State<StaffApp> {
 }
 
 CustomTransitionPage<void> _page(GoRouterState state, Widget child) => CustomTransitionPage<void>(
-      key: state.pageKey,
+      // ключ страницы — по полному адресу: /client/3 → /client/6 должно открыть новую карточку, а не обновить старую
+      key: ValueKey(state.uri.toString()),
       child: child,
       transitionDuration: const Duration(milliseconds: 300),
       reverseTransitionDuration: const Duration(milliseconds: 220),
@@ -159,9 +160,9 @@ GoRouter buildStaffRouter(StaffSession session) {
         ],
       ),
       GoRoute(path: '/scan', pageBuilder: (_, s) => _page(s, const ScannerScreen())),
-      GoRoute(path: '/client/:id', pageBuilder: (_, s) => _page(s, ClientCardScreen(id: int.parse(s.pathParameters['id']!)))),
-      GoRoute(path: '/checkin/:id', pageBuilder: (_, s) => _page(s, ManualCheckinScreen(profileId: int.parse(s.pathParameters['id']!)))),
-      GoRoute(path: '/group/:slot', pageBuilder: (_, s) => _page(s, RosterScreen(slotId: int.parse(s.pathParameters['slot']!)))),
+      GoRoute(path: '/client/:id', pageBuilder: (_, s) => _page(s, ClientCardScreen(key: ValueKey('client-${s.pathParameters['id']}'), id: int.parse(s.pathParameters['id']!)))),
+      GoRoute(path: '/checkin/:id', pageBuilder: (_, s) => _page(s, ManualCheckinScreen(key: ValueKey('checkin-${s.pathParameters['id']}'), profileId: int.parse(s.pathParameters['id']!)))),
+      GoRoute(path: '/group/:slot', pageBuilder: (_, s) => _page(s, RosterScreen(key: ValueKey('group-${s.pathParameters['slot']}'), slotId: int.parse(s.pathParameters['slot']!)))),
       GoRoute(path: '/sell', pageBuilder: (_, s) => _page(s, SaleScreen(client: s.extra as StaffClient?))),
       GoRoute(path: '/receipt', pageBuilder: (_, s) => _page(s, ReceiptScreen(receipt: s.extra! as Receipt))),
     ],

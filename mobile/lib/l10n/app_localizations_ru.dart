@@ -1552,6 +1552,12 @@ class SRu extends S {
   String get stQuickManual => 'Отметить вручную';
 
   @override
+  String get stQuickSellShort => 'Продать';
+
+  @override
+  String get stQuickManualShort => 'Вручную';
+
+  @override
   String get stScanTitle => 'Наведите камеру на QR клиента';
 
   @override
@@ -1591,7 +1597,7 @@ class SRu extends S {
   String get stCameraUnavailable => 'Камера недоступна на этом устройстве';
 
   @override
-  String get stDemoScanOk => 'Демо: успешный скан';
+  String get stDemoScanOk => 'Демо: пропуск';
 
   @override
   String get stDemoScanFail => 'Демо: отказ';

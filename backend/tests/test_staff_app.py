@@ -185,6 +185,7 @@ async def test_new_client_by_phone_child_and_search(client, db):
     kid = (await client.post(f"{API}/clients/{pid}/children", headers=h, json={"name": "Демо-ребёнок"})).json()
     card = (await client.get(f"{API}/clients/{pid}", headers=h)).json()
     assert card["children"][0]["id"] == kid["id"] and card["payments"] == []
+    assert card["children"][0]["membership"] is None
     kcard = (await client.get(f"{API}/clients/{kid['id']}", headers=h)).json()
     assert kcard["parent"]["id"] == pid and kcard["profile"]["phone"] == "+77775556677"
     found = (await client.get(f"{API}/clients", params={"q": "555 66"}, headers=h)).json()["items"]

@@ -319,7 +319,15 @@ async def staff_client_card(pid: int, staff: Staff = Depends(current_staff_api),
         adult = next((f for f in family if not f.is_child), None)
         data["parent"] = profile_brief(adult, user.phone if user else None) if adult else None
     else:
-        data["children"] = [profile_brief(f) for f in family if f.is_child]
+        kids = [f for f in family if f.is_child]
+        kid_mems: dict[int, list[Membership]] = {}
+        for m in (await session.execute(select(Membership).where(Membership.profile_id.in_([k.id for k in kids] or [0]))
+                                        .order_by(Membership.id.desc()))).scalars():
+            kid_mems.setdefault(m.profile_id, []).append(m)
+        data["children"] = []
+        for k in kids:  # у ребёнка в карточке родителя сразу виден его абонемент
+            km = main_membership(kid_mems.get(k.id, []), today)
+            data["children"].append({**profile_brief(k), "membership": membership_dict(km, today) if km else None})
     if can(staff, "money"):
         pays = (await session.execute(select(Payment).where(Payment.profile_id == pid)
                                       .order_by(Payment.id.desc()).limit(30))).scalars().all()
