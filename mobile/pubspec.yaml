@@ -83,20 +83,21 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: assets/icon/icon.png
-  adaptive_icon_background: "#050505"
+  adaptive_icon_background: "#0A0A0A"
   adaptive_icon_foreground: assets/icon/icon_fg.png
   remove_alpha_ios: true
   web:
     generate: true
     image_path: assets/icon/icon.png
-    background_color: "#050505"
-    theme_color: "#C6F432"
+    background_color: "#000000"
+    theme_color: "#51D33A"
 
+# s14: временный знак «BF» (tool/gen_icons.py) на чёрном, как фон приложения — без «вспышки» при переходе во Flutter
 flutter_native_splash:
-  color: "#050505"
-  image: assets/icon/icon_fg.png
+  color: "#000000"
+  image: assets/icon/splash.png
   android_12:
-    color: "#050505"
+    color: "#000000"
     image: assets/icon/icon_fg.png
   web: false
 
