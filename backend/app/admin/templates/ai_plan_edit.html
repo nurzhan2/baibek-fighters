@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}План тренировок ИИ{% endblock %}
+{% block content %}
+<p><a href="/admin/clients/{{ p.id }}#ai">← {{ p.name or 'Клиент' }}</a></p>
+<h1>План тренировок ИИ — неделя {{ content.week or 1 }}</h1>
+<p class="muted">Выполнено клиентом: <b>{{ done }}%</b>. Можно поменять упражнения, подходы, повторы и отдых — только на тренажёрах из списка зала
+  (раздел «Тренажёры») или без оборудования (оставьте поле тренажёра пустым). Чтобы убрать упражнение, отметьте «Убрать» или очистите название.
+  После сохранения клиент увидит пометку «Скорректировано тренером».</p>
+{% if plan.edited_at %}<p class="muted">Последняя правка: {{ plan.edited_at|dt }}</p>{% endif %}
+<form method="post" action="/admin/clients/{{ p.id }}/ai-plan"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% for day in content.days %}{% set d = loop.index0 %}
+<div class="card"><h2>{{ day.date|d }} · {{ WEEKDAYS[day.weekday] }} — {{ {'gym': 'занятие в зале', 'workout': 'тренировка', 'rest': 'отдых'}[day.type] }}{% if day.title and day.type != 'rest' %}: {{ day.title }}{% endif %}{% if day.time %}, {{ day.time }}{% endif %}</h2>
+  {% for ex in day.exercises + [None] * spare %}{% set i = loop.index0 %}
+  <div class="row" style="align-items:flex-end;flex-wrap:wrap;border-top:1px solid var(--line);padding:6px 0">
+    <div style="flex:3;min-width:180px"><label>Упражнение</label><input name="ex_{{ d }}_{{ i }}_name" value="{{ ex.name if ex else '' }}" maxlength="120"></div>
+    <div style="flex:2;min-width:160px"><label>Тренажёр</label><select name="ex_{{ d }}_{{ i }}_eq">
+      <option value="">— без оборудования —</option>
+      {% for e in equipment %}<option value="{{ e.id }}" {{ 'selected' if ex and ex.equipment_id == e.id }}>{{ e.name }}</option>{% endfor %}</select></div>
+    <div style="width:70px"><label>Подходы</label><input type="number" min="1" max="10" name="ex_{{ d }}_{{ i }}_sets" value="{{ ex.sets if ex and ex.sets else 3 }}"></div>
+    <div style="width:90px"><label>Повторы</label><input name="ex_{{ d }}_{{ i }}_reps" value="{{ ex.reps if ex and ex.reps else '10-12' }}" maxlength="20"></div>
+    <div style="width:90px"><label>Отдых, с</label><input type="number" min="15" max="300" name="ex_{{ d }}_{{ i }}_rest" value="{{ ex.rest_sec if ex and ex.rest_sec else 90 }}"></div>
+    <div style="flex:2;min-width:140px"><label>Заметка</label><input name="ex_{{ d }}_{{ i }}_note" value="{{ ex.note if ex else '' }}" maxlength="160"></div>
+    {% if ex %}<label class="chk auto"><input type="checkbox" name="ex_{{ d }}_{{ i }}_del"> Убрать</label>{% endif %}
+  </div>{% endfor %}
+</div>{% endfor %}
+<div class="card"><button>Сохранить план</button> <a class="small" href="/admin/clients/{{ p.id }}#ai">Отмена</a></div>
+</form>
+{% endblock %}

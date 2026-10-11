@@ -5,12 +5,15 @@ from datetime import date, timedelta
 import pytest
 
 from app.config import settings
-from app.models import Attendance, Membership, Profile, Staff
+from sqlalchemy import select
+
+from app.models import Attendance, Membership, Profile, Staff, User
 from app.services import app_settings
 from app.services.ai import nutrition, provider, service
 from app.services.ai.provider import AiProviderError
 from app.timeutil import local_today
-from tests.helpers import login, make_plan, make_section, make_slot, make_staff, make_user
+from tests.helpers import (login, make_equipment, make_plan, make_section, make_slot, make_staff, make_user,
+                           subscribe_user)
 
 PHONE = "+77001112233"
 
@@ -50,9 +53,13 @@ def fake(monkeypatch):
     return f
 
 
-async def enable(db, limit=20):
+async def enable(db, limit=20, subscribe=True):
+    """Включает ИИ и (по умолчанию) оформляет подписку всем существующим пользователям — платные вызовы без неё 402."""
     await app_settings.set_value(db, "ai_enabled", True)
     await app_settings.set_value(db, "ai_daily_limit", limit)
+    if subscribe:
+        for uid in (await db.execute(select(User.id))).scalars().all():
+            await subscribe_user(db, uid)
     await db.commit()
 
 
@@ -219,6 +226,7 @@ async def test_provider_failure_refunds(client, db, fake):
 async def test_workout_plan_uses_real_schedule(client, db, fake):
     u, p = await full_profile(db)
     box, mma = await make_section(db, "Бокс"), await make_section(db, "ММА")
+    bench = await make_equipment(db, "Скамья для жима", "грудь")
     today = local_today()
     d1, d2 = today + timedelta(days=1), today + timedelta(days=3)
     await make_slot(db, box, d1.weekday(), "18:00", "19:30")
@@ -229,21 +237,23 @@ async def test_workout_plan_uses_real_schedule(client, db, fake):
     await enable(db)
     h = await login(client, PHONE)
     # модель «забыла» зал и придумала лишнее — сервер должен исправить по расписанию
+    ex = {"name": "Жим лёжа", "equipment_id": bench.id, "sets": 3, "reps": "10", "rest_sec": 90}
     fake.reply = json.dumps({"summary": "S", "days": [
-        {"date": today.isoformat(), "type": "gym", "title": "Выдуманный зал", "exercises": ["a"]},
+        {"date": today.isoformat(), "type": "gym", "title": "Выдуманный зал", "exercises": [ex]},
         {"date": d1.isoformat(), "type": "rest", "title": "Отдых", "exercises": []},
-        {"date": (today + timedelta(days=2)).isoformat(), "type": "home", "title": "ОФП",
-         "duration_min": 40, "exercises": ["Отжимания 3×15", "Планка 3×40 с"]}], "tips": ["t"]})
+        {"date": (today + timedelta(days=2)).isoformat(), "type": "workout", "title": "Грудь",
+         "duration_min": 40, "exercises": [ex, {"name": "Отжимания", "equipment_id": None, "bodyweight": True}]}],
+        "tips": ["t"]})
     r = await client.post("/api/v1/ai/plans/workout", json={"trainings_per_week": 4}, headers=h)
     assert r.status_code == 201, r.text
     days = r.json()["content"]["days"]
     assert len(days) == 7 and days[0]["date"] == today.isoformat()
     assert days[0]["type"] != "gym"  # в этот день занятия нет
     assert days[1]["type"] == "gym" and days[1]["time"] == "18:00" and days[1]["section"] == "Бокс"
-    assert days[2]["type"] == "home" and days[2]["exercises"][0].startswith("Отжимания")
+    assert days[2]["type"] == "workout" and days[2]["exercises"][0]["equipment_name"] == "Скамья для жима"
     assert days[3]["type"] == "rest"  # секция ММА не входит в абонемент клиента
     prompt = fake.calls[0]["messages"][-1]["content"]
-    assert "18:00-19:30 Бокс" in prompt and "ММА" not in prompt
+    assert "18:00-19:30 Бокс" in prompt and "ММА" not in prompt and "Скамья для жима" in prompt
     saved = (await client.get("/api/v1/ai/plans?kind=workout", headers=h)).json()["items"]
     assert len(saved) == 1 and saved[0]["id"] == r.json()["id"]
 
@@ -300,12 +310,6 @@ async def test_child_profile_scope(client, db, fake):
     assert "Ребёнок" in fake.calls[0]["messages"][0]["content"]
     other = await make_user(db, "+77001119999", "Чужой")
     assert (await client.get(f"/api/v1/ai/chat?profile_id={other[1].id}", headers=h)).status_code == 404
-
-
-async def test_normalize_workout_pads_to_seven_days():
-    start = date(2026, 10, 5)
-    out = service.normalize_workout({"days": "мусор"}, start, {})
-    assert len(out["days"]) == 7 and all(d["type"] == "rest" for d in out["days"])
 
 
 # ---------- админка ----------

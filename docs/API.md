@@ -383,6 +383,58 @@ Push (FCM) приходит с `notification{title,body}` и `data{kind,…}` (�
 
 ---
 
+## 9b. Платный ИИ: подписка IAP и планы по тренажёрам (этап s12)
+
+ИИ — подписка через App Store / Google Play (`ai_monthly` 2 490 ₸, `ai_yearly` 19 900 ₸; цену показывает **стор**, `products[].price` — запасной вариант). Статус подписки на сервере — единственный источник истины: все платные вызовы проверяются здесь, а не в приложении.
+
+### Доступ и ошибки
+Платное действие = распознавание фото, генерация планов (тренировок, питания, «следующая неделя»), чат. Просмотр уже созданного (дневник, планы, история чата, отметка выполнения) подписки не требует.
+* Без подписки: фото еды — пока осталось `free.food_photos_left` пробных (по умолчанию 3, настройка `ai_free_food_photos` в админке), остальное → **`402 ai_subscription_required`**.
+* `429 ai_limit` — дневной лимит подписчика (`ai_daily_limit`), `429 ai_plan_limit` — недельный лимит планов (`ai_plans_per_week`, по умолчанию 3).
+* `422 no_equipment` — в админке «Тренажёры» нет ни одного активного тренажёра (план тренировок строится только из них).
+
+### `GET /ai/status` (расширен; работает и при выключенном ИИ)
+```json
+{ "enabled": true, "daily_limit": 20, "used_today": 3, "remaining": 17, "disclaimer": "…",
+  "access": true,
+  "subscription": { "active": true, "status": "active", "product_id": "ai_monthly", "platform": "google",
+                    "expires_at": "2026-11-11T09:00:00+00:00", "auto_renew": true },
+  "free": { "food_photos_total": 3, "food_photos_left": 3 },
+  "products": [ { "id": "ai_monthly", "period": "month", "price": 2490 },
+                { "id": "ai_yearly", "period": "year", "price": 19900, "save_percent": 33 } ],
+  "legal": { "terms_url": "https://…/legal/offer", "privacy_url": "https://…/legal/privacy" } }
+```
+`subscription.status`: `none | active | grace | canceled` (отменено, но оплаченный срок идёт — доступ есть) `| expired | refunded`. `access = status in (active, grace, canceled)` и срок не истёк. `subscription` у пользователя без покупок: `{ "active": false, "status": "none", … null }`.
+
+### `POST /ai/subscription/verify`
+`{ "platform": "google|apple|mock", "product_id": "ai_monthly", "purchase_token": "…" (google), "signed_transaction": "<JWS>" (apple) }` → `{ "subscription": {…как в status}, "access": true }`.
+Сервер сам идёт в Google Play Developer API (`subscriptionsv2.get`, затем `acknowledge`) или проверяет подпись JWS App Store (цепочка до корневого сертификата Apple); срок и статус берёт из ответа стора, не от приложения. `platform=mock` работает только в dev (`IAP_ALLOW_MOCK`). Ошибки: `400 iap_invalid` (стор не знает такой покупки / подпись неверна / чужое приложение), `409 iap_taken` (покупка уже привязана к другому аккаунту), `502 iap_store_error` (стор недоступен — повторить), `503 iap_not_configured` (на сервере нет ключей стора).
+Приложение вызывает это после каждой покупки/восстановления **до** `completePurchase`.
+
+### `POST /ai/subscription/restore`
+`{ "platform": "google|apple", "purchases": [ { "product_id", "purchase_token"|"signed_transaction" } ] }` → как `verify` (берётся лучшая действующая). Пустой список → `404 iap_nothing_to_restore`.
+
+### Серверные уведомления (не для приложения)
+* `POST /webhooks/google-play?token=<IAP_WEBHOOK_TOKEN>` — Pub/Sub push (RTDN): продление, отмена, возврат, hold, истечение — сервер перечитывает покупку из Play и обновляет подписку.
+* `POST /webhooks/app-store` — App Store Server Notifications v2 (`{"signedPayload": "<JWS>"}`): `DID_RENEW`, `DID_CHANGE_RENEWAL_STATUS`, `EXPIRED`, `GRACE_PERIOD_EXPIRED`, `REFUND`, `REVOKE`.
+Каждое событие пишется в `ai_iap_events` (идемпотентность по id события). Каждое продление создаёт платёж `method=apple_iap|google_iap` (выручка ИИ в аналитике), возврат — переводит платёж в `refunded`.
+
+### Планы тренировок по тренажёрам зала
+`POST /ai/plans/workout` — `{ "trainings_per_week": 4, "notes": "", "limitations": "болит колено", "profile_id": null }` (201). План на 7 дней строится **только** из активных тренажёров/инвентаря зала (`GET /equipment`) + цель, опыт, расписание секций клиента и дни, когда он обычно ходит; `limitations` — ограничения/травмы. Ответ — Plan; `content` (версия 2):
+```json
+{ "version": 2, "week": 1, "summary": "…", "tips": ["…"],
+  "days": [ { "date": "2026-10-12", "weekday": 0, "type": "gym|workout|rest", "title": "Грудь и трицепс",
+              "time": "19:00"|null, "end": "20:30"|null, "section": "Бокс"|null, "trainer": "…"|null, "duration_min": 60,
+              "exercises": [ { "name": "Жим лёжа", "equipment_id": 3, "equipment_name": "Скамья для жима", "sets": 3, "reps": "10-12",
+                               "rest_sec": 90, "note": "", "alternatives": [ { "equipment_id": 5, "name": "Тренажёр Хаммер" } ] } ] } ] }
+```
+`type`: `gym` — занятие по расписанию зала (время/тренер из расписания; упражнения — необязательная ОФП-разминка), `workout` — самостоятельная тренировка на тренажёрах (без времени), `rest` — отдых. `equipment_id = null` — упражнение с собственным весом (отжимания, планка, скакалка…); любое упражнение с `equipment_id` ссылается на реальный активный тренажёр. `alternatives` — замена, если тренажёр занят (тот же тип нагрузки, тоже из списка зала). `reps` — строка («10-12», «30 сек»).
+Plan дополнен: `"progress": { "2026-10-12": [0, 2] }` (индексы выполненных упражнений по датам), `"done_percent": 40`, `"trainer_edited": false`, `"trainer_edited_at": null`, `"week": 1`.
+Старые планы (до s12) приходят в том же формате: строки-упражнения сервер превращает в `{ "name": "…", "equipment_id": null, "sets": null, "reps": "", "rest_sec": null, "note": "", "alternatives": [] }`.
+* `POST /ai/plans/workout/{id}/next` — `{ "notes": "" }` (201) — **прогрессия**: следующая неделя на основе прошлой и % выполнения (выполнено ≥ 80 % — добавляет вес/повторы/подход, < 50 % — упрощает), `week` + 1, старт — через 7 дней после старта прошлого (но не раньше сегодня).
+* `PUT /ai/plans/{id}/progress` — `{ "date": "2026-10-12", "exercise": 2, "done": true }` → Plan (отметка выполнения; подписка не нужна; чужой план → 404).
+Тренер может править план клиента в админке (карточка клиента → «План тренировок ИИ» → «Править»); после правки `trainer_edited = true` — показать «Скорректировано тренером».
+
 ## 10. Для справки: сканер администратора (не мобильное API)
 
 Админ-панель (`/admin/scanner`, сессия + CSRF) вызывает `POST /admin/scanner/scan` с `{ "token": "<QR-токен>", "section_id": null }` и получает:
@@ -451,7 +503,7 @@ Push (FCM) приходит с `notification{title,body}` и `data{kind,…}` (�
 
 * `GET /admin/analytics/{tab}/export?table=<key>|all&…те же фильтры` → `.xlsx` (таблица целиком, без постраничности). Ключи таблиц: `money_sections`, `money_plans`, `money_methods`, `money_staff`, `money_days`, `clients`, `att_load`, `att_load_sections`, `att_months`, `trainers`, `funnel`, `referrers`, `audit`, `susp_offschedule`, `susp_manual`, `susp_sales`, `susp_double`, `calls_ending`, `calls_away`, `calls_trial`. Выгрузка пишется в журнал действий (`export`).
 * `POST /admin/analytics/calls/mark` (сессия + `x-csrf-token`) — `{ "kind": "ending"|"away"|"trial", "ref_id": <profile_id | trial_id>, "undo": false }` → `{ "ok": true, "marked": true, "at": "11.10", "by": "Имя" }`. Для `trial` заявка переводится в `contacted`. Неизвестный `kind` → `422 bad_kind`.
-* Доход ИИ-подписки = оплаченные платежи с `method` `apple_iap` / `google_iap` — этап s12 должен писать покупки подписки этими способами.
+* Доход ИИ-подписки = оплаченные платежи с `method` `apple_iap` / `google_iap` (их пишет s12 при проверке покупки и каждом продлении; возврат → `refunded`). Вкладка «Деньги» показывает доход ИИ, расход на провайдера (таблица `ai_costs` — `GET /admin/analytics/money/export?table=ai_costs`), маржу за вычетом комиссии стора, число подписчиков и стоимость пробных анализов.
 
 ## Приложение: правила, которые важно знать клиенту
 

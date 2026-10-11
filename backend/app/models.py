@@ -29,6 +29,7 @@ class User(Base):
     bonus_visits: Mapped[int] = mapped_column(Integer, default=0)  # реферальные посещения «в запасе»
     discount_percent: Mapped[int] = mapped_column(Integer, default=0)  # скидка на первую покупку
     token_version: Mapped[int] = mapped_column(Integer, default=0)
+    ai_free_used: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # потрачено пробных анализов фото
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
     deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
@@ -475,6 +476,9 @@ class AiPlan(Base):
     kind: Mapped[str] = mapped_column(String(10))  # workout / nutrition
     params: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     content: Mapped[dict[str, Any]] = mapped_column(JSON)
+    progress: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, server_default="{}")  # {"2026-10-12": [0, 2]}
+    edited_by: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))  # правил тренер
+    edited_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
 
@@ -509,3 +513,50 @@ class Equipment(Base):
     muscle_group: Mapped[str] = mapped_column(String(80), default="")  # «ноги, ягодицы», «кардио», …
     sort: Mapped[int] = mapped_column(Integer, default=0)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+# ---------- платный ИИ (этап s12) ----------
+class AiSubscription(Base):
+    """Подписка ИИ: одна строка на пользователя. Состояние берётся из ответа стора (Google Play / App Store),
+    а не от приложения — это единственный источник истины для проверки доступа."""
+    __tablename__ = "ai_subscriptions"
+    __table_args__ = (UniqueConstraint("platform", "store_ref"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    platform: Mapped[str] = mapped_column(String(8))  # google / apple / mock
+    store_ref: Mapped[str] = mapped_column(String(600))  # purchase token (Google) / originalTransactionId (Apple)
+    product_id: Mapped[str] = mapped_column(String(40))  # ai_monthly / ai_yearly
+    status: Mapped[str] = mapped_column(String(10))  # active / grace / canceled / expired / refunded
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    auto_renew: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_tx_id: Mapped[Optional[str]] = mapped_column(String(100))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+class AiIapEvent(Base):
+    """Журнал серверных уведомлений сторов (RTDN / App Store Notifications v2); event_id уникален — повтор игнорируется."""
+    __tablename__ = "ai_iap_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String(8))
+    event_id: Mapped[str] = mapped_column(String(100), unique=True)
+    kind: Mapped[str] = mapped_column(String(60), default="")
+    user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    result: Mapped[str] = mapped_column(String(20), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+class AiCostLog(Base):
+    """Каждый платный вызов провайдера: токены и стоимость (микро-USD) — для аналитики «расход vs доход ИИ»."""
+    __tablename__ = "ai_cost_log"
+    __table_args__ = (Index("ix_ai_cost_created", "created_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    kind: Mapped[str] = mapped_column(String(12))  # food / workout / next / nutrition / chat
+    model: Mapped[str] = mapped_column(String(60), default="")
+    prompt_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    completion_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cost_micro_usd: Mapped[int] = mapped_column(Integer, default=0)
+    ok: Mapped[bool] = mapped_column(Boolean, default=True)
+    free: Mapped[bool] = mapped_column(Boolean, default=False)  # пробный анализ без подписки
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())

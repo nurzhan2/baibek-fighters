@@ -137,7 +137,8 @@ RANGES = {
     "weekly_streak_norm": (1, 14), "booking_days_ahead": (1, 90), "booking_cancel_hours": (0, 168),
     "referral_friend_discount_percent": (0, 100), "referral_referrer_bonus_visits": (0, 100),
     "remind_low_visits": (0, 100), "remind_days_before_end": (0, 365),
-    "remind_before_class_hours": (0, 168), "remind_inactive_days": (1, 365), "ai_daily_limit": (0, 1000),
+    "remind_before_class_hours": (0, 168), "remind_inactive_days": (1, 365), "ai_daily_limit": (0, 1000), "ai_free_food_photos": (0, 50), "ai_plans_per_week": (0, 50),
+    "ai_usd_kzt": (1, 5000), "ai_store_fee_percent": (0, 50),
     "ai_price_monthly": (0, 1_000_000), "ai_price_yearly": (0, 10_000_000), "config_refresh_minutes": (1, 1440),
 }
 
@@ -152,7 +153,11 @@ FIELDS = [
                              ("carry_over_visits", "Переносить остаток посещений при продлении")]),
     ("Рефералы", [("referral_friend_discount_percent", "Скидка другу, %"),
                   ("referral_referrer_bonus_visits", "Бонус пригласившему, посещений")]),
-    ("ИИ-помощник", [("ai_enabled", "ИИ-помощник включён"), ("ai_daily_limit", "Запросов в день на клиента"),
+    ("ИИ-помощник", [("ai_enabled", "ИИ-помощник включён"), ("ai_daily_limit", "Запросов в день на подписчика"),
+                     ("ai_free_food_photos", "Бесплатных анализов фото еды без подписки (пробный лимит)"),
+                     ("ai_plans_per_week", "Планов (тренировок и питания) в неделю на клиента"),
+                     ("ai_usd_kzt", "Курс USD → ₸ для расчёта расхода ИИ"),
+                     ("ai_store_fee_percent", "Комиссия сторов с подписки, % (для чистого дохода в аналитике)"),
                      ("ai_price_monthly", "Цена подписки в месяц, ₸ (только показ, продаётся в App Store / Google Play)"),
                      ("ai_price_yearly", "Цена подписки в год, ₸ (только показ)")]),
     ("Приложение", [("config_refresh_minutes", "Как часто приложение проверяет изменения из админки, мин")]),

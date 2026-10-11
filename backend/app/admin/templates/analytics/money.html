@@ -7,6 +7,12 @@
   {{ m.kpi('Средний чек', d.avg|money, d.d_avg, 'было ' ~ (d.prev_avg|money)) }}
   {{ m.kpi('ИИ-подписка', d.ai|money, none, 'App Store / Google Play') }}
 </div>
+<div class="grid g4 kpis">
+  {{ m.kpi('Расход на ИИ', d.ai_econ.cost|money, none, d.ai_econ.calls ~ ' запросов · ' ~ (d.ai_econ.cost_per_call|money) ~ ' за запрос') }}
+  {{ m.kpi('Маржа ИИ', d.ai_econ.margin|money, none, 'доход минус комиссия стора ' ~ d.ai_econ.fee|int ~ '% и расход') }}
+  {{ m.kpi('Подписчиков ИИ', d.ai_econ.active, none, 'новых за период: ' ~ d.ai_econ.new) }}
+  {{ m.kpi('Пробные анализы', d.ai_econ.free_calls, none, 'расход ' ~ (d.ai_econ.free_cost|money)) }}
+</div>
 <div class="grid g2">
   <div class="card"><h2>Выручка по дням</h2><div class="chart"><canvas id="cDays"></canvas></div></div>
   <div class="card"><h2>По секциям</h2><div class="chart"><canvas id="cSec"></canvas></div></div>
@@ -17,6 +23,7 @@
 </div>
 <div class="grid g2">{{ m.table(d.tables[1]) }}{{ m.table(d.tables[2]) }}</div>
 <div class="grid g2">{{ m.table(d.tables[3]) }}{{ m.table(d.tables[4], tall=True) }}</div>
+<div class="grid g2">{{ m.table(d.tables[5]) }}</div>
 <p class="muted note">Сравнение — с предыдущим периодом такой же длины. Платёж за комбо-абонемент делится между секциями поровну.</p>
 {% endblock %}
 {% block tab_scripts %}<script>

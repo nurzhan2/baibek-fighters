@@ -24,7 +24,7 @@ STATUS_RU = {"active": "активен", "expired": "истёк", "exhausted": "
              "closed": "закрыт"}
 METHOD_RU = {"mock": "онлайн (демо)", "kaspi": "Kaspi Pay", "freedompay": "Freedom Pay", "cash": "наличные",
              "transfer": "перевод", "kaspi_manual": "Kaspi (вручную)", "kaspi_transfer": "Kaspi перевод",
-             "kaspi_qr": "Kaspi QR"}
+             "kaspi_qr": "Kaspi QR", "apple_iap": "App Store (подписка ИИ)", "google_iap": "Google Play (подписка ИИ)"}
 
 
 def money(v) -> str:
@@ -45,6 +45,11 @@ def fmt_dt(v) -> str:
 def fmt_date(v) -> str:
     if v is None:
         return "—"
+    if isinstance(v, str):  # даты внутри JSON (планы ИИ) приходят строками ISO
+        try:
+            v = date.fromisoformat(v[:10])
+        except ValueError:
+            return v
     if isinstance(v, datetime):
         v = to_local(v).date()
     return v.strftime("%d.%m.%Y")

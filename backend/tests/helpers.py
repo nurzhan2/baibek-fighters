@@ -40,7 +40,7 @@ async def make_user(db, phone="+77001112233", name="Тест") -> tuple[User, Pr
     await db.flush()
     p = Profile(user_id=u.id, name=name)
     db.add(p)
-    await db.flush()
+    await db.commit()  # без коммита логин через API (другая сессия) повис бы на уникальном индексе телефона
     return u, p
 
 
@@ -65,3 +65,21 @@ def image_bytes(w: int = 40, h: int = 30, fmt: str = "PNG", mode: str = "RGB") -
     buf = io.BytesIO()
     Image.new(mode, (w, h), (200, 30, 30) if mode == "RGB" else (200, 30, 30, 120)).save(buf, fmt)
     return buf.getvalue()
+
+
+async def make_equipment(db, name="Тренажёр", muscle="ноги", **kw):
+    from app.models import Equipment
+    e = Equipment(name=name, muscle_group=muscle, quantity=kw.pop("quantity", 1), **kw)
+    db.add(e)
+    await db.commit()
+    return e
+
+
+async def subscribe_user(db, user_id, days=30, status="active", platform="google", ref=None):
+    """Действующая подписка ИИ в обход стора (проверка покупок тестируется отдельно в test_iap.py)."""
+    from datetime import datetime, timedelta, timezone
+    from app.models import AiSubscription
+    db.add(AiSubscription(user_id=user_id, platform=platform, store_ref=ref or f"tok-{user_id}",
+                          product_id="ai_monthly", status=status,
+                          expires_at=datetime.now(timezone.utc) + timedelta(days=days), auto_renew=True))
+    await db.commit()

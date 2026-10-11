@@ -1,7 +1,8 @@
 """Клиенты: список, карточка, продажа/продление срока/начисление, заявки."""
+import copy
 import secrets
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -12,7 +13,7 @@ from app.admin.common import allowed_section_ids, current_staff, flash, render, 
 from app.db import get_session
 from app.models import (Achievement, AiPlan, FoodEntry, Attendance, Membership, Payment, Plan, Profile, Section, Staff,
                         StreakState, TrainerNote, TrialRequest, User, UserAchievement)
-from app.services.ai import service as ai_service
+from app.services.ai import service as ai_service, workout as workout_svc
 from app.services.attendance import check_in
 from app.services.audit import audit
 from app.services.memberships import DomainError, effective_status, membership_query, record_sale
@@ -270,3 +271,71 @@ async def trial_status(tid: int, status: str = Form(...), staff: Staff = Depends
         audit(session, staff.id, "trial_status", f"trial:{tid}", status)
         await session.commit()
     return RedirectResponse("/admin/requests", status_code=303)
+
+
+# ---------- правка плана тренировок ИИ тренером (s12) ----------
+async def _latest_workout(session: AsyncSession, pid: int) -> AiPlan:
+    pl = (await session.execute(select(AiPlan).where(AiPlan.profile_id == pid, AiPlan.kind == "workout")
+                                .order_by(AiPlan.id.desc()).limit(1))).scalar_one_or_none()
+    if pl is None:
+        raise HTTPException(404, detail={"code": "not_found", "message": "У клиента нет плана тренировок ИИ"})
+    return pl
+
+
+@router.get("/clients/{pid}/ai-plan")
+async def ai_plan_edit(pid: int, request: Request, staff: Staff = Depends(current_staff),
+                       session: AsyncSession = Depends(get_session)):
+    p = await _profile_or_404(session, pid)
+    await _check_scope(session, staff, pid)
+    pl = await _latest_workout(session, pid)
+    content = workout_svc.upgrade_legacy(pl.content)
+    return await render(request, "ai_plan_edit.html", staff, session, active="clients", p=p, plan=pl, content=content,
+                        equipment=await workout_svc.load_equipment(session), spare=2,
+                        done=workout_svc.done_percent(content, pl.progress or {}))
+
+
+@router.post("/clients/{pid}/ai-plan")
+async def ai_plan_save(pid: int, request: Request, staff: Staff = Depends(current_staff),
+                       session: AsyncSession = Depends(get_session)):
+    """Сохраняет правки тренера. Те же правила, что и для ответа модели: только тренажёры зала или упражнения
+    с собственным весом; индексы выполненных упражнений пересчитываются, чтобы отметки клиента не «съехали»."""
+    await _profile_or_404(session, pid)
+    await _check_scope(session, staff, pid)
+    pl = await _latest_workout(session, pid)
+    form = await request.form()
+    eq = await workout_svc.load_equipment(session)
+    content = copy.deepcopy(workout_svc.upgrade_legacy(pl.content))  # копия: правка «на месте» не попала бы в UPDATE
+    old_progress = pl.progress or {}
+    new_progress: dict[str, list[int]] = {}
+    for d, day in enumerate(content.get("days") or []):
+        rows = []  # (старый индекс или None, упражнение)
+        for i in range(len(day.get("exercises") or []) + 8):
+            name = str(form.get(f"ex_{d}_{i}_name", "")).strip()
+            if not name or form.get(f"ex_{d}_{i}_del"):
+                continue
+            eid = str(form.get(f"ex_{d}_{i}_eq", "")).strip()
+            rows.append((i if i < len(day.get("exercises") or []) else None, {
+                "name": name, "equipment_id": int(eid) if eid.isdigit() else None,
+                "sets": form.get(f"ex_{d}_{i}_sets") or 3, "reps": form.get(f"ex_{d}_{i}_reps") or "10-12",
+                "rest_sec": form.get(f"ex_{d}_{i}_rest") or 90, "note": form.get(f"ex_{d}_{i}_note") or ""}))
+        kept = []
+        for old_i, raw in rows:
+            ex = workout_svc.validate_edit([raw], eq)
+            if ex:
+                kept.append((old_i, ex[0]))
+        day["exercises"] = [ex for _, ex in kept]
+        if day["type"] == "workout" and not kept:
+            day["type"], day["title"], day["duration_min"] = "rest", "Отдых", 0
+        elif day["type"] == "rest" and kept:
+            day["type"], day["title"], day["duration_min"] = "workout", "Тренировка", 60
+        marks = set(old_progress.get(day["date"], []))
+        done = [n for n, (old_i, _) in enumerate(kept) if old_i is not None and old_i in marks]
+        if done:
+            new_progress[day["date"]] = done
+    pl.content = content
+    pl.progress = new_progress
+    pl.edited_by, pl.edited_at = staff.id, datetime.now(timezone.utc)
+    audit(session, staff.id, "ai_plan_edit", f"profile:{pid}", f"plan:{pl.id}")
+    await session.commit()
+    flash(request, "План сохранён — клиент увидит пометку «Скорректировано тренером»")
+    return RedirectResponse(f"/admin/clients/{pid}#ai", status_code=303)

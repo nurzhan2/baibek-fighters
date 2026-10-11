@@ -5,7 +5,7 @@
 берёт ту же самую таблицу — цифры на экране и в файле не могут разойтись."""
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 from urllib.parse import urlencode
 
@@ -212,15 +212,55 @@ async def money(session: AsyncSession, f: Filters) -> dict:
         LEFT JOIN staff s ON s.id = p.staff_id WHERE {paid} GROUP BY 1 ORDER BY 3 DESC""", **p))
     t_days = Table("money_days", "Выручка по дням", [("День", "date"), ("Выручка", "money")],
                    rows=[[d, int(by_day.get(d, 0))] for d in days])
+    ai_econ, t_ai = await ai_economy(session, f, int(ai))
     return {
-        "total": int(total), "count": n, "avg": avg, "ai": int(ai),
+        "total": int(total), "count": n, "avg": avg, "ai": int(ai), "ai_econ": ai_econ,
         "prev_total": int(ptotal), "prev_count": pn, "prev_avg": pavg,
         "d_total": delta(total, ptotal), "d_count": delta(n, pn), "d_avg": delta(avg, pavg),
         "chart_days": {"labels": [d.strftime("%d.%m") for d in days], "values": [int(by_day.get(d, 0)) for d in days]},
         "chart_sections": {"labels": [r[0] for r in t_sec.rows], "values": [r[2] for r in t_sec.rows]},
         "chart_methods": {"labels": [r[0] for r in t_meth.rows], "values": [r[2] for r in t_meth.rows]},
-        "tables": [t_sec, t_plan, t_meth, t_staff, t_days],
+        "tables": [t_sec, t_plan, t_meth, t_staff, t_days, t_ai],
     }
+
+
+AI_KIND_RU = {"food": "Фото еды", "workout": "План тренировок", "next": "Следующая неделя", "nutrition": "План питания",
+              "chat": "Чат-тренер"}
+
+
+async def ai_economy(session: AsyncSession, f: Filters, revenue: int) -> tuple[dict, Table]:
+    """Доход подписки ИИ против расхода на провайдера за период (s12). Расход — из журнала `ai_cost_log`
+    (токены × цена модели, в тенге по курсу из настроек); из дохода вычитаем комиссию сторов."""
+    from app.services import app_settings
+    rate = float(await app_settings.get(session, "ai_usd_kzt") or 0)
+    fee = float(await app_settings.get(session, "ai_store_fee_percent") or 0)
+    p = {"a": _midnight(f.start), "b": _midnight(f.end + timedelta(days=1))}
+    rows = await _all(session, """
+        SELECT kind, count(*), count(*) FILTER (WHERE NOT ok), coalesce(sum(prompt_tokens + completion_tokens), 0),
+               coalesce(sum(cost_micro_usd), 0), count(*) FILTER (WHERE free), coalesce(sum(cost_micro_usd) FILTER (WHERE free), 0)
+        FROM ai_cost_log WHERE created_at >= :a AND created_at < :b GROUP BY 1""", **p)
+
+    def kzt(micro):
+        return int(round(float(micro) / 1_000_000 * rate))
+    t = Table("ai_costs", "ИИ: расход по видам запросов", [
+        ("Вид", "text"), ("Запросов", "int"), ("Сбоев", "int"), ("Токенов", "int"), ("Расход", "money"), ("На запрос", "money")])
+    order = list(AI_KIND_RU)
+    for kind, cnt, bad, tokens, micro, _, _ in sorted(rows, key=lambda r: order.index(r[0]) if r[0] in order else 99):
+        t.rows.append([AI_KIND_RU.get(kind, kind), cnt, bad, int(tokens), kzt(micro), kzt(micro) // cnt if cnt else 0])
+    micro_total = sum(float(r[4]) for r in rows)
+    calls = sum(r[1] for r in rows)
+    free_calls, free_micro = sum(r[5] for r in rows), sum(float(r[6]) for r in rows)
+    cost_kzt = kzt(micro_total)
+    net = int(round(revenue * (1 - fee / 100)))
+    now = datetime.now(timezone.utc)
+    active, new = await _one(session, """
+        SELECT count(*) FILTER (WHERE status IN ('active', 'grace', 'canceled') AND expires_at > :now),
+               count(*) FILTER (WHERE started_at >= :a AND started_at < :b)
+        FROM ai_subscriptions""", **p, now=now)
+    t.note = f"Курс {rate:g} ₸/$; сбои провайдера стоят 0. Пробные анализы без подписки — {free_calls} шт., {kzt(free_micro)} ₸."
+    return ({"revenue": revenue, "net": net, "fee": fee, "cost": cost_kzt, "margin": net - cost_kzt, "calls": calls,
+             "free_calls": free_calls, "free_cost": kzt(free_micro), "active": active, "new": new,
+             "cost_per_call": cost_kzt // calls if calls else 0}, t)
 
 
 # ---------- клиенты ----------

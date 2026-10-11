@@ -77,11 +77,12 @@
   <p class="muted">Справочные материалы, сгенерированные ИИ по анкете клиента. Не заменяют решение тренера.
     {% if ai_norm.ready %}Норма: {{ ai_norm.kcal }} ккал · Б {{ ai_norm.protein }} · Ж {{ ai_norm.fat }} · У {{ ai_norm.carbs }}.{% else %}Норма не рассчитана (нет данных в профиле).{% endif %}</p>
   {% set wp = ai_plans.workout %}{% if wp %}
-  <details open><summary><b>План тренировок</b> от {{ wp.created_at|dt }}</summary>
+  <details open><summary><b>План тренировок</b> от {{ wp.created_at|dt }}{% if wp.content.week %} · неделя {{ wp.content.week }}{% endif %}{% if wp.edited_at %} <span class="pill">скорректирован тренером</span>{% endif %}</summary>
     <p>{{ wp.content.summary }}</p>
     {% for d in wp.content.days %}<div style="padding:4px 0;border-top:1px solid var(--line)"><b>{{ d.date|d }}</b> —
-      {{ {'gym': 'зал', 'home': 'дома', 'rest': 'отдых'}[d.type] }}: {{ d.title }}{% if d.time %}, {{ d.time }}{% endif %}
-      {% if d.exercises %}<div class="muted">{{ d.exercises|join('; ') }}</div>{% endif %}</div>{% endfor %}
+      {{ {'gym': 'зал', 'workout': 'тренировка', 'home': 'дома', 'rest': 'отдых'}[d.type] }}: {{ d.title }}{% if d.time %}, {{ d.time }}{% endif %}
+      {% if d.exercises %}<div class="muted">{% for e in d.exercises %}{% if e is mapping %}{{ e.name }}{% if e.equipment_name %} ({{ e.equipment_name }}){% endif %}{% if e.sets %} {{ e.sets }}×{{ e.reps }}{% endif %}{% else %}{{ e }}{% endif %}{{ '; ' if not loop.last }}{% endfor %}</div>{% endif %}</div>{% endfor %}
+    <p><a class="small" href="/admin/clients/{{ p.id }}/ai-plan">Править план</a></p>
   </details>{% endif %}
   {% set npl = ai_plans.nutrition %}{% if npl %}
   <details><summary><b>План питания</b> от {{ npl.created_at|dt }}</summary>

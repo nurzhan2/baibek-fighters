@@ -30,7 +30,25 @@ class Settings(BaseSettings):
     ai_api_key: str = ""
     ai_model: str = "gpt-4o-mini"
     ai_vision_model: str = "gpt-4o-mini"
+    ai_plan_model: str = "gpt-4o"  # планы тренировок/«следующая неделя» — модель умнее, чем для еды и чата
     ai_timeout_sec: int = 60
+    ai_retries: int = 2  # повторы при таймауте/сети/429/5xx
+    ai_retry_backoff_sec: float = 1.0
+    # цены за 1 млн токенов (USD) для моделей, которых нет в таблице app/services/ai/cost.py
+    ai_price_in_per_m: float = 1.0
+    ai_price_out_per_m: float = 4.0
+
+    # Подписка ИИ через In-App Purchase (s12). Пусто = проверка соответствующего стора недоступна (503 iap_not_configured)
+    iap_allow_mock: bool | None = None  # platform=mock в /ai/subscription/verify; по умолчанию только в dev
+    iap_webhook_token: str = ""  # секрет в URL push-подписки Pub/Sub: /webhooks/google-play?token=…
+    google_play_package: str = "kz.baibekfighters.app"
+    google_play_service_account_file: str = ""
+    apple_bundle_id: str = "kz.baibekfighters.app"
+    apple_root_ca_files: str = ""  # PEM/DER корневых сертификатов Apple (AppleRootCA-G3), через запятую
+    apple_issuer_id: str = ""  # App Store Server API (необязательно: статус можно взять из подписанной транзакции)
+    apple_key_id: str = ""
+    apple_private_key_file: str = ""
+    apple_environment: str = "production"  # production | sandbox (для запросов к Server API)
 
     upload_dir: str = "uploads"
     public_base_url: str = "http://localhost:8000"
@@ -44,6 +62,10 @@ class Settings(BaseSettings):
 
     # лимиты OTP: в dev выключены (код 0000, тесты и сидинг дёргают вход часто), в проде включены
     otp_rate_limit: bool | None = None
+
+    @property
+    def mock_iap_on(self) -> bool:
+        return self.is_dev if self.iap_allow_mock is None else self.iap_allow_mock
 
     @property
     def is_dev(self) -> bool:

@@ -1,15 +1,16 @@
 """Бизнес-логика ИИ-помощника: доступность, лимит, контекст клиента, нормализация ответов модели."""
 import base64
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.deps import api_error
-from app.models import AiUsage, Attendance, Profile, User
+from app.models import AiPlan, AiUsage, Attendance, Profile, User
 from app.services import app_settings
-from app.services.ai import provider
+from app.services.ai import cost, provider
+from app.services.iap import subscription as subs
 from app.services.ai.nutrition import age_years, norm_for_profile
 from app.services.memberships import effective_status, profile_memberships
 from app.services.schedule import slots_for_range
@@ -56,6 +57,86 @@ async def refund(session: AsyncSession, user: User) -> None:
         AiUsage.user_id == user.id, AiUsage.date == local_today(), AiUsage.count > 0)
         .values(count=AiUsage.count - 1))
     await session.commit()
+
+
+# ---------- доступ (подписка) и пробный лимит ----------
+async def free_total(session: AsyncSession) -> int:
+    return max(int(await app_settings.get(session, "ai_free_food_photos") or 0), 0)
+
+
+async def free_left(session: AsyncSession, user: User) -> int:
+    used = (await session.execute(select(User.ai_free_used).where(User.id == user.id))).scalar_one()
+    return max(await free_total(session) - used, 0)
+
+
+async def has_access(session: AsyncSession, user: User) -> bool:
+    return subs.has_access(await subs.get(session, user.id))
+
+
+async def authorize(session: AsyncSession, user: User, kind: str) -> bool:
+    """Проверка на сервере перед платным вызовом. True — идём по пробному лимиту (только фото еды),
+    False — по подписке. Иначе 402. Состояние подписки приходит из стора (webhook/verify), не из приложения."""
+    if await has_access(session, user):
+        return False
+    if kind == "food" and await free_left(session, user) > 0:
+        return True
+    raise api_error(402, "ai_subscription_required", "Для этого нужна подписка ИИ")
+
+
+async def spend_free(session: AsyncSession, user: User) -> None:
+    """Атомарно занимает один пробный анализ (параллельные запросы не обойдут лимит)."""
+    total = await free_total(session)
+    got = (await session.execute(update(User).where(User.id == user.id, User.ai_free_used < total)
+                                 .values(ai_free_used=User.ai_free_used + 1).returning(User.id))).scalar_one_or_none()
+    if got is None:
+        await session.rollback()
+        raise api_error(402, "ai_subscription_required", "Пробные анализы закончились — оформите подписку ИИ")
+    await session.commit()
+
+
+async def refund_free(session: AsyncSession, user: User) -> None:
+    await session.execute(update(User).where(User.id == user.id, User.ai_free_used > 0)
+                          .values(ai_free_used=User.ai_free_used - 1))
+    await session.commit()
+
+
+async def check_plan_limit(session: AsyncSession, user: User, kind: str) -> None:
+    """Планы дороже обычных запросов — отдельный недельный лимит на аккаунт (на каждый вид плана)."""
+    limit = int(await app_settings.get(session, "ai_plans_per_week") or 0)
+    since = datetime.now(timezone.utc) - timedelta(days=7)
+    n = (await session.execute(select(func.count()).select_from(AiPlan).join(Profile, Profile.id == AiPlan.profile_id)
+                               .where(Profile.user_id == user.id, AiPlan.kind == kind,
+                                      AiPlan.created_at >= since))).scalar_one()
+    if n >= limit:
+        raise api_error(429, "ai_plan_limit", f"Лимит планов на неделю исчерпан ({limit}). Попробуйте позже")
+
+
+async def status_payload(session: AsyncSession, user: User) -> dict:
+    from app.config import settings
+    enabled = await is_enabled(session)
+    limit = await daily_limit(session)
+    used = await used_today(session, user.id) if enabled else 0
+    sub = await subs.get(session, user.id)
+    monthly = int(await app_settings.get(session, "ai_price_monthly") or 0)
+    yearly = int(await app_settings.get(session, "ai_price_yearly") or 0)
+    save = round((1 - yearly / (monthly * 12)) * 100) if monthly and 0 < yearly < monthly * 12 else 0
+    base = settings.public_base_url.rstrip("/")
+    return {"enabled": enabled, "daily_limit": limit, "used_today": used, "remaining": max(limit - used, 0),
+            "access": subs.has_access(sub), "subscription": subs.sub_dict(sub),
+            "free": {"food_photos_total": await free_total(session), "food_photos_left": await free_left(session, user)},
+            "products": [{"id": "ai_monthly", "period": "month", "price": monthly},
+                         {"id": "ai_yearly", "period": "year", "price": yearly, "save_percent": save}],
+            "legal": {"terms_url": f"{base}/legal/offer", "privacy_url": f"{base}/legal/privacy"}}
+
+
+async def log_cost(session: AsyncSession, user: User, kind: str, messages: list[dict], reply: str | None,
+                   tier: str, *, ok: bool, free: bool) -> None:
+    """Пишет расход вызова: токены из usage провайдера, а если его нет — оценка по длине текста."""
+    u = provider.take_usage()
+    model = u.model if u else provider.model_for(tier)
+    pt, ct = (u.prompt_tokens, u.completion_tokens) if u else cost.estimate_tokens(messages, reply or "")
+    await cost.log_call(session, user_id=user.id, kind=kind, model=model, prompt_tokens=pt,
+                        completion_tokens=ct, ok=ok, free=free)
 
 
 async def sessions_per_week(session: AsyncSession, profile_id: int) -> float:
@@ -137,35 +218,6 @@ def normalize_food(raw: dict) -> dict:
                       "carbs": round(_num(it.get("carbs"), 0, 800), 1),
                       "confidence": round(_num(it.get("confidence"), 0, 1, 0.5), 2)})
     return {"items": items, "comment": str(raw.get("comment") or "")[:300]}
-
-
-def normalize_workout(raw: dict, start: date, schedule: dict[date, list[dict]]) -> dict:
-    """Ровно 7 дней. Зал берём из реального расписания, а не из слов модели — иначе она может выдумать
-    занятие, которого нет (или забыть настоящее)."""
-    model_days = [d for d in (raw.get("days") or []) if isinstance(d, dict)]
-    by_date = {str(d.get("date")): d for d in model_days}
-    days = []
-    for i in range(7):
-        day = start + timedelta(days=i)
-        m = by_date.get(day.isoformat()) or (model_days[i] if i < len(model_days) else {})
-        exercises = [str(x)[:200] for x in (m.get("exercises") or []) if x][:12]
-        slots = schedule.get(day, [])
-        if slots:
-            first = slots[0]
-            days.append({"date": day.isoformat(), "weekday": day.weekday(), "type": "gym",
-                         "title": str(m.get("title") or first["section"])[:80],
-                         "time": first["time"], "end": first["end"], "section": first["section"],
-                         "trainer": first["trainer"], "duration_min": int(_num(m.get("duration_min"), 20, 180, 90)),
-                         "exercises": exercises})
-        else:
-            typ = m.get("type") if m.get("type") in ("home", "rest") else ("home" if exercises else "rest")
-            days.append({"date": day.isoformat(), "weekday": day.weekday(), "type": typ,
-                         "title": str(m.get("title") or ("Отдых" if typ == "rest" else "ОФП дома"))[:80],
-                         "time": None, "end": None, "section": None, "trainer": None,
-                         "duration_min": 0 if typ == "rest" else int(_num(m.get("duration_min"), 10, 120, 30)),
-                         "exercises": [] if typ == "rest" else exercises})
-    return {"summary": str(raw.get("summary") or "")[:600], "days": days,
-            "tips": [str(t)[:240] for t in (raw.get("tips") or []) if t][:6]}
 
 
 def normalize_nutrition(raw: dict, days_n: int) -> dict:

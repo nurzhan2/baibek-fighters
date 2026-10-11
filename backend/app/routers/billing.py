@@ -8,6 +8,8 @@ from app.config import settings
 from app.db import get_session
 from app.deps import api_error, current_user, own_profile
 from app.models import Membership, Payment, Plan, Profile, User
+
+IAP_METHODS = ("apple_iap", "google_iap")
 from app.services.memberships import membership_dict, membership_query, profile_memberships, record_sale
 from app.services.payments import ProviderUnavailable, get_provider
 from app.timeutil import local_today
@@ -111,7 +113,8 @@ async def purchase(body: PurchaseBody, user: User = Depends(current_user),
 @router.get("/payments")
 async def my_payments(profile_id: int | None = None, user: User = Depends(current_user),
                       session: AsyncSession = Depends(get_session)):
-    q = select(Payment).where(Payment.user_id == user.id).order_by(Payment.id.desc()).limit(100)
+    # подписка ИИ (apple_iap/google_iap) — не оплата абонемента, её управляют в сторе
+    q = select(Payment).where(Payment.user_id == user.id, Payment.method.notin_(IAP_METHODS)).order_by(Payment.id.desc()).limit(100)
     if profile_id is not None:
         p = await own_profile(session, user, profile_id)
         q = q.where(Payment.profile_id == p.id)
