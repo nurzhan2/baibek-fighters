@@ -94,7 +94,7 @@ void main() {
     expect(_ci('Оплата прошла!'), findsOneWidget);
 
     // --- остальные экраны ---
-    for (final r in ['/memberships', '/history', '/notifications', '/achievements', '/timer', '/trainers', '/trial', '/referral', '/children', '/profile']) {
+    for (final r in ['/memberships', '/history', '/notifications', '/achievements', '/timer', '/trainers', '/trial', '/referral', '/children', '/competitions', '/family', '/gifts', '/assistant', '/profile']) {
       _go(t, r);
       await _pump(t, ms: 1200);
     }

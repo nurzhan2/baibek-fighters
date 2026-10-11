@@ -164,6 +164,7 @@
 ```
 `parent_consent: true` — родитель/законный представитель подтвердил согласие (ссылка `/legal/parent-consent`); в проде без него
 `422 parent_consent_required`. Время согласия хранится в профиле ребёнка.
+(s19) Дата рождения — от 1920 года до сегодня (`422`); не больше 10 детей на аккаунт → `409 too_many_children`.
 `PATCH /profiles/{id}` — правка (поля как в `/me/profile`). `DELETE /profiles/{id}` — удалить детский профиль (свой удалить нельзя → `400 cannot_delete_self`).
 
 `consent_ok=false` — версия юридических документов выросла (или аккаунт создан до s15): приложение один раз показывает «Обновились
@@ -257,6 +258,7 @@
 Заморозок нет (решение заказчика, s9): эндпоинтов `freeze-requests` и полей `freeze_*`/`frozen_until` больше нет. Если клиент болел — администратор продлевает срок в админке («± дней срока»).
 
 ### `POST /payments` (201) — покупка / продление
+(s19) Повтор той же покупки (клиент, профиль, тариф, сумма, способ) в течение 90 с возвращает прежний платёж, а не создаёт второй. Если после промокода сумма 0 — платёж сразу `paid` без провайдера (то же для `POST /gifts`).
 ```json
 { "plan_id": 2, "profile_id": 26, "provider": "mock", "promo_code": null }
 ```
@@ -610,7 +612,7 @@ Plan дополнен: `"progress": { "2026-10-12": [0, 2] }` (индексы в
 * `GET /tournaments/{id}` → T + `"going": ["Ерлан А.", …]` (короткие имена; скрывшие себя из лидерборда не показываются) + `"results": [Result]`.
 * `POST /tournaments/{id}/apply` (201) — `{ "profile_id": null, "weight_class": "", "note": "" }` — «Я участвую», заявка тренеру (и событие Telegram-бота). `409 apply_closed`.
 * `DELETE /tournaments/{id}/apply?profile_id=` — отозвать, пока тренер не подтвердил (`409 entry_confirmed`).
-* `GET /results` → `{ "items": [Result], "medal_table": [ { "fighter", "profile_id", "gold", "silver", "bronze", "me" } ] }`.
+* `GET /results` → `{ "items": [Result], "medal_table": [ { "fighter", "profile_id", "gold", "silver", "bronze", "me" } ] }`. (s19) Скрывшие себя из лидерборда и удалённые профили видны только самим себе; `profile_id` отдаётся только для своих профилей, у чужих `null`.
   `Result`: `{ "id", "tournament_id", "tournament", "tournament_kk", "date", "city", "fighter": "Ерлан А.", "profile_id", "place": 1|2|3|0, "category", "photo_url", "me" }` (`place=0` — участие).
 * `GET /medals?profile_id=` → `{ "gold", "silver", "bronze", "tournaments", "items": [Result] }`. Медали — ещё и ачивки: `medal_gold`, `medal_silver`, `medal_bronze`, `first_tournament`.
 
