@@ -78,7 +78,7 @@ Future<void> _images(WidgetTester t) async {
     for (final e in find.byType(Image).evaluate().toList()) {
       final w = e.widget as Image;
       try {
-        await precacheImage(w.image, e).timeout(const Duration(seconds: 5));
+        await precacheImage(w.image, e).timeout(const Duration(seconds: 15));
       } catch (_) {}
     }
   });
@@ -87,6 +87,8 @@ Future<void> _images(WidgetTester t) async {
 }
 
 Future<void> _shot(WidgetTester t, String path) async {
+  // две волны: после первой декодировки появляются новые картинки (фото вместо заглушек)
+  await _images(t);
   await _images(t);
   await expectLater(find.byKey(const ValueKey('shot-root')), matchesGoldenFile(path));
 }
@@ -191,7 +193,7 @@ const _clientRoutes = <String, String>{
   '22-paywall': '/ai/paywall',
 };
 
-Future<(AppDeps, _FlakyRepo, NetStatus)> _client({bool populated = true}) async {
+Future<(AppDeps, _FlakyRepo, NetStatus)> _client({bool populated = true, String lang = 'ru'}) async {
   final store = DemoStore(latency: Duration.zero);
   final repo = _FlakyRepo(store);
   final net = NetStatus();
@@ -203,6 +205,7 @@ Future<(AppDeps, _FlakyRepo, NetStatus)> _client({bool populated = true}) async 
   } else {
     await repo.onboarding({});
   }
+  await repo.patchMe(lang: lang); // язык профиля на «сервере» главнее сохранённого на устройстве
   return (deps, repo, net);
 }
 
@@ -254,7 +257,7 @@ void main() {
     testWidgets('клиент $name', (t) async {
       SharedPreferences.setMockInitialValues({'lang': lang});
       _view(t, size, scale);
-      final (deps, repo, _) = await _client();
+      final (deps, repo, _) = await _client(lang: lang);
       await t.pumpWidget(_root(BaibekApp(deps: deps)));
       await _settle(t);
       await _closeSheets(t, '$name/00-rating-sheet.png');
@@ -267,7 +270,7 @@ void main() {
       };
       for (final e in (routes.entries.toList()..sort((a, b) => a.key.compareTo(b.key)))) {
         _go(t, e.value);
-        await _settle(t);
+        await _settle(t, frames: 14);
         await _shot(t, '$name/${e.key}.png');
       }
       await t.pumpWidget(const SizedBox());
@@ -282,9 +285,12 @@ void main() {
     await t.pumpWidget(_root(BaibekApp(deps: deps)));
     await _settle(t);
     await _shot(t, 'states/00-login.png');
-    await deps.auth.verifyOtp('+77011000002', '0000');
     await t.pumpWidget(const SizedBox());
-    await t.pumpWidget(_root(BaibekApp(deps: deps)));
+    await t.pump();
+    // новый номер → онбординг (новые зависимости: поток покупок слушается один раз на экземпляр)
+    final deps2 = AppDeps.demo(latency: Duration.zero);
+    await deps2.auth.verifyOtp('+77011000002', '0000');
+    await t.pumpWidget(_root(BaibekApp(deps: deps2)));
     await _settle(t);
     await _shot(t, 'states/00-onboarding.png');
     await t.pumpWidget(const SizedBox());
@@ -328,9 +334,13 @@ void main() {
     await _shot(t, 'states/server-down-banner.png');
     await t.pumpWidget(const SizedBox());
     await t.pump();
+  }, skip: !_enabled);
 
-    // загрузка (скелетоны): ответ сервера «висит»
-    (deps, repo, net) = await _client();
+  testWidgets('клиент: загрузка (скелетоны)', (t) async {
+    SharedPreferences.setMockInitialValues({'lang': 'ru'});
+    _view(t, const Size(430, 932), 1.0);
+    // ответ сервера «висит»
+    final (deps, repo, _) = await _client();
     repo.delay = const Duration(seconds: 30);
     await t.pumpWidget(_root(BaibekApp(deps: deps)));
     await _settle(t, frames: 4);
@@ -339,9 +349,14 @@ void main() {
       await _settle(t, frames: 3);
       await _shot(t, 'states/loading-${e.key}.png');
     }
-    await t.pump(const Duration(seconds: 40));
+    repo.delay = Duration.zero;
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(seconds: 10));
+    }
     await t.pumpWidget(const SizedBox());
-    await t.pump();
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(seconds: 10));
+    }
   }, skip: !_enabled);
 
   for (final (name, size, lang, scale) in configs) {

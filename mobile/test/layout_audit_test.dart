@@ -53,6 +53,8 @@ Future<List<String>> _run(WidgetTester tester, {required Size size, required Str
     // онбординг пропущен: пустой профиль и пустые состояния на всех экранах
     await deps.repo.onboarding({});
   }
+  // язык профиля на «сервере» главнее сохранённого на устройстве — без этого kk-прогоны шли по-русски (найдено в s14)
+  await deps.repo.patchMe(lang: lang);
   await tester.pumpWidget(BaibekApp(deps: deps));
   await _settle(tester);
 
