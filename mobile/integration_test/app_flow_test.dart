@@ -59,6 +59,11 @@ void main() {
     final deps = AppDeps.demo(latency: Duration.zero);
     await deps.auth.verifyOtp('+77011000001', '0000');
     await t.pumpWidget(BaibekApp(deps: deps));
+    // демо-клиент без имени (правило «никаких выдуманных данных»): сначала онбординг — пропускаем
+    await _waitFor(t, _ci('Пропустить'));
+    if (_ci('Пропустить').evaluate().isNotEmpty) {
+      await _tapText(t, 'Пропустить');
+    }
     await _waitFor(t, find.textContaining('ГОТОВ К БОЮ', findRichText: true));
     expect(find.textContaining('ГОТОВ К БОЮ', findRichText: true), findsOneWidget);
 
