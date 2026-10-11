@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Отчёт импорта{% endblock %}
+{% block content %}
+{% set c = report.get('counts', {}) %}
+<h1>Отчёт импорта <span class="muted" style="font-size:15px">· {{ batch.filename }}, {{ batch.created_at|dt }}</span></h1>
+<div class="card">
+  <div class="row" style="gap:10px">
+    <span class="pill active">создано: {{ c.get('create', 0) }}</span>
+    <span class="pill new">обновлено: {{ c.get('update', 0) }}</span>
+    <span class="pill">пропущено: {{ c.get('skip', 0) }}</span>
+    <span class="pill expired">ошибок: {{ c.get('error', 0) }}</span>
+    <span class="muted">абонементов создано {{ c.get('memberships_created', 0) }}, обновлено {{ c.get('memberships_updated', 0) }}</span>
+  </div>
+  {% if batch.rolled_back_at %}<p class="red">Импорт отменён {{ batch.rolled_back_at|dt }}.</p>{% endif %}
+  {% if can_rollback %}
+  <form method="post" action="/admin/import/batch/{{ batch.id }}/rollback" onsubmit="return confirm('Отменить этот импорт? Созданные клиенты и абонементы будут удалены.')">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="gold">Откатить импорт</button></form>
+  {% endif %}
+  <p><a class="btn ghost" href="/admin/import">К импорту</a> <a class="btn ghost" href="/admin/clients">Клиенты</a></p>
+</div>
+<div class="card"><h2>Пропущено и замечания</h2><div class="tablewrap"><table>
+  <tr><th>Стр.</th><th>ФИО</th><th>Телефон</th><th>Что не так</th></tr>
+  {% for p in report.get('problems', []) %}<tr><td>{{ p.no }}</td><td>{{ p.name }}</td><td>{{ p.phone }}</td>
+    <td>{% for m in p.messages %}<div class="{{ 'red' if p.status == 'error' else 'gold' }}">{{ m }}</div>{% endfor %}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Всё прошло без замечаний</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

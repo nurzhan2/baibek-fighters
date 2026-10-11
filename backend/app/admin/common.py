@@ -67,6 +67,7 @@ NAV = [
     ("analytics", "Аналитика", "/admin/analytics", ("owner",)),
     ("scanner", "Сканер", "/admin/scanner", ("owner", "admin")),
     ("clients", "Клиенты", "/admin/clients", ("owner", "admin", "trainer")),
+    ("import", "Импорт клиентов", "/admin/import", ("owner", "admin")),
     ("requests", "Заявки", "/admin/requests", ("owner", "admin")),
     ("schedule", "Расписание", "/admin/schedule", ("owner", "admin", "trainer")),
     ("journal", "Журнал", "/admin/journal", ("owner", "admin", "trainer")),

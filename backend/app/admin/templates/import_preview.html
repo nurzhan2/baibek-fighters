@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Предпросмотр импорта{% endblock %}
+{% block content %}
+<h1>Предпросмотр импорта <span class="muted" style="font-size:15px">· {{ filename }}</span></h1>
+<form method="post" id="f">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="card"><h2>Колонки файла</h2>
+  <p class="muted">Мы подобрали колонки по названиям. Если что-то определилось неверно — выберите колонку вручную и нажмите «Пересчитать».</p>
+  <div class="row">
+  {% for key, label in fields.items() %}
+    <div><label>{{ label }}</label>
+      <select name="map_{{ key }}"><option value="">— не использовать —</option>
+        {% for h in headers %}<option value="{{ loop.index0 }}" {{ 'selected' if mapping.get(key) == loop.index0 }}>{{ h or ('колонка ' ~ loop.index) }}</option>{% endfor %}
+      </select></div>
+  {% endfor %}
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button class="ghost" formaction="/admin/import/preview/{{ token }}">Пересчитать</button>
+  </div>
+</div>
+{% if problem %}
+<div class="flash err">{{ problem }}</div>
+{% else %}
+<div class="card"><h2>Что произойдёт</h2>
+  <div class="row" style="gap:10px">
+    <span class="pill active">создать: {{ counts['create'] }}</span>
+    <span class="pill new">обновить: {{ counts['update'] }}</span>
+    <span class="pill">пропустить: {{ counts['skip'] }}</span>
+    <span class="pill expired">ошибки: {{ counts['error'] }}</span>
+    <span class="muted">абонементов будет создано {{ counts['memberships_created'] }}, обновлено {{ counts['memberships_updated'] }}; детей {{ counts['children'] }}</span>
+  </div>
+  <p class="muted">Строки с ошибками не импортируются — исправьте файл и загрузите снова (повторная загрузка не создаст дублей).</p>
+  <div class="row"><button formaction="/admin/import/apply/{{ token }}" {{ 'disabled' if counts['create'] + counts['update'] == 0 }}
+    onclick="return confirm('Импортировать {{ counts['create'] + counts['update'] }} клиентов?')">Импортировать</button>
+    <a class="btn ghost" href="/admin/import">Отмена</a></div>
+</div>
+<div class="card"><div class="tablewrap"><table>
+  <tr><th>Стр.</th><th>Статус</th><th>ФИО</th><th>Телефон</th><th>Секция / тариф</th><th>Осталось</th><th>До</th><th>Замечания</th></tr>
+  {% for r in rows %}<tr>
+    <td>{{ r.no }}</td>
+    <td>{% if r.status == 'create' %}<span class="pill active">создать</span>{% elif r.status == 'update' %}<span class="pill new">обновить</span>
+      {% elif r.status == 'error' %}<span class="pill expired">ошибка</span>{% else %}<span class="pill">пропуск</span>{% endif %}</td>
+    <td>{{ r.name }}{% if r.parent_phone %} <span class="pill">ребёнок</span>{% endif %}</td>
+    <td>{{ r.phone }}</td><td>{{ r.tariff or r.section }}</td><td>{{ r.left }}</td><td>{{ r.ends }}</td>
+    <td>{% for e in r.errors %}<div class="red">{{ e }}</div>{% endfor %}{% for w in r.warnings %}<div class="gold">{{ w }}</div>{% endfor %}
+      {% if not r.errors and not r.warnings %}<span class="muted">{{ r.actions|join(', ') }}</span>{% endif %}</td>
+  </tr>{% endfor %}
+</table></div>
+{% if hidden %}<p class="muted">Показаны первые {{ rows|length }} строк, ещё {{ hidden }} не показаны (но будут обработаны).</p>{% endif %}
+</div>
+{% endif %}
+</form>
+{% endblock %}

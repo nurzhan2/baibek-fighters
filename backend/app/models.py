@@ -205,6 +205,9 @@ class Membership(Base):
     ends_on: Mapped[Optional[date]] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(12), default="active")  # active / expired / closed
     expiry_notified: Mapped[bool] = mapped_column(Boolean, default=False)
+    # s13: абонемент создан импортом (чтобы повторный импорт обновлял его, а не плодил копии)
+    source_batch_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("import_batches.id", ondelete="SET NULL", name="fk_mem_batch"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
     profile: Mapped[Profile] = relationship(lazy="joined")
@@ -560,3 +563,18 @@ class AiCostLog(Base):
     ok: Mapped[bool] = mapped_column(Boolean, default=True)
     free: Mapped[bool] = mapped_column(Boolean, default=False)  # пробный анализ без подписки
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+class ImportBatch(Base):
+    """Один применённый импорт клиентов (s13). undo хранит всё, что нужно для отката:
+    id созданных пользователей/профилей/абонементов/заметок и прежние значения обновлённых."""
+    __tablename__ = "import_batches"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    staff_id: Mapped[Optional[int]] = mapped_column(ForeignKey("staff.id", ondelete="SET NULL"))
+    filename: Mapped[str] = mapped_column(String(200), default="")
+    report: Mapped[Any] = mapped_column(JSON, default=dict)
+    undo: Mapped[Any] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    rolled_back_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    staff: Mapped[Optional[Staff]] = relationship(lazy="joined")
