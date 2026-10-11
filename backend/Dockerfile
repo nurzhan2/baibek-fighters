@@ -10,4 +10,4 @@ RUN useradd --system --uid 10001 --home /app app \
     && chown -R app:app /app/uploads /app/logs
 USER app
 # миграции при старте, затем сервер; --proxy-headers нужен за Caddy/nginx, чтобы лимиты видели реальный IP клиента
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' --timeout-keep-alive 75"]

@@ -39,7 +39,7 @@ SHOTS = [
     ('07-timer', '/timer'),
     ('08-ai', '/assistant'),
 ]
-PROGRESS_SCROLL = 1350
+PROGRESS_STEPS = 4
 ONLY = os.environ.get('ONLY')
 
 
@@ -164,8 +164,10 @@ def run(p, name, size):
                 time.sleep(1.5)
             elif fn == '06-progress':
                 page.mouse.move(w // 2, h // 2)
-                page.mouse.wheel(0, PROGRESS_SCROLL)  # прокрутка к графику веса
-                time.sleep(1.5)
+                for _ in range(PROGRESS_STEPS):  # колесо мыши: Flutter web не скроллит перетаскиванием мышью
+                    page.mouse.wheel(0, 1200)
+                    time.sleep(0.6)
+                time.sleep(1.0)
             path = os.path.join(out, fn + '.png')
             page.screenshot(path=path)
             # без альфа-канала (требование сторов)

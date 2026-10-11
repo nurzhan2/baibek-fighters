@@ -2,7 +2,7 @@
 Каждый виртуальный клиент: вход по SMS-коду → главная → расписание → QR для входа; QR тут же «сканирует» ресепшен.
 Запуск (сервер на 8011, база baibek_load, см. docs/LOADTEST.md):
     locust -f tests/load/locustfile.py --host http://127.0.0.1:8011 --headless -u 300 -r 30 -t 3m --csv ../logs/load
-Переменные: STAFF_LOGIN / STAFF_PASSWORD — сотрудник для сканера (по умолчанию admin / admin123 из app.seed)."""
+Переменные: WAIT_MIN/WAIT_MAX (пауза между действиями, с; по умолчанию 5–12 — час пик; 1–4 — стресс), STAFF_LOGIN / STAFF_PASSWORD — сотрудник для сканера (по умолчанию admin / admin123 из app.seed)."""
 import itertools
 import os
 import random
@@ -30,7 +30,8 @@ def _staff_login(environment, **_):
 
 
 class Client(HttpUser):
-    wait_time = between(1, 4)  # человек листает экраны, а не долбит API
+    # реальный час пик: человек открыл приложение, посмотрел экран, через 5–12 с перешёл дальше (WAIT_MIN/WAIT_MAX — для стресс-прогона)
+    wait_time = between(float(os.getenv("WAIT_MIN", 5)), float(os.getenv("WAIT_MAX", 12)))
 
     def on_start(self):
         phone = _phone(next(_counter))

@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import DBAPIError
+from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -62,23 +63,41 @@ ADMIN_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src '
              "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'")
 
 
-@app.middleware("http")
-async def security_headers(request: Request, call_next):
-    resp = await call_next(request)
-    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
-    resp.headers.setdefault("Referrer-Policy", "same-origin")
-    resp.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=(), payment=()")
-    if not settings.is_dev:
-        # HTTPS обеспечивает Caddy; HSTS запрещает браузеру возвращаться на http
-        resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-    if request.url.path.startswith("/admin"):
-        resp.headers.setdefault("X-Frame-Options", "DENY")
-        resp.headers.setdefault("Content-Security-Policy", ADMIN_CSP)
-        resp.headers.setdefault("Cache-Control", "no-store")  # страницы админки с данными клиентов не кэшируем
-    if request.url.path.startswith("/uploads/"):
-        # загруженный SVG-лого, открытый напрямую, не должен исполнять ничего (плюс фильтр при загрузке)
-        resp.headers.setdefault("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox")
-    return resp
+class SecurityHeadersMiddleware:
+    """Чистый ASGI-middleware (а не @app.middleware("http")): BaseHTTPMiddleware на каждый запрос создаёт отдельную задачу
+    и заметно съедает CPU — на нагрузочном тесте (docs/LOADTEST.md) это был лишний десяток процентов."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        path = scope["path"]
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                h = MutableHeaders(scope=message)
+                h.setdefault("X-Content-Type-Options", "nosniff")
+                h.setdefault("Referrer-Policy", "same-origin")
+                h.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=(), payment=()")
+                if not settings.is_dev:
+                    # HTTPS обеспечивает Caddy; HSTS запрещает браузеру возвращаться на http
+                    h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+                if path.startswith("/admin"):
+                    h.setdefault("X-Frame-Options", "DENY")
+                    h.setdefault("Content-Security-Policy", ADMIN_CSP)
+                    h.setdefault("Cache-Control", "no-store")  # страницы админки с данными клиентов не кэшируем
+                if path.startswith("/uploads/"):
+                    # загруженный SVG-лого, открытый напрямую, не должен исполнять ничего (плюс фильтр при загрузке)
+                    h.setdefault("Content-Security-Policy",
+                                 "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox")
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 def _err(status: int, code: str, message: str, extra: dict | None = None) -> JSONResponse:

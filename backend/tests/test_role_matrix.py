@@ -158,7 +158,7 @@ async def test_staff_permissions_matrix(client, db):
     import inspect
     from app.routers import staff as staff_mod
     src = inspect.getsource(staff_mod)
-    assert len(re.findall(r'need\(staff, "', src)) == len(STAFF_PERM), "новая проверка права — добавьте маршрут в STAFF_PERM"
+    assert len(re.findall(r'need\(staff, "', src)) == len(STAFF_PERM), "новая проверка права — добавьте маршрут в STAFF_PERM"
 
 
 # ---------- 3. Админка ----------
