@@ -122,7 +122,9 @@ class _GiftBuyScreenState extends State<GiftBuyScreen> {
       );
     }
     final total = _promo?.promoApplied == true ? _promo!.amount : plan.price;
-    return Scaffold(
+    return PopScope(
+      canPop: !_busy, // пока идёт оплата подарка, «назад» заблокирован — иначе код подарка потерялся бы на экране
+      child: Scaffold(
       body: SafeArea(
         child: Column(children: [
           AppHeader(s.s18GiftTitle),
@@ -158,7 +160,7 @@ class _GiftBuyScreenState extends State<GiftBuyScreen> {
           ),
         ]),
       ),
-    );
+    ));
   }
 }
 
@@ -459,7 +461,11 @@ class _RedeemSheetState extends State<_RedeemSheet> {
   }
 
   Future<void> _check() async {
-    if (_code.text.trim().length < 8) return;
+    if (!mounted) return;
+    if (_code.text.trim().length < 8) {
+      showSnack(context, S.of(context).errGiftNotFound, error: true);
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
     try {

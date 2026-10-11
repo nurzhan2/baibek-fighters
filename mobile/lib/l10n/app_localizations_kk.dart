@@ -552,7 +552,7 @@ class SKk extends S {
   }
 
   @override
-  String get payMethodDemo => 'Kaspi Pay (демо-имитация)';
+  String get payMethodDemo => 'Kaspi Pay (демо-үлгі)';
 
   @override
   String get payMethodMock => 'Онлайн-төлем';
@@ -1351,7 +1351,7 @@ class SKk extends S {
   String get scheduleChanged => 'Өзгертілді';
 
   @override
-  String get newsBannerTag => 'Анонс';
+  String get newsBannerTag => 'Хабарландыру';
 
   @override
   String get newsMore => 'Толығырақ';
@@ -2631,4 +2631,23 @@ class SKk extends S {
   @override
   String get errEntryConfirmed =>
       'Жаттықтырушы қатысуды растады — бас тарту тек жаттықтырушы арқылы';
+
+  @override
+  String get errTournamentNotFound => 'Турнир табылмады немесе жасырылған';
+
+  @override
+  String get errGiftPlanMissing =>
+      'Сыйлық тарифі жойылған — залға хабарласыңыз';
+
+  @override
+  String get errTooManyChildren => '10 баладан артық қосуға болмайды';
+
+  @override
+  String get s19PayMethod => 'Төлем әдісі';
+
+  @override
+  String get s19WeightHint => '70 кг';
+
+  @override
+  String get s19WelcomeBack => 'Қайта оралуыңмен';
 }

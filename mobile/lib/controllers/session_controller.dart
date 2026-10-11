@@ -247,6 +247,7 @@ class SessionController extends ChangeNotifier {
   /// Вызывается, когда refresh-токен не принят: молча уходим на экран входа.
   void sessionExpired() {
     if (status == SessionStatus.loggedOut) return;
+    auth.onSessionExpired();
     _reset();
   }
 

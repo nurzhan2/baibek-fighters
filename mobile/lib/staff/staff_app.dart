@@ -9,6 +9,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_version.dart';
+import '../core/errors.dart';
 import '../core/config.dart';
 import '../core/motion.dart';
 import '../core/theme/app_colors.dart';
@@ -251,7 +252,7 @@ class StaffShell extends StatelessWidget {
         ],
         current: shell.currentIndex,
         onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        onQr: canScan ? () => context.push('/scan') : () {},
+        onQr: canScan ? () => context.push('/scan') : () => showSnack(context, s.stForbidden, error: true), // не «мёртвая» кнопка (s19)
         qrLabel: s.stNavScan,
       ),
     );

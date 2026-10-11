@@ -222,6 +222,9 @@ class DemoAuthRepository implements AuthRepository {
   DemoAuthRepository(this.store);
 
   @override
+  Future<void> onSessionExpired() async {}
+
+  @override
   Future<bool> restoreSession() async => _in;
 
   @override

@@ -181,3 +181,56 @@ async def test_retried_purchase_returns_same_payment_and_gift(client, db):
     assert g1.status_code == g2.status_code == 201, g2.text
     assert g1.json()["gift"]["code"] == g2.json()["gift"]["code"]
     assert len((await db.execute(select(Gift))).scalars().all()) == 1
+
+
+async def test_e2e_promo_purchase_scan_analytics_bot_and_evening_report(client, db):
+    """Сквозной сценарий s19: клиент купил по промокоду → сотрудник отсканировал QR → аналитика владельца видит
+    промокод и выручку → бот получил события → отчёт в 22:00 содержит правильные цифры (деньги — только владельцу)."""
+    from datetime import datetime
+
+    from app.models import Attendance, Membership, TgOutbox
+    from app.security import make_qr_token
+    from app.timeutil import TZ
+    from app.tgbot import logic
+
+    box = await make_section(db, "Бокс")
+    plan = await make_plan(db, [box], price=20000, visits=12)
+    db.add(PromoCode(code="OCT20", kind="percent", value=20))
+    owner = await make_staff(db, "owner")
+    owner.tg_chat_id = 101
+    admin = await make_staff(db, "admin")
+    admin.tg_chat_id = 102
+    admin.phone = "+77010000099"
+    _, prof = await make_user(db, "+77001119999", "Сквозной Клиент")
+    await db.commit()
+    # 1. клиент покупает по промокоду
+    ch = await login(client, "+77001119999")
+    r = await client.post(f"{API}/payments", json={"plan_id": plan.id, "promo_code": "oct20"}, headers=ch)
+    assert r.status_code == 201, r.text
+    assert r.json()["payment"]["amount"] == 16000 and r.json()["membership"]["visits_left"] == 12
+    # 2. сотрудник сканирует QR клиента
+    ah = (await client.post(f"{API}/staff/auth/login", json={"login": "admin", "password": "pass1234"})).json()
+    ah = {"Authorization": "Bearer " + ah["access_token"]}
+    token, _ = make_qr_token(prof.id)
+    res = (await client.post(f"{API}/staff/scan", headers=ah, json={"token": token, "request_id": "e2e-1"})).json()
+    assert res["ok"], res
+    assert (await db.execute(select(Membership.visits_left))).scalar_one() == 11
+    assert len((await db.execute(select(Attendance))).scalars().all()) == 1
+    # 3. аналитика владельца: промокод и выручка
+    await client.post("/admin/logout", data={"csrf": "x"})
+    await admin_login(client, "owner")
+    page = await client.get("/admin/analytics/money")
+    assert page.status_code == 200 and "OCT20" in page.text and "16 000" in page.text.replace("\xa0", " ")
+    # админ аналитику не видит
+    await client.post("/admin/logout", data={"csrf": "x"})
+    await admin_login(client, "admin")
+    assert (await client.get("/admin/analytics/money")).status_code in (302, 303, 403)
+    # 4. бот: событие продажи в очереди; отчёт в 22:00 — владельцу с деньгами, админу без
+    assert (await db.execute(select(TgOutbox).where(TgOutbox.kind == "sale"))).scalars().first() is not None
+    now = datetime.now(TZ).replace(hour=22, minute=1)
+    assert await logic.run_daily_report(db, now) >= 2
+    rows = (await db.execute(select(TgOutbox).where(TgOutbox.kind == "report"))).scalars().all()
+    by_chat = {r.chat_id: r.text for r in rows}
+    assert "Выручка: 16 000" in by_chat[101].replace("\xa0", " ")
+    assert "Выручка" not in by_chat[102]
+    assert "1" in by_chat[102]  # посещение попало в отчёт админа

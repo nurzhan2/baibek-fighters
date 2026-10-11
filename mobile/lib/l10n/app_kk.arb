@@ -164,7 +164,7 @@
   "discountApplied": "Дос жеңілдігі −{percent}%",
   "payTotal": "Төлеуге",
   "payWith": "{amount} төлеу",
-  "payMethodDemo": "Kaspi Pay (демо-имитация)",
+  "payMethodDemo": "Kaspi Pay (демо-үлгі)",
   "payMethodMock": "Онлайн-төлем",
   "payCashHint": "Қолма-қол немесе аударыммен әкімшіде төлеуге болады",
   "paying": "Төлем жүргізілуде…",
@@ -409,7 +409,7 @@
   "planForKids": "Балаларға",
   "planForAdults": "Ересектерге",
   "scheduleChanged": "Өзгертілді",
-  "newsBannerTag": "Анонс",
+  "newsBannerTag": "Хабарландыру",
   "newsMore": "Толығырақ",
   "aboutContacts": "Байланыс",
   "aboutOpenMap": "Картадан ашу",
@@ -793,5 +793,11 @@
   "errGiftRedeemed": "Бұл сыйлық белсендірілген",
   "errGiftExpired": "Сыйлықты белсендіру мерзімі өтті — залға хабарласыңыз",
   "errApplyClosed": "Бұл турнирге өтінім қабылданбайды",
-  "errEntryConfirmed": "Жаттықтырушы қатысуды растады — бас тарту тек жаттықтырушы арқылы"
+  "errEntryConfirmed": "Жаттықтырушы қатысуды растады — бас тарту тек жаттықтырушы арқылы",
+  "errTournamentNotFound": "Турнир табылмады немесе жасырылған",
+  "errGiftPlanMissing": "Сыйлық тарифі жойылған — залға хабарласыңыз",
+  "errTooManyChildren": "10 баладан артық қосуға болмайды",
+  "s19PayMethod": "Төлем әдісі",
+  "s19WeightHint": "70 кг",
+  "s19WelcomeBack": "Қайта оралуыңмен"
 }

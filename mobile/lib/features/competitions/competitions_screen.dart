@@ -426,7 +426,7 @@ class _TournamentSheetState extends State<_TournamentSheet> {
             SecondaryButton(label: s.s18Withdraw, onTap: _busy ? null : () => _act(() => c.withdraw(t.id, _profile!), s.s18Withdraw)),
           ],
         ] else if (t.canApply) ...[
-          LabeledField(label: s.s18WeightClass, controller: _weight, hint: '70 кг'),
+          LabeledField(label: s.s18WeightClass, controller: _weight, hint: s.s19WeightHint),
           const SizedBox(height: 14),
           PrimaryButton(label: s.s18ApplyBtn, icon: Iconsax.cup_copy, loading: _busy, onTap: () => _act(() => c.apply(t.id, _profile!, weightClass: _weight.text.trim()), s.s18ApplySent)),
           if (t.applyUntil != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(s.s18ApplyUntil(Fmt.dayMonth(parseDate(t.applyUntil!), lang)), style: AppTheme.caption)),

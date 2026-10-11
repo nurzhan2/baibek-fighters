@@ -54,16 +54,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _pay(MembershipController c, Plan plan) async {
     if (_phase != _Phase.form) return; // двойное нажатие
+    final home = context.read<HomeController>();
     setState(() => _phase = _Phase.paying);
     try {
       // в демо даём «банковской» анимации прокрутиться
       final delay = kDemoMode ? Future<void>.delayed(const Duration(milliseconds: 1600)) : Future<void>.value();
       await c.buy(plan, forProfile: _forProfile, promoCode: _promo?.code);
       await delay;
+      home.reload(silent: true); // даже если экран уже закрыт: платёж прошёл, главная должна это показать
       if (!mounted) return;
       setState(() => _phase = _Phase.success);
       _confetti.play();
-      context.read<HomeController>().reload(silent: true);
     } catch (e) {
       if (!mounted) return;
       setState(() => _phase = _Phase.form);
@@ -101,7 +102,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     // промокод и реферальная скидка не суммируются: сумму с промокодом (уже лучшую из двух) считает сервер
     final total = _promo?.amount ?? (plan.price * (100 - discount) / 100).round();
 
-    return Scaffold(
+    // пока идёт оплата, «назад» заблокирован: иначе экран закрылся бы посреди платежа без итога (s19)
+    return PopScope(
+      canPop: _phase != _Phase.paying,
+      child: Scaffold(
       body: Stack(children: [
         SafeArea(
           child: AnimatedSwitcher(
@@ -115,7 +119,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
         ConfettiBurst(controller: _confetti),
       ]),
-    );
+    ));
   }
 
   Widget _form(BuildContext context, MembershipController c, SessionController session, Plan plan, int total, int discount, S s) {
@@ -156,14 +160,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   child: ListRow(
                     height: 72,
                     leading: Avatar(url: p.avatarUrl, initials: p.initials, size: 56),
-                    title: p.firstName,
+                    title: p.isChild || p.firstName.isNotEmpty ? p.firstName : s.s18Me,
                     selected: _forProfile == p.id,
                     showCheck: true,
-                    onTap: () => setState(() => _forProfile = p.id),
+                    onTap: () => setState(() {
+                      if (_forProfile != p.id) _promo = null; // лимиты промокода считаются на человека — проверяем заново
+                      _forProfile = p.id;
+                    }),
                   ),
                 ),
             ],
-            SectionTitle(Localizations.localeOf(context).languageCode == 'kk' ? 'Төлем әдісі' : 'Способ оплаты', padding: const EdgeInsets.fromLTRB(0, AppSizes.section, 0, 12)),
+            SectionTitle(s.s19PayMethod, padding: const EdgeInsets.fromLTRB(0, AppSizes.section, 0, 12)),
             // способ оплаты один, но оформлен как выбор (лайм-обводка + галка)
             ListRow(icon: Iconsax.card_copy, title: kDemoMode ? s.payMethodDemo : s.payMethodMock, selected: true, showCheck: true),
             const SizedBox(height: 10),

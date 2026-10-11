@@ -31,15 +31,28 @@ class MembershipController extends ProfileScoped {
 
   /// История посещений уже загружалась (s14: платежи приходят и из reload, поэтому по ним судить нельзя —
   /// иначе «Нет посещений» мелькало до ответа сервера).
-  bool historyLoaded = false;
+  bool _historyLoaded = false;
+  int? _historyFor;
+
+  /// История относится к конкретному профилю: после переключения семьи чужие посещения не показываем (s19).
+  bool get historyLoaded => _historyLoaded && _historyFor == profileId;
 
   Future<void> loadHistory({bool silent = false}) async {
+    final pid = profileId;
+    if (_historyFor != pid) {
+      attendances = [];
+      attendancesTotal = 0;
+      _historyLoaded = false;
+    }
     await guard(() async {
-      final page = await repo.attendances(profileId, limit: 100);
+      final page = await repo.attendances(pid, limit: 100);
+      final pays = await repo.payments(pid);
+      if (pid != profileId) return; // профиль сменили в полёте — ответ уже не наш
       attendances = page.items;
       attendancesTotal = page.total;
-      payments = await repo.payments(profileId);
-      historyLoaded = true;
+      payments = pays;
+      _historyLoaded = true;
+      _historyFor = pid;
     }, silent: silent && historyLoaded);
   }
 
@@ -88,7 +101,8 @@ class MembershipController extends ProfileScoped {
 
   @override
   void onLoggedOut() {
-    historyLoaded = false;
+    _historyLoaded = false;
+    _historyFor = null;
     memberships = [];
     payments = [];
     attendances = [];

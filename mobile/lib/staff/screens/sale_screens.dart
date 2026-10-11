@@ -52,6 +52,7 @@ class _SaleScreenState extends State<SaleScreen> {
 
   /// Одна продажа = один request_id: повтор после обрыва связи вернёт тот же чек, а не второй платёж.
   String _requestId = newRequestId();
+  String? _sentSig; // что именно отправляли в прошлый раз: изменилась сумма/способ/комментарий — это уже другая продажа
 
   @override
   void dispose() {
@@ -130,6 +131,9 @@ class _SaleScreenState extends State<SaleScreen> {
       icon: saleMethodIcon(_method),
     );
     if (!ok || !mounted) return;
+    final sig = '${_client!.id}|${_plan!.id}|$_method|$_sum|${_comment.text.trim()}|${_promo?.code}';
+    if (_sentSig != null && _sentSig != sig) _requestId = newRequestId();
+    _sentSig = sig;
     setState(() => _busy = true);
     try {
       final r = await context.read<StaffRepository>().sell(

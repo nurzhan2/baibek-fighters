@@ -86,6 +86,19 @@ abstract class ProfileScoped extends ChangeNotifier with Loadable {
     }
   }
 
+  /// Если профиль сменили, пока шёл запрос, ответ мог прийти для прежнего профиля и перебить новый: по окончании
+  /// догружаем данные текущего профиля (s19: «чужие» данные на главной/в абонементах после переключения семьи).
+  @override
+  Future<bool> guard(Future<void> Function() fn, {bool silent = false}) async {
+    final started = session.profileId;
+    final ok = await super.guard(fn, silent: silent);
+    if (!disposed && session.isReady && session.profileId != started) {
+      _loadedFor = session.profileId;
+      reload(silent: true);
+    }
+    return ok;
+  }
+
   /// Подклассы вызывают после успешной первой загрузки.
   void markLoaded() => _loadedFor = session.profileId;
 

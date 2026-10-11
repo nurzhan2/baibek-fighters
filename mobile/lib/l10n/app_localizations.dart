@@ -4860,6 +4860,42 @@ abstract class S {
   /// In ru, this message translates to:
   /// **'Тренер уже подтвердил участие — отказаться можно через тренера'**
   String get errEntryConfirmed;
+
+  /// No description provided for @errTournamentNotFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Турнир не найден или уже скрыт'**
+  String get errTournamentNotFound;
+
+  /// No description provided for @errGiftPlanMissing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Тариф подарка удалён — обратитесь в зал'**
+  String get errGiftPlanMissing;
+
+  /// No description provided for @errTooManyChildren.
+  ///
+  /// In ru, this message translates to:
+  /// **'Можно добавить не больше 10 детей'**
+  String get errTooManyChildren;
+
+  /// No description provided for @s19PayMethod.
+  ///
+  /// In ru, this message translates to:
+  /// **'Способ оплаты'**
+  String get s19PayMethod;
+
+  /// No description provided for @s19WeightHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'70 кг'**
+  String get s19WeightHint;
+
+  /// No description provided for @s19WelcomeBack.
+  ///
+  /// In ru, this message translates to:
+  /// **'С возвращением'**
+  String get s19WelcomeBack;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

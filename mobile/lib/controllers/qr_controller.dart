@@ -76,6 +76,11 @@ class QrController extends ChangeNotifier {
       error = null;
     } catch (e) {
       error = e;
+      // просроченный QR сканер всё равно отклонит — не показываем его как живой, а даём ошибку с «Повторить» (s19)
+      if (token != null && !token!.expiresAt.isAfter(DateTime.now())) {
+        token = null;
+        secondsLeft = 0;
+      }
     }
     loading = false;
     _notify();

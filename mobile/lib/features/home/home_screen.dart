@@ -187,7 +187,6 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = data.profile;
-    final kk = session.lang == 'kk';
     final unread = data.unreadNotifications;
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSizes.pad, 14, AppSizes.pad, 0),
@@ -200,10 +199,10 @@ class _Header extends StatelessWidget {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(p.firstName.isEmpty ? '—' : p.firstName, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(20)),
+            Text(p.firstName.isNotEmpty ? p.firstName : (p.isChild ? '—' : S.of(context).s18Me), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.title(20)),
             const SizedBox(height: 2),
             // готовой строки «С возвращением» в l10n нет — локальная пара ru/kk
-            Text(kk ? 'Қайта оралуыңмен' : 'С возвращением', style: AppTheme.caption.copyWith(fontSize: 14)),
+            Text(S.of(context).s19WelcomeBack, style: AppTheme.caption.copyWith(fontSize: 14)),
           ]),
         ),
         Semantics(
@@ -257,7 +256,7 @@ void _onAvatar(BuildContext context) {
           for (final p in session.profiles) ...[
             ListRow(
               leading: Avatar(url: p.avatarUrl, initials: p.initials, size: 52),
-              title: p.firstName.isEmpty ? '—' : p.firstName,
+              title: p.firstName.isNotEmpty ? p.firstName : (p.isChild ? '—' : S.of(context).s18Me),
               selected: p.id == session.profileId,
               showCheck: true,
               onTap: () {

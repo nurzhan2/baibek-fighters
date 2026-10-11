@@ -54,6 +54,9 @@ class ApiAuthRepository implements AuthRepository {
     await api.tokens.clear();
     await api.clearCache();
   }
+
+  @override
+  Future<void> onSessionExpired() => api.clearCache();
 }
 
 class ApiGymRepository extends GymRepository {

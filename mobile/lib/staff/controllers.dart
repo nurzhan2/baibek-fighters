@@ -228,7 +228,8 @@ class ScannerController extends ChangeNotifier {
     } catch (e) {
       if (_disposed) return;
       error = e;
-      if (e is ApiException && !e.isNetwork) {
+      // 5xx (деплой, перегрузка) — тоже «связи нет»: клиент мог быть не отмечен, повторяем с тем же request_id
+      if (e is ApiException && !e.isNetwork && e.status < 500) {
         // сервер ответил ошибкой (права, 404) — это не сеть, повтор не поможет
         result = ScanResult(ok: false, code: e.code, message: e.message);
         phase = ScanPhase.result;

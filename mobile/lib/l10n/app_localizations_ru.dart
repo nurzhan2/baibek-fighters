@@ -2699,4 +2699,22 @@ class SRu extends S {
   @override
   String get errEntryConfirmed =>
       'Тренер уже подтвердил участие — отказаться можно через тренера';
+
+  @override
+  String get errTournamentNotFound => 'Турнир не найден или уже скрыт';
+
+  @override
+  String get errGiftPlanMissing => 'Тариф подарка удалён — обратитесь в зал';
+
+  @override
+  String get errTooManyChildren => 'Можно добавить не больше 10 детей';
+
+  @override
+  String get s19PayMethod => 'Способ оплаты';
+
+  @override
+  String get s19WeightHint => '70 кг';
+
+  @override
+  String get s19WelcomeBack => 'С возвращением';
 }

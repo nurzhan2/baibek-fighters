@@ -19,6 +19,9 @@ abstract class AuthRepository {
   Future<AuthSession> verifyOtp(String phone, String code, {String? referralCode, bool consent = false, String? consentVersion});
   Future<void> logout();
   Future<void> deleteAccount();
+
+  /// Сессия протухла: данные прошлого пользователя из офлайн-кэша на диске больше не нужны (s19).
+  Future<void> onSessionExpired() async {}
 }
 
 /// Все данные клиента. Реализации: [ApiGymRepository] (по docs/API.md) и [DemoGymRepository] (моки).

@@ -93,6 +93,13 @@ String errorText(S s, Object e) {
         return s.errApplyClosed;
       case 'entry_confirmed':
         return s.errEntryConfirmed;
+      case 'tournament_not_found':
+      case 'entry_not_found':
+        return s.errTournamentNotFound;
+      case 'gift_plan_missing':
+        return s.errGiftPlanMissing;
+      case 'too_many_children':
+        return s.errTooManyChildren;
     }
     return e.message.isNotEmpty ? e.message : s.errorGeneric;
   }
