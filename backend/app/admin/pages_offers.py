@@ -126,7 +126,7 @@ async def gifts_page(request: Request, status: str = "all", staff: Staff = Depen
 async def gift_extend(gid: int, request: Request, staff: Staff = Depends(require("admin")),
                       session: AsyncSession = Depends(get_session)):
     """+30 дней на активацию (получатель не успел). Истёкший подарок снова становится активным."""
-    g = await session.get(Gift, gid, with_for_update=True)
+    g = await session.get(Gift, gid, with_for_update={"of": Gift})
     if g is None or g.status not in ("active", "expired"):
         flash(request, "Продлить можно только неактивированный подарок", "err")
         return _redir("/admin/gifts")
@@ -142,7 +142,7 @@ async def gift_extend(gid: int, request: Request, staff: Staff = Depends(require
 async def gift_cancel(gid: int, request: Request, staff: Staff = Depends(require("admin")),
                       session: AsyncSession = Depends(get_session)):
     """Отмена неактивированного подарка (например, вернули деньги покупателю) — код перестаёт работать."""
-    g = await session.get(Gift, gid, with_for_update=True)
+    g = await session.get(Gift, gid, with_for_update={"of": Gift})
     if g is None or g.status not in ("active", "expired"):
         flash(request, "Отменить можно только неактивированный подарок", "err")
         return _redir("/admin/gifts")

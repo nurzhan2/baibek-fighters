@@ -121,7 +121,7 @@ async def promote_waitlist(session: AsyncSession, slot: ScheduleSlot, d: date) -
     while await _capacity_used(session, slot.id, d) < cap:
         nxt = (await session.execute(select(Booking).where(
             Booking.slot_id == slot.id, Booking.date == d, Booking.status == "waitlist")
-            .order_by(Booking.id).limit(1).with_for_update(skip_locked=True))).scalars().first()
+            .order_by(Booking.id).limit(1).with_for_update(skip_locked=True, of=Booking))).scalars().first()
         if nxt is None:
             return
         nxt.status = "booked"

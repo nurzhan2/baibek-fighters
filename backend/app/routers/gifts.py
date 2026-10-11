@@ -7,13 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.db import get_session
 from app.deps import api_error, current_user, own_profile
-from app.models import Gift, Plan, User
+from app.models import Gift, Payment, Plan, User
 from app.routers.auth import normalize_phone
-from app.routers.billing import payment_dict, price_for
+from app.routers.billing import RETRY_WINDOW, payment_dict, price_for
 from app.services import gifts as gifts_svc
 from app.services.memberships import fulfil_payment, record_sale
-from app.services.payments import ProviderUnavailable, get_provider
-from app.timeutil import local_today
+from app.services.payments import ProviderResult, ProviderUnavailable, get_provider
+from app.timeutil import local_today, now_utc
 
 router = APIRouter(tags=["gifts"])
 
@@ -46,6 +46,16 @@ async def buy_gift(body: GiftBody, user: User = Depends(current_user), session: 
     await session.refresh(user)
     price = await price_for(session, user, plan, body.promo_code, lock=True)
     own = await own_profile(session, user, None)
+    # повтор после обрыва связи: такой же подарок (тот же получатель, тариф, сумма) за последние минуты — отдаём его
+    dup = (await session.execute(select(Gift).where(
+        Gift.buyer_user_id == user.id, Gift.plan_id == plan.id, Gift.recipient_phone == phone,
+        Gift.amount == price["amount"], Gift.status.in_(("pending", "active")),
+        Gift.created_at >= now_utc() - RETRY_WINDOW).order_by(Gift.id.desc()).limit(1))).scalars().first()
+    if dup is not None:
+        pay = (await session.execute(select(Payment).where(Payment.gift_id == dup.id).order_by(Payment.id.desc())
+                                     .limit(1))).scalars().first()
+        if pay is not None:
+            return {"gift": gifts_svc.gift_dict(dup, mine=True), "payment": payment_dict(pay), "redirect_url": None}
     g = Gift(code=await gifts_svc.unique_code(session), buyer_user_id=user.id, plan_id=plan.id, plan_name=plan.name,
              amount=price["amount"], recipient_name=name, recipient_phone=phone, message=body.message.strip(),
              status="pending", expires_on=await gifts_svc.expiry_date(session))
@@ -53,11 +63,14 @@ async def buy_gift(body: GiftBody, user: User = Depends(current_user), session: 
     await session.flush()
     payment, _ = await record_sale(session, own, plan, method=provider.name, amount=price["amount"], status="pending",
                                    promo_id=price["promo_id"], discount=price["discount"], gift_id=g.id)
-    try:
-        result = await provider.create(payment)
-    except ProviderUnavailable as e:
-        await session.rollback()
-        raise api_error(501, "provider_unavailable", str(e))
+    if price["amount"] == 0:  # промокод 100 % — платить нечего
+        result = ProviderResult(status="paid", external_id=f"free-{payment.id}", redirect_url=None)
+    else:
+        try:
+            result = await provider.create(payment)
+        except ProviderUnavailable as e:
+            await session.rollback()
+            raise api_error(501, "provider_unavailable", str(e))
     payment.external_id = result.external_id
     if result.status == "paid":
         await fulfil_payment(session, payment, own, plan)

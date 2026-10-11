@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import json
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
@@ -17,7 +18,9 @@ IAP_METHODS = ("apple_iap", "google_iap")
 from app.services.memberships import membership_dict, membership_query, profile_memberships, record_sale
 from app.services import promos
 from app.services.payments import ProviderResult, ProviderUnavailable, get_provider
-from app.timeutil import local_today
+from app.timeutil import local_today, now_utc
+
+RETRY_WINDOW = timedelta(seconds=90)  # окно, в котором одинаковая покупка считается повтором, а не новой
 
 router = APIRouter(tags=["billing"])
 
@@ -132,6 +135,16 @@ async def purchase(body: PurchaseBody, user: User = Depends(current_user),
     await session.execute(select(User.id).where(User.id == user.id).with_for_update())
     await session.refresh(user)
     price = await price_for(session, user, plan, body.promo_code, lock=True)
+    # повтор после обрыва связи (ответ не дошёл, клиент жмёт «Оплатить» снова): тот же платёж за последние минуты — отдаём его
+    dup = (await session.execute(select(Payment).where(
+        Payment.user_id == user.id, Payment.profile_id == profile.id, Payment.plan_id == plan.id,
+        Payment.amount == price["amount"], Payment.method == provider.name, Payment.gift_id.is_(None),
+        Payment.status.in_(("paid", "pending")), Payment.created_at >= now_utc() - RETRY_WINDOW)
+        .order_by(Payment.id.desc()).limit(1))).scalars().first()
+    if dup is not None:
+        membership = await session.get(Membership, dup.membership_id) if dup.membership_id else None
+        return {"payment": payment_dict(dup), "redirect_url": None,
+                "membership": membership_dict(membership) if membership else None}
     payment, _ = await record_sale(session, profile, plan, method=provider.name, amount=price["amount"],
                                    status="pending", promo_id=price["promo_id"], discount=price["discount"])
     if price["amount"] == 0:  # промокод 100 % — платить нечего, провайдеру нулевую сумму не отправляем

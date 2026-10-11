@@ -163,3 +163,21 @@ async def test_trainer_cannot_add_foreign_client_to_tournament(client, db):
     assert page.status_code == 200 and "Чужой Клиент" not in page.text
     await client.post(f"/admin/tournaments/{t.id}/entries/add", data={"csrf": csrf, "profile_id": str(stranger.id)})
     assert (await db.execute(select(TournamentEntry))).first() is None
+
+
+async def test_retried_purchase_returns_same_payment_and_gift(client, db):
+    box = await make_section(db, "Бокс")
+    plan = await make_plan(db, [box])
+    await make_user(db)
+    h = await login(client)
+    a = await client.post(f"{API}/payments", json={"plan_id": plan.id}, headers=h)
+    b = await client.post(f"{API}/payments", json={"plan_id": plan.id}, headers=h)
+    assert a.status_code == b.status_code == 201
+    assert a.json()["payment"]["id"] == b.json()["payment"]["id"]
+    assert len((await db.execute(select(Payment))).scalars().all()) == 1
+    body = {"plan_id": plan.id, "recipient_name": "Друг", "recipient_phone": "+77005550000"}
+    g1 = await client.post(f"{API}/gifts", json=body, headers=h)
+    g2 = await client.post(f"{API}/gifts", json=body, headers=h)
+    assert g1.status_code == g2.status_code == 201, g2.text
+    assert g1.json()["gift"]["code"] == g2.json()["gift"]["code"]
+    assert len((await db.execute(select(Gift))).scalars().all()) == 1
