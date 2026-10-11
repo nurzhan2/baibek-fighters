@@ -167,7 +167,11 @@ def main():
         page.mouse.click(195, 600)  # закрыть «Засчитано», если ещё висит
         time.sleep(2.0)
         shot('15b-rating-sheet', 0.3)
-        click_text('Позже')
+        try:
+            click_text('Позже')
+        except Exception:
+            page.keyboard.press('Escape')  # лист оценки мог не открыться (оценка уже поставлена)
+            time.sleep(0.5)
 
         goto('/schedule', 1.6)
         shot('16-schedule', 0.8)
