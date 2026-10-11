@@ -21,3 +21,4 @@ backend/.env
 backend/deploy/.env
 backend/deploy/secrets/*
 !backend/deploy/secrets/.gitkeep
+backend/deploy/.env.staging

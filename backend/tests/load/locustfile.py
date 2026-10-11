@@ -1,0 +1,71 @@
+"""Нагрузочный тест (s15): час пик в зале — 300 одновременных клиентов.
+Каждый виртуальный клиент: вход по SMS-коду → главная → расписание → QR для входа; QR тут же «сканирует» ресепшен.
+Запуск (сервер на 8011, база baibek_load, см. docs/LOADTEST.md):
+    locust -f tests/load/locustfile.py --host http://127.0.0.1:8011 --headless -u 300 -r 30 -t 3m --csv ../logs/load
+Переменные: STAFF_LOGIN / STAFF_PASSWORD — сотрудник для сканера (по умолчанию admin / admin123 из app.seed)."""
+import itertools
+import os
+import random
+
+from locust import HttpUser, between, events, task
+
+API = "/api/v1"
+_counter = itertools.count(1)
+_staff_headers: dict = {}
+
+
+def _phone(n: int) -> str:
+    return f"+7700{n:07d}"  # синтетические номера +7 700 xxx xx xx
+
+
+@events.test_start.add_listener
+def _staff_login(environment, **_):
+    """Один общий вход ресепшена: на пике сканируют с нескольких телефонов, но токен — один и тот же админ."""
+    import requests
+    r = requests.post(environment.host + f"{API}/staff/auth/login",
+                      json={"login": os.getenv("STAFF_LOGIN", "admin"), "password": os.getenv("STAFF_PASSWORD", "admin123")},
+                      timeout=15)
+    r.raise_for_status()
+    _staff_headers["Authorization"] = "Bearer " + r.json()["access_token"]
+
+
+class Client(HttpUser):
+    wait_time = between(1, 4)  # человек листает экраны, а не долбит API
+
+    def on_start(self):
+        phone = _phone(next(_counter))
+        self.client.post(f"{API}/auth/otp/request", json={"phone": phone}, name="auth/otp/request")
+        r = self.client.post(f"{API}/auth/otp/verify", json={"phone": phone, "code": os.getenv("OTP_CODE", "0000"),
+                                                             "consent": True}, name="auth/otp/verify")
+        data = r.json() if r.ok else {}
+        self.h = {"Authorization": "Bearer " + data.get("access_token", "")}
+        me = self.client.get(f"{API}/me", headers=self.h, name="me").json() if r.ok else {}
+        self.pid = (me.get("profiles") or [{}])[0].get("id")
+
+    @task(5)
+    def home(self):
+        self.client.get(f"{API}/home", headers=self.h, name="home")
+
+    @task(4)
+    def schedule(self):
+        self.client.get(f"{API}/schedule", headers=self.h, name="schedule")
+
+    @task(2)
+    def memberships_and_plans(self):
+        self.client.get(f"{API}/plans", headers=self.h, name="plans")
+        self.client.get(f"{API}/memberships", headers=self.h, name="memberships")
+
+    @task(1)
+    def misc(self):
+        self.client.get(random.choice([f"{API}/news", f"{API}/streak", f"{API}/achievements", f"{API}/leaderboard"]),
+                        headers=self.h, name="news|streak|achievements|leaderboard")
+
+    @task(3)
+    def qr_and_scan(self):
+        """Самый горячий сценарий: показал QR → сотрудник сканирует. Токен одноразовый, живёт 60 с."""
+        r = self.client.get(f"{API}/me/qr", headers=self.h, name="me/qr")
+        if not r.ok:
+            return
+        token = r.json().get("token")
+        # 200 с ok=false (нет абонемента у синтетического клиента) — это штатный ответ сканера, не ошибка сервера
+        self.client.post(f"{API}/staff/scan", json={"token": token}, headers=_staff_headers, name="staff/scan")

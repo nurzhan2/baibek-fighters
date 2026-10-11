@@ -57,14 +57,20 @@
 
 ### `POST /auth/otp/verify`
 ```json
-{ "phone": "+77001112233", "code": "0000", "referral_code": "BFK7M2Q" }
+{ "phone": "+77001112233", "code": "0000", "referral_code": "BFK7M2Q", "consent": true, "consent_version": "2026-10-11" }
 ```
 `referral_code` необязателен, учитывается только при **первом** входе. 5 неверных попыток блокируют код.
+**Согласие (s15).** `consent: true` — клиент поставил галочку «принимаю пользовательское соглашение и даю согласие на обработку
+персональных данных» (ссылки: `/legal/terms`, `/legal/privacy`, `/legal/consent`). Сервер сохраняет время и версию документов
+(`app.legal_version` из конфига). В проде новому пользователю без `consent` → `422 consent_required` (код SMS при этом **не сгорает** —
+после галочки подходит тот же). В dev согласие не обязательно.
+**Лимиты (s15).** Проверка кода — до 60 запросов за 10 минут с одного IP, `/auth/refresh` — 60/мин → `429 rate_limited`.
 ```json
 {
   "access_token": "eyJ...", "refresh_token": "eyJ...", "token_type": "bearer", "expires_in": 1800,
   "is_new": true,
-  "user": { "id": 1, "phone": "+77001112233", "lang": "ru", "onboarded": false, "referral_code": "BFK7M2Q" }
+  "user": { "id": 1, "phone": "+77001112233", "lang": "ru", "onboarded": false, "referral_code": "BFK7M2Q",
+            "consent_ok": true, "legal_version": "2026-10-11" }
 }
 ```
 Если `onboarded=false` — показать онбординг (его можно пропустить, см. `/me/onboarding`).
@@ -98,10 +104,15 @@
   "slots": { "login_hero": "/uploads/slots/….webp" },
   "strings": { "loginTitle": { "ru": "Заходи", "kk": "Кір" } },
   "ai": { "enabled": false, "price_monthly": 2490, "price_yearly": 19900 },
+  "app": { "min_version": "", "min_staff_version": "", "update_url": { "android": "", "ios": "" }, "legal_version": "2026-10-11" },
   "booking_cancel_hours": 2, "weekly_streak_norm": 2,
   "refresh_minutes": 15
 }
 ```
+* **Обновление приложения (s15).** `app.min_version` / `app.min_staff_version` — минимальные поддерживаемые версии клиента и Staff
+  (задаются в админке «Настройки → Приложение»). Версия приложения ниже — полноэкранный экран «Обновите приложение» с кнопкой на
+  `app.update_url[платформа]` (пусто — страница приложения в сторе). Пусто / сеть недоступна — ограничений нет. `app.legal_version` —
+  текущая версия юридических документов (см. `consent_ok` в `/me`).
 * **Версия и трафик.** `version` — хеш содержимого, он же `ETag`. Приложение шлёт `If-None-Match: "<version>"`; если в админке ничего не меняли — `304` без тела. `Cache-Control: no-cache`.
 * **Когда обновлять:** при запуске (сначала показываем кэш с устройства), при возврате в приложение и раз в `refresh_minutes`.
 * **Палитра** считается на сервере из акцента (`palette`): лайм по умолчанию — ровно токены STYLE_GUIDE; приложение формулу не дублирует.
@@ -129,7 +140,8 @@
 ### `GET /me`
 ```json
 { "user": { "id": 1, "phone": "+77011000001", "lang": "ru", "onboarded": true, "push_enabled": true,
-            "hide_from_leaderboard": false, "referral_code": "DEMO001" },
+            "hide_from_leaderboard": false, "referral_code": "DEMO001",
+            "consent_ok": true, "legal_version": "2026-10-11" },
   "profiles": [ { "...Profile (свой)": "" }, { "...Profile (ребёнок)": "" } ],
   "discount_percent": 0 }
 ```
@@ -147,9 +159,22 @@
 
 ### `GET /profiles` → массив Profile. `POST /profiles` (201) — добавить ребёнка:
 ```json
-{ "name": "Алихан", "birth_date": "2016-03-01", "gender": "m", "section_ids": [6] }
+{ "name": "Алихан", "birth_date": "2016-03-01", "gender": "m", "section_ids": [6], "parent_consent": true }
 ```
+`parent_consent: true` — родитель/законный представитель подтвердил согласие (ссылка `/legal/parent-consent`); в проде без него
+`422 parent_consent_required`. Время согласия хранится в профиле ребёнка.
 `PATCH /profiles/{id}` — правка (поля как в `/me/profile`). `DELETE /profiles/{id}` — удалить детский профиль (свой удалить нельзя → `400 cannot_delete_self`).
+
+`consent_ok=false` — версия юридических документов выросла (или аккаунт создан до s15): приложение один раз показывает «Обновились
+документы» и шлёт `POST /me/consent`.
+
+### `POST /me/consent` (s15) — `{ "version": "2026-10-11" }` → `{ "ok": true, "legal_version": "…" }`
+Фиксирует согласие на текущую версию документов (время и версия сохраняются). Версия не совпала с текущей → `409 legal_version_changed`.
+
+### `GET /me/export` (s15) — выгрузка всех своих данных
+`200`, JSON-файл (`Content-Disposition: attachment; filename="my-data.json"`): аккаунт, профили (в т.ч. детские), абонементы, платежи,
+посещения, записи, замеры веса, дневник питания, ИИ-планы и чат, уведомления, рефералы, оценки занятий, заметки тренера. Служебные поля
+(`token_version`, внешние id платежей) не выгружаются. Чужие данные не попадают. Право субъекта ПД на доступ к своим данным.
 
 ### `DELETE /me` — удаление аккаунта (App Store): персональные данные стираются, токены отзываются → `{ "ok": true }`.
 
@@ -246,7 +271,22 @@
 
 ### `GET /payments?profile_id=` → `{ "items": [ Payment ] }` — история оплат (до 100).
 
-### `POST /payments/webhook/{provider}` — для провайдеров, не для приложения (сейчас `501`).
+### `POST /payments/webhook/{provider}` — для провайдеров (`kaspi`, `freedompay`), не для приложения (s15)
+Подпись: заголовок `X-Signature` = hex HMAC-SHA256 **сырого тела** запроса с секретом `KASPI_WEBHOOK_SECRET` / `FREEDOMPAY_WEBHOOK_SECRET`.
+Тело: `{ "external_id": "…", "status": "paid" | "failed", "amount": 20000 }`. Ответы: `200 {"ok":true,"result":"paid|failed|already_paid"}` (повторная
+доставка безопасна — абонемент создаётся один раз), `401 bad_signature`, `503 webhook_not_configured` (секрет не задан — приём выключен),
+`404` (неизвестный провайдер / платёж не найден), `400 amount_mismatch`. Точный формат тела конкретного провайдера сверяется при
+получении договора (см. `docs/DECISIONS.md`).
+
+### Публичные юридические страницы (HTML, без авторизации, s15)
+`GET /legal/{privacy|terms|offer|consent|parent-consent}?lang=ru|kk` — политика конфиденциальности, пользовательское соглашение,
+публичная оферта (для Kaspi), согласие на обработку ПД, согласие законного представителя. Тексты — шаблоны `backend/app/legal/` с
+подстановкой реквизитов зала из админки (пустой реквизит виден как «[не указано]»); зал может заменить политику/соглашение/оферту
+своим текстом в админке. Короткие адреса `/privacy`, `/terms`, `/offer` → редирект. Эти адреса указываются в Google Play и App Store.
+
+### Служебное (s15)
+`GET /health` — процесс жив (Docker). `GET /health/ready` — ещё и БД отвечает (`503`, если нет) — для UptimeRobot.
+Общие ответы `429 rate_limited` — превышен лимит запросов (ИИ 40/мин, скан 90/мин и т.п., см. `docs/SECURITY.md`).
 
 ---
 

@@ -1,0 +1,64 @@
+# STAGING: проверка обновлений до выкатки в прод. Свой домен (STAGING_DOMAIN), свои тома и проект compose,
+# оплата mock (абонементы «покупаются» без денег), SMS в консоль, ИИ можно не подключать.
+# Запуск: cd backend/deploy && cp env.staging.example .env.staging && nano .env.staging
+#         docker compose -p bf-staging --env-file .env.staging -f docker-compose.staging.yml up -d --build
+# Порты 80/443 заняты прод-Caddy, поэтому staging — либо на другом сервере, либо на других портах (STAGING_HTTP_PORT),
+# см. docs/DEPLOY.md §6.
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: baibek
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в .env.staging}
+      POSTGRES_DB: baibek
+      TZ: Asia/Almaty
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U baibek"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    logging: *logging
+    deploy: {resources: {limits: {memory: 512M, cpus: "0.5"}}}
+
+  api:
+    build: ..
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    env_file: .env.staging
+    environment:
+      APP_ENV: staging           # не dev: секреты обязательны, лимиты и 2FA включены, как в проде
+      DATABASE_URL: postgresql+asyncpg://baibek:${DB_PASSWORD}@db:5432/baibek
+      PUBLIC_BASE_URL: https://${STAGING_DOMAIN}
+      CORS_ORIGINS: https://${STAGING_DOMAIN}
+      PAYMENT_PROVIDER: mock
+      SMS_PROVIDER: console
+      IAP_ALLOW_MOCK: "true"     # проверять подписку ИИ без магазина
+    volumes: [uploads:/app/uploads]
+    logging: *logging
+    deploy: {resources: {limits: {memory: 512M, cpus: "1.0"}}}
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["${STAGING_HTTP_PORT:-80}:80", "${STAGING_HTTPS_PORT:-443}:443"]
+    environment:
+      DOMAIN: ${STAGING_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+volumes:
+  pgdata:
+  uploads:
+  caddy_data:
+  caddy_config:

@@ -1,5 +1,13 @@
-# Прод на одном VPS: PostgreSQL + API + Caddy (сам получает и продлевает HTTPS-сертификат Let's Encrypt).
+# Прод на одном VPS: PostgreSQL + API + Caddy (сам получает и продлевает HTTPS-сертификат Let's Encrypt) + бэкапы.
 # Запуск:  cd backend/deploy && cp env.prod.example .env && nano .env && docker compose -f docker-compose.prod.yml up -d --build
+# Staging: docker-compose.staging.yml (то же самое на другом домене и в других томах). Подробно: docs/DEPLOY.md
+x-logging: &logging
+  # ротация логов контейнеров: до 5 файлов по 10 МБ на сервис — диск не забьётся
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
     image: postgres:16
@@ -8,13 +16,18 @@ services:
       POSTGRES_USER: baibek
       POSTGRES_PASSWORD: ${DB_PASSWORD:?задайте DB_PASSWORD в .env}
       POSTGRES_DB: baibek
+      TZ: Asia/Almaty
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U baibek"]
-      interval: 5s
+      interval: 10s
       timeout: 3s
       retries: 10
+    logging: *logging
+    deploy:
+      resources:
+        limits: {memory: 768M, cpus: "1.0"}
 
   api:
     build: ..
@@ -28,9 +41,22 @@ services:
       DATABASE_URL: postgresql+asyncpg://baibek:${DB_PASSWORD}@db:5432/baibek
       PUBLIC_BASE_URL: https://${DOMAIN}
       CORS_ORIGINS: https://${DOMAIN}
+      LOG_FILE: /app/logs/api.log   # + ротация внутри приложения (10 МБ × 5); stdout уходит в docker logs
     volumes:
       - uploads:/app/uploads
-      - ./secrets:/app/secrets:ro   # сюда кладётся firebase-service-account.json
+      - applogs:/app/logs
+      - ./secrets:/app/secrets:ro   # сюда кладутся firebase-service-account.json и ключи сторов
+    healthcheck:
+      # liveness: процесс отвечает (БД проверяет /health/ready — его опрашивает внешний мониторинг)
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 40s
+    logging: *logging
+    deploy:
+      resources:
+        limits: {memory: 768M, cpus: "1.5"}
     # порт наружу не публикуется: до API доходит только Caddy
 
   caddy:
@@ -46,9 +72,41 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    logging: *logging
+    deploy:
+      resources:
+        limits: {memory: 256M, cpus: "0.5"}
+
+  backup:
+    # ежедневный pg_dump (03:30 по Алматы) + архив загрузок; хранится 14 дней; скрипты — deploy/backup/
+    image: postgres:16
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: baibek
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: baibek
+      TZ: Asia/Almaty
+      BACKUP_DIR: /backups
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_AT: ${BACKUP_AT:-03:30}
+    entrypoint: ["/bin/bash", "/scripts/backup_loop.sh"]
+    volumes:
+      - ./backup:/scripts:ro
+      - backups:/backups
+      - uploads:/uploads:ro
+    logging: *logging
+    deploy:
+      resources:
+        limits: {memory: 256M, cpus: "0.5"}
 
 volumes:
   pgdata:
   uploads:
+  applogs:
+  backups:
   caddy_data:
   caddy_config:

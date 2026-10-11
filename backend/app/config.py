@@ -113,7 +113,7 @@ class Settings(BaseSettings):
         bad = []
         for name in ("jwt_secret", "qr_secret", "admin_session_secret"):
             v = getattr(self, name)
-            if v.startswith("change-me") or len(v) < 24:
+            if v.startswith("change-me") or len(v) < 32:
                 bad.append(name.upper())
         return bad
 

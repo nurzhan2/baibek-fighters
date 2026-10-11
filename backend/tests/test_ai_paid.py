@@ -92,9 +92,9 @@ async def test_status_products_and_legal(client, db, fake):
     assert st["products"] == [{"id": "ai_monthly", "period": "month", "price": 2490},
                               {"id": "ai_yearly", "period": "year", "price": 19900, "save_percent": 33}]
     assert st["legal"]["terms_url"].endswith("/legal/offer") and st["legal"]["privacy_url"].endswith("/legal/privacy")
-    for path in ("/legal/offer", "/legal/privacy"):
+    for path, title in (("/legal/offer", "Публичная оферта"), ("/legal/privacy", "Политика конфиденциальности")):
         r = await client.get(path)
-        assert r.status_code == 200 and "Политика" in r.text or "Условия" in r.text
+        assert r.status_code == 200 and title in r.text
     assert "Подписка ИИ-помощника" in (await client.get("/legal/offer")).text
 
 

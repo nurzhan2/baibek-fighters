@@ -27,7 +27,7 @@ setup_sentry()
 if not settings.is_dev:
     _bad = settings.insecure_defaults()
     if _bad:
-        raise RuntimeError(f"APP_ENV={settings.app_env}: задайте надёжные секреты в .env: {', '.join(_bad)} (>= 24 символов)")
+        raise RuntimeError(f"APP_ENV={settings.app_env}: задайте надёжные секреты в .env: {', '.join(_bad)} (>= 32 символов)")
 
 
 if not settings.is_dev and settings.payment_provider == "mock":
@@ -144,7 +144,7 @@ def _admin_back(request: Request) -> str:
 
 def _admin_form_error(request: Request, message: str):
     """Ошибка формы админки: плашка-сообщение и возврат на страницу, а не белый экран с JSON/500."""
-    request.session.setdefault("flash", []).append(["err", message])
+    request.session["flash"] = [*request.session.get("flash", []), ["err", message]]
     return RedirectResponse(_admin_back(request), status_code=303)
 
 

@@ -134,6 +134,7 @@ def require(*roles: str):
         if staff.role != "owner" and staff.role not in roles:
             raise HTTPException(status_code=403, detail={"code": "forbidden", "message": "Недостаточно прав"})
         return staff
+    dep.roles = roles  # для теста-матрицы прав (tests/test_role_matrix.py): что требует каждый маршрут
     return dep
 
 
@@ -158,7 +159,8 @@ async def verify_csrf(request: Request) -> None:
 
 
 def flash(request: Request, message: str, kind: str = "ok") -> None:
-    request.session.setdefault("flash", []).append([kind, message])
+    # присваиваем новый список, а не дописываем в старый: новый Starlette замечает только смену значения ключа сессии
+    request.session["flash"] = [*request.session.get("flash", []), [kind, message]]
 
 
 async def render(request: Request, name: str, staff: Staff | None, session: AsyncSession | None = None,
