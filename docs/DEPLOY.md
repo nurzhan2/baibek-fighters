@@ -15,6 +15,19 @@
   контейнеры сами работают в `Asia/Almaty`.
 
 ## 2. Первый запуск
+
+### 2.0. Одной командой (рекомендуется)
+На чистом VPS (Ubuntu 22.04/24.04) от root:
+```
+curl -fsSL https://raw.githubusercontent.com/nurzhan2/baibek-fighters/main/backend/deploy/install.sh | bash
+```
+Скрипт `backend/deploy/install.sh` ставит Docker, включает файрвол (22/80/443) и swap 2 ГБ, клонирует репозиторий в `/opt/baibek`,
+создаёт `.env` со случайными секретами, собирает и запускает стек, создаёт владельца (`owner` + случайный пароль, сохраняется
+в `/root/baibek-credentials.txt`) и стартовые секции/тарифы. Пока нет домена, адрес — `https://<ip-через-дефисы>.sslip.io`
+(HTTPS тоже работает). С доменом: `... | DOMAIN=api.<домен> bash`. Повторный запуск — обновление (секреты и данные сохраняются),
+тем же способом переезд на свой домен. SMS до подключения Mobizon пишутся в лог (`SMS_PROVIDER=console`).
+
+### 2.1. Вручную
 ```
 git clone <репозиторий> /opt/baibek && cd /opt/baibek/backend/deploy
 cp env.prod.example .env && nano .env        # DOMAIN, DB_PASSWORD, три секрета, ключи SMS/оплаты/ИИ
